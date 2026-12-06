@@ -19,7 +19,7 @@ export function releaseMetadata(directory = root) {
     const registry = properties(path.join(directory, 'gradle/minecraft-targets.properties'));
     const targets = registry.targets.split(',').map(target => {
         const project = registry[`${target}.project`];
-        const match = /^minecraft\/(forge|neoforge)-([0-9.]+)$/.exec(project ?? '');
+        const match = /^module\/minecraft\/(forge|neoforge)-([0-9.]+)$/.exec(project ?? '');
         if (!match || match[2] !== target) throw new Error(`Invalid target directory: ${project}`);
         const config = properties(path.join(directory, project, 'gradle.properties'));
         if (config.minecraft_version !== target || !/^\d+$/.test(config.java_version)) throw new Error(`Invalid target settings: ${target}`);
@@ -29,7 +29,7 @@ export function releaseMetadata(directory = root) {
         }
         const version = config.mod_version;
         if (!/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(version ?? '')) throw new Error(`Invalid mod_version for ${target}: ${version}`);
-        return { target, project, adapter: project.slice('minecraft/'.length), loader: match[1], java: config.java_version, provider, version };
+        return { target, project, adapter: project.slice('module/minecraft/'.length), loader: match[1], java: config.java_version, provider, version };
     });
     if (!targets.length || new Set(targets.map(target => target.adapter)).size !== targets.length) throw new Error('Empty or duplicate targets');
     const uploads = targets.map(target => ({

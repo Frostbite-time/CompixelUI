@@ -17,7 +17,7 @@
 .\gradlew.bat '-PcompixelTargets=none' checkCore
 ```
 
-`-PcompixelTargets` 选择 Minecraft 版本：`all`（默认）、`none`（只构建共享代码），或用逗号分隔的版本列表。每个版本的产物位于 `minecraft/<加载器>-<版本>/build/`：
+`-PcompixelTargets` 选择 Minecraft 版本：`all`（默认）、`none`（只构建共享代码），或用逗号分隔的版本列表。每个版本的产物位于 `module/minecraft/<加载器>-<版本>/build/`：
 
 | 文件 | 内容 |
 | --- | --- |
@@ -51,7 +51,7 @@
 ## 测试
 
 - `checkCore` 检查模块边界和代码格式，并运行单元测试和离屏界面测试。
-- `:desktop:run` 在桌面窗口中打开组件预览，`:desktop:smoke` 把它渲染到 `desktop/build/screenshots`。
+- `:desktop:run` 在桌面窗口中打开组件预览，`:desktop:smoke` 把它渲染到 `module/desktop/build/screenshots`。
 - 两套客户端测试在真实游戏的全新测试世界中运行。`runAcceptance` 检查渲染、输入、物品、容器、菜单同步、HUD、窗口缩放、资源重载和资源释放；`runBenchmark` 测量帧耗时。
 
 ```powershell
@@ -71,5 +71,5 @@ Forge 1.20.1 的玩家文件被重映射为 SRG 名称，因此由 `tools\run_fo
 - 修改依赖或模块后，运行 `verifyCoreBoundary`。
 - 每个 Minecraft 版本都有自己的一份游戏相关代码。修复要应用到所有受影响的版本，并分别测试。
 - 客户端测试驱动在所有版本中完全相同，由 `verifySuiteParity` 保持一致。
-- 改动运行时包的内容（例如 Compose 或 Skiko）时，提高 `gradle.properties` 中对应的 `runtime_*_version`，运行 `:runtime-<名称>:writeBundleLock`，并用 `./gradlew -p build-logic check -PcompixelTestRuntime=<运行时JAR绝对路径>` 验证嵌套 Jar-in-Jar 的版本协商。
+- 改动运行时包的内容（例如 Compose 或 Skiko）时，提高 `gradle.properties` 中的 `runtime_version`，运行 `:runtime:writeBundleLock`，并用 `./gradlew -p build-logic test -Dcompixel.runtimeArchive=<运行时JAR绝对路径>` 验证嵌套 Jar-in-Jar 的版本协商。
 - 修改文档后，运行 `node tools/check_docs.mjs`。

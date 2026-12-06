@@ -39,9 +39,9 @@ flowchart TB
 | `ui-ore` | Ore UI 组件、颜色、字体与颜色编辑器 |
 | `menu-sync` | 菜单同步协议，以及客户端和服务端的会话 |
 | `slot-core` | 槽位规则与 Shift 点击路线 |
-| `minecraft/<加载器>-<版本>` | 某个 Minecraft 版本的界面、HUD 层、输入、物品、菜单与 GPU 接入 |
-| `runtime` | 打包 Compose、Skiko 与独立嵌套的辅助库 |
-| `demo`、`desktop`、`testing` | 组件预览、它的桌面窗口以及共享测试代码 |
+| `module/minecraft/<加载器>-<版本>` | 某个 Minecraft 版本的界面、HUD 层、输入、物品、菜单与 GPU 接入 |
+| `module/runtime` | 打包 Compose、Skiko 与独立嵌套的辅助库 |
+| `module/demo`、`module/desktop`、`module/testing` | 组件预览、它的桌面窗口以及共享测试代码 |
 | `build-logic`、`gradle`、`tools` | 构建约定、版本元数据、检查与脚本 |
 
 ## 边界
@@ -86,7 +86,7 @@ Compose 绘制的 GPU 图像（例如物品图标页）归渲染器所有。Comp
 
 ## 添加 Minecraft 版本
 
-1. 新建 `minecraft/<加载器>-<版本>`，写好它自己的 `build.gradle` 和 `gradle.properties`，并加入 `gradle/minecraft-targets.properties`。
+1. 新建 `module/minecraft/<加载器>-<版本>`，写好它自己的 `build.gradle` 和 `gradle.properties`，并加入 `gradle/minecraft-targets.properties`。
 2. 从最接近的版本移植游戏相关代码。原样复制客户端测试驱动，并为该版本编写 `SuitePlatform.kt`。
 3. 构建，在每个图形后端上运行两套客户端测试，并用一个单独安装的模组测试 API。
 4. 在文档的版本表格中加入该版本。

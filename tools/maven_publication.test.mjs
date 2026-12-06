@@ -138,9 +138,9 @@ test('each adapter is published at the version its own gradle.properties declare
     };
     write('gradle.properties', 'runtime_version=1.0.0\n');
     write('gradle/minecraft-targets.properties',
-        'targets=1.20.1,26.3\n1.20.1.project=minecraft/forge-1.20.1\n26.3.project=minecraft/neoforge-26.3\n');
-    write('minecraft/forge-1.20.1/gradle.properties', '# This adapter\'s release\r\nmod_version=2.0.1\r\nminecraft_version=1.20.1\r\n');
-    write('minecraft/neoforge-26.3/gradle.properties', 'mod_version=2.0.0\nminecraft_version=26.3\n');
+        'targets=1.20.1,26.3\n1.20.1.project=module/minecraft/forge-1.20.1\n26.3.project=module/minecraft/neoforge-26.3\n');
+    write('module/minecraft/forge-1.20.1/gradle.properties', '# This adapter\'s release\r\nmod_version=2.0.1\r\nminecraft_version=1.20.1\r\n');
+    write('module/minecraft/neoforge-26.3/gradle.properties', 'mod_version=2.0.0\nminecraft_version=26.3\n');
     assert.deepEqual(minecraftAdapters(directory).map(({ adapter, version }) => `${adapter} ${version}`),
         ['forge-1.20.1 2.0.1', 'neoforge-26.3 2.0.0']);
 

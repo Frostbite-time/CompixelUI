@@ -17,7 +17,7 @@ How to build CompixelUI from source, try it in game and check a change. Run comm
 .\gradlew.bat '-PcompixelTargets=none' checkCore
 ```
 
-`-PcompixelTargets` selects Minecraft versions: `all` (the default), `none` for the shared code only, or a comma-separated list. Each version's output is in `minecraft/<loader>-<version>/build/`:
+`-PcompixelTargets` selects Minecraft versions: `all` (the default), `none` for the shared code only, or a comma-separated list. Each version's output is in `module/minecraft/<loader>-<version>/build/`:
 
 | File | Contents |
 | --- | --- |
@@ -51,7 +51,7 @@ Press **F8** in game to open the component preview, which shows every Ore UI con
 ## Test
 
 - `checkCore` checks module boundaries and formatting, and runs the unit tests and offscreen UI tests.
-- `:desktop:run` opens the component preview in a desktop window, and `:desktop:smoke` renders it to `desktop/build/screenshots`.
+- `:desktop:run` opens the component preview in a desktop window, and `:desktop:smoke` renders it to `module/desktop/build/screenshots`.
 - Two client suites run in a real game with a fresh test world. `runAcceptance` checks rendering, input, items, containers, menu sync, the HUD, resizing, resource reloads and cleanup; `runBenchmark` measures frame times.
 
 ```powershell
@@ -71,5 +71,5 @@ The Forge 1.20.1 player file is remapped to SRG names, so `tools\run_forge_produ
 - After changing dependencies or modules, run `verifyCoreBoundary`.
 - Each Minecraft version has its own copy of the game-facing code. Apply a fix to every affected version and test each one.
 - The client suite drivers are identical in every version; `verifySuiteParity` keeps them in step.
-- If you change what a runtime bundle contains, such as Compose or Skiko, raise its `runtime_*_version` in `gradle.properties`, run `:runtime-<name>:writeBundleLock`, and verify nested Jar-in-Jar negotiation with `./gradlew -p build-logic check -PcompixelTestRuntime=<absolute-path-to-runtime-JAR>`.
+- If you change what the runtime bundle contains, such as Compose or Skiko, raise `runtime_version` in `gradle.properties`, run `:runtime:writeBundleLock`, and verify nested Jar-in-Jar negotiation with `./gradlew -p build-logic test -Dcompixel.runtimeArchive=<absolute-path-to-runtime-JAR>`.
 - After editing the documentation, run `node tools/check_docs.mjs`.

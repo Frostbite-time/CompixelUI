@@ -25,9 +25,28 @@ dependencyResolutionManagement {
 
 rootProject.name = "CompixelUI"
 
-include("platform", "render", "render-gl", "render-vulkan", "compose-bridge", "host", "demo", "desktop", "testing")
+val sharedModules =
+    listOf(
+        "platform",
+        "render",
+        "render-gl",
+        "render-vulkan",
+        "compose-bridge",
+        "host",
+        "demo",
+        "desktop",
+        "testing",
+        "ui-core",
+        "ui-ore",
+        "menu-sync",
+        "slot-core",
+        "runtime",
+    )
 
-include("ui-core", "ui-ore", "menu-sync", "slot-core", "runtime")
+sharedModules.forEach { name ->
+    include(name)
+    project(":$name").projectDir = file("module/$name")
+}
 
 val targets = Properties().apply { file("gradle/minecraft-targets.properties").reader().use { load(it) } }
 val supported = targets.getProperty("targets").split(",")
@@ -42,9 +61,14 @@ val enabled =
             }
     }
 
+if (enabled.isNotEmpty()) {
+    include(":minecraft")
+    project(":minecraft").projectDir = file("module/minecraft")
+}
+
 enabled.forEach { mc ->
     val directory = requireNotNull(targets.getProperty("$mc.project")) { "Missing project directory for $mc" }
-    val projectPath = ":" + directory.replace('/', ':')
+    val projectPath = ":" + directory.removePrefix("module/").replace('/', ':')
     include(projectPath)
     project(projectPath).projectDir = file(directory)
 }

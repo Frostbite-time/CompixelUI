@@ -33,9 +33,9 @@ function registry(t, versions) {
     };
     const adapters = Object.keys(versions).map(adapter => ({ adapter, target: adapter.slice(adapter.indexOf('-') + 1) }));
     write('gradle/minecraft-targets.properties', `targets=${adapters.map(({ target }) => target).join(',')}\n` +
-        adapters.map(({ adapter, target }) => `${target}.project=minecraft/${adapter}\n`).join(''));
+        adapters.map(({ adapter, target }) => `${target}.project=module/minecraft/${adapter}\n`).join(''));
     for (const { adapter, target } of adapters) {
-        write(`minecraft/${adapter}/gradle.properties`, `# This adapter's release\r\nmod_version=${versions[adapter]}\r\n` +
+        write(`module/minecraft/${adapter}/gradle.properties`, `# This adapter's release\r\nmod_version=${versions[adapter]}\r\n` +
             `minecraft_version=${target}\r\njava_version=21\r\ncurseforge_kotlin_provider=kotlin-for-forge\r\n`);
     }
     return directory;

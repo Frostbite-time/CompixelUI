@@ -47,7 +47,7 @@ export function minecraftAdapters(directory = root) {
     const registry = properties(path.join(directory, 'gradle/minecraft-targets.properties'));
     return registry.targets.split(',').map(target => {
         const project = registry[`${target}.project`];
-        const match = /^minecraft\/((?:forge|neoforge)-([0-9.]+))$/.exec(project ?? '');
+        const match = /^module\/minecraft\/((?:forge|neoforge)-([0-9.]+))$/.exec(project ?? '');
         if (!match || match[2] !== target) throw new Error(`Invalid target directory: ${project}`);
         return { target, adapter: match[1], version: properties(path.join(directory, project, 'gradle.properties')).mod_version };
     });

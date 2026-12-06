@@ -65,7 +65,8 @@ val targetSettings =
         rootProject.file("gradle/minecraft-targets.properties").reader().use { load(it) }
     }
 
-fun targetProject(mc: String) = ":" + targetSettings.getProperty("$mc.project").replace('/', ':')
+fun targetProject(mc: String) =
+    ":" + targetSettings.getProperty("$mc.project").removePrefix("module/").replace('/', ':')
 
 val targetVersions = targetSettings.getProperty("targets").split(",").filter { findProject(targetProject(it)) != null }
 

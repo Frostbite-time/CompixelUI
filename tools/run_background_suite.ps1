@@ -105,7 +105,7 @@ try {
     }
     foreach ($version in $versions) {
         $adapterDirectory = $targets["$version.project"]
-        $adapter = ':' + $adapterDirectory.Replace('/', ':')
+        $adapter = ':' + ($adapterDirectory -replace '^module/', '').Replace('/', ':')
         $arguments = @("${adapter}:$task", '--console=plain', "-PcompixelTargets=$version", "-PcompixelBackend=$Backend",
             '-PcompixelBackground=true', '-PcompixelIsolatedDesktop=true',
             "-PcompixelKotlinProviderJar=$($providerByVersion[$version])")

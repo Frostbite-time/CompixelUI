@@ -39,9 +39,9 @@ flowchart TB
 | `ui-ore` | Ore UI components, colors, font and the color editor |
 | `menu-sync` | The menu synchronization protocol, with the client's and the server's sessions |
 | `slot-core` | Slot rules and shift-click routes |
-| `minecraft/<loader>-<version>` | Screens, HUD layers, input, items, menus and GPU access for one Minecraft version |
-| `runtime` | Packaging of Compose, Skiko and nested support libraries |
-| `demo`, `desktop`, `testing` | The component preview, a desktop window for it, and shared test code |
+| `module/minecraft/<loader>-<version>` | Screens, HUD layers, input, items, menus and GPU access for one Minecraft version |
+| `module/runtime` | Packaging of Compose, Skiko and nested support libraries |
+| `module/demo`, `module/desktop`, `module/testing` | The component preview, a desktop window for it, and shared test code |
 | `build-logic`, `gradle`, `tools` | Build conventions, version metadata, checks and scripts |
 
 ## Boundaries
@@ -86,7 +86,7 @@ Public loader APIs come first. Beyond them, each adapter declares small access t
 
 ## Adding a Minecraft version
 
-1. Create `minecraft/<loader>-<version>` with its own `build.gradle` and `gradle.properties`, and list it in `gradle/minecraft-targets.properties`.
+1. Create `module/minecraft/<loader>-<version>` with its own `build.gradle` and `gradle.properties`, and list it in `gradle/minecraft-targets.properties`.
 2. Port the game-facing code from the nearest version. Copy the client suite drivers unchanged and write the version's `SuitePlatform.kt`.
 3. Build it, run both client suites on every graphics backend, and test a separately installed mod against the API.
 4. Add the version to the tables in the documentation.
