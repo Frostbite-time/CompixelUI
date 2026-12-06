@@ -3,14 +3,12 @@ import org.gradle.jvm.application.tasks.CreateStartScripts
 plugins {
     kotlin("jvm")
     kotlin("plugin.compose")
-    id("org.jetbrains.compose")
     application
 }
 
 dependencies {
     implementation(project(":demo"))
     implementation(project(":testing"))
-    implementation(compose.desktop.currentOs)
 }
 
 application { mainClass.set("dev.compixel.desktop.MainKt") }

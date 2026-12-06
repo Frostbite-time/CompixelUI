@@ -26,7 +26,7 @@ jobs:
       run:
         shell: bash
     outputs:
-      bundles: ${{ steps.plan.outputs.bundles }}
+      publish_runtime: ${{ steps.plan.outputs.publish_runtime }}
       adapters: ${{ steps.plan.outputs.adapters }}
       adapter_count: ${{ steps.plan.outputs.adapter_count }}
     steps:
@@ -36,10 +36,10 @@ jobs:
         # Runs before anyone is asked to approve, so a release with nothing left to publish needs no approval.
         run: node tools/maven_publication.mjs plan
 
-  runtimes:
-    name: Runtime bundles
+  runtime:
+    name: Runtime bundle
     needs: preflight
-    if: needs.preflight.outputs.bundles != ''
+    if: needs.preflight.outputs.publish_runtime == 'true'
     environment: maven-publish
     runs-on: ubuntu-latest
     defaults:
@@ -53,37 +53,34 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-      - name: Verify and publish bundles still missing
+      - name: Verify and publish runtime bundle if still missing
         env:
           COMPIXEL_JDK17: ${{ steps.java17.outputs.path }}
           ORG_GRADLE_PROJECT_wintercogsUsername: ${{ secrets.REPOSILITE_TOKEN_NAME }}
           ORG_GRADLE_PROJECT_wintercogsPassword: ${{ secrets.REPOSILITE_TOKEN_SECRET }}
         run: |
-          for bundle in ${{ needs.preflight.outputs.bundles }}; do
-            # A failed-job retry reuses preflight outputs. Query the repository again for every bundle.
-            missing=$(node tools/maven_publication.mjs runtime "$bundle")
-            if [ -z "$missing" ]; then
-              echo "::notice title=Already published::The $bundle runtime bundle is already in the repository; skipped it."
-              continue
-            fi
-            bash gradlew -PcompixelTargets=none --console=plain ":runtime-$bundle:check" \
-              ":runtime-$bundle:sourcesJar" ":runtime-$bundle:javadocJar"
-            missing=$(node tools/maven_publication.mjs runtime "$bundle")
-            if [ -n "$missing" ]; then
-              bash gradlew -PcompixelTargets=none --console=plain ":runtime-$bundle:publishRuntimePublicationToWintercogsRepository"
-            else
-              echo "::notice title=Already published::The $bundle runtime bundle was published during this build; skipped it."
-            fi
-            node tools/maven_publication.mjs runtime "$bundle" --require-complete
-          done
+          # A failed-job retry reuses preflight outputs. Query the repository again.
+          missing=$(node tools/maven_publication.mjs runtime)
+          if [ -z "$missing" ]; then
+            echo "::notice title=Already published::The runtime bundle is already in the repository; skipped it."
+            exit 0
+          fi
+          bash gradlew -PcompixelTargets=none --console=plain :runtime:check :runtime:sourcesJar :runtime:javadocJar
+          missing=$(node tools/maven_publication.mjs runtime)
+          if [ -n "$missing" ]; then
+            bash gradlew -PcompixelTargets=none --console=plain :runtime:publishRuntimePublicationToWintercogsRepository
+          else
+            echo "::notice title=Already published::The runtime bundle was published during this build; skipped it."
+          fi
+          node tools/maven_publication.mjs runtime --require-complete
 
   adapters:
     name: Minecraft ${{ matrix.target }}
-    needs: [preflight, runtimes]
+    needs: [preflight, runtime]
     # Runs after the runtime job succeeds, or when there was no new bundle to publish.
     if: >-
       ${{ !cancelled() && needs.preflight.result == 'success' && needs.preflight.outputs.adapter_count != '0' &&
-      (needs.runtimes.result == 'success' || needs.runtimes.result == 'skipped') }}
+      (needs.runtime.result == 'success' || needs.runtime.result == 'skipped') }}
     environment: maven-publish
     runs-on: ubuntu-latest
     defaults:

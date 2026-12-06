@@ -96,7 +96,8 @@ class SceneBridge(viewport: Viewport, clipboard: ClipboardPort, private val thre
             }
         }
     private val recomposer = FrameRecomposer(dispatcher) { dirty.set(true) }
-    private val scene =
+    private val scene = run {
+        registerSkikoComposeImplementation()
         CanvasLayersComposeScene(
             frameRecomposer = recomposer,
             density = Density(viewport.density),
@@ -105,6 +106,7 @@ class SceneBridge(viewport: Viewport, clipboard: ClipboardPort, private val thre
             invalidateLayout = { dirty.set(true) },
             invalidateDraw = { dirty.set(true) },
         )
+    }
     private val clipboardManager =
         object : ClipboardManager {
             override fun getText(): AnnotatedString = AnnotatedString(clipboard.readText())
@@ -113,8 +115,6 @@ class SceneBridge(viewport: Viewport, clipboard: ClipboardPort, private val thre
         }
     private val platformClipboard =
         object : Clipboard {
-            override val nativeClipboard: Any = clipboard
-
             override suspend fun getClipEntry(): ClipEntry = ClipEntry(StringSelection(clipboard.readText()))
 
             override suspend fun setClipEntry(clipEntry: ClipEntry?) {
@@ -300,7 +300,7 @@ class SceneBridge(viewport: Viewport, clipboard: ClipboardPort, private val thre
                 },
         )
         // Screen mode owns the pointer region; this is NOT a HUD hit-test result.
-        // Compose keeps the detailed result internal in 1.12.0; the host accepts the event
+        // Compose keeps the detailed result internal in 1.13.0; the host accepts the event
         // once it has routed it to the active scene and prevents it reaching the game layer.
         true
     }

@@ -3,12 +3,11 @@ import dev.compixel.gradle.XzResources
 plugins {
     kotlin("jvm")
     kotlin("plugin.compose")
-    id("org.jetbrains.compose")
 }
 
 dependencies {
     api(project(":ui-core"))
-    api(compose.foundation)
+    api(libs.compose.foundation)
     // Unpacks the Compixel font, which ships xz-compressed.
     implementation(libs.xz)
 }

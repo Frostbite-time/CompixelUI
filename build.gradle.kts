@@ -1,10 +1,8 @@
 plugins {
     id("compixel.jvm-library") apply false
-    id("compixel.skiko-profile") apply false
     id("compixel.runtime-bundle") apply false
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.kotlin.compose) apply false
-    alias(libs.plugins.compose) apply false
     alias(libs.plugins.moddev) apply false
     alias(libs.plugins.shadow) apply false
     alias(libs.plugins.dokka) apply false
@@ -61,12 +59,7 @@ subprojects {
     }
 }
 
-// Runtime bundles carry Compose, Skiko and nested libraries; Kotlin comes from the host.
-val runtimeProfiles =
-    mapOf(
-        "standard" to mapOf("project" to ":runtime-standard", "skiko" to libs.versions.skiko.standard.get()),
-        "vulkan" to mapOf("project" to ":runtime-vulkan", "skiko" to libs.versions.skiko.vulkan.get()),
-    )
+// The runtime bundle carries Compose, Skiko and nested libraries; Kotlin comes from the host.
 val targetSettings =
     java.util.Properties().apply {
         rootProject.file("gradle/minecraft-targets.properties").reader().use { load(it) }
@@ -76,24 +69,16 @@ fun targetProject(mc: String) = ":" + targetSettings.getProperty("$mc.project").
 
 val targetVersions = targetSettings.getProperty("targets").split(",").filter { findProject(targetProject(it)) != null }
 
-extra["runtimeProfiles"] = runtimeProfiles
+val runtime = project(":runtime")
 
-runtimeProfiles.forEach { (name, profile) ->
-    val runtime = project(profile.getValue("project"))
-    runtime.version = providers.gradleProperty("runtime_${name}_version").get()
-    runtime.extensions.extraProperties.apply {
-        set("runtime_profile", name)
-        set("skiko_version", profile.getValue("skiko"))
-    }
-}
+runtime.version = providers.gradleProperty("runtime_version").get()
 
-project(":render-vulkan").extra["skiko_version"] = libs.versions.skiko.vulkan.get()
+runtime.extensions.extraProperties["skiko_version"] = libs.versions.skiko.get()
 
 subprojects {
     // Minecraft adapters and pure Java core libraries configure their plugins locally.
     if (!path.startsWith(":minecraft") && name !in setOf("menu-sync", "slot-core")) {
         apply(plugin = "compixel.jvm-library")
-        if (extensions.extraProperties.has("skiko_version")) apply(plugin = "compixel.skiko-profile")
     }
 }
 

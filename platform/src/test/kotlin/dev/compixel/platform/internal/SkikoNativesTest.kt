@@ -38,6 +38,30 @@ class SkikoNativesTest {
     }
 
     @Test
+    fun `restores a library with patched ICU bytes`() {
+        val patchedIcu = icu.copyOf()
+        patchedIcu[10] = (patchedIcu[10].toInt() xor 0xFF).toByte()
+        patchedIcu[2000] = (patchedIcu[2000].toInt() xor 0x55).toByte()
+        val library = prefix + patchedIcu + suffix
+        val patch = "10:%02x,2000:%02x".format(patchedIcu[10].toInt() and 0xFF, patchedIcu[2000].toInt() and 0xFF)
+        val resources = pack("linux-x64", "libskiko-linux-x64.so", prefix + suffix, sha256(library), "1000", patch)
+        SkikoNatives.install(resources, "linux-x64", cache)
+        val directory = cache.resolve("skiko-linux-x64-${sha256(library)}")
+        assertContentEquals(library, Files.readAllBytes(directory.resolve("libskiko-linux-x64.so")))
+        assertEquals(listOf("libskiko-linux-x64.so"), directory.listDirectoryEntries().map { it.fileName.toString() })
+    }
+
+    @Test
+    fun `restores a library without ICU data when placement is none`() {
+        val library = prefix + suffix
+        val resources = pack("linux-x64", "libskiko-linux-x64.so", library, sha256(library), "none")
+        SkikoNatives.install(resources, "linux-x64", cache)
+        val directory = cache.resolve("skiko-linux-x64-${sha256(library)}")
+        assertContentEquals(library, Files.readAllBytes(directory.resolve("libskiko-linux-x64.so")))
+        assertEquals(listOf("libskiko-linux-x64.so"), directory.listDirectoryEntries().map { it.fileName.toString() })
+    }
+
+    @Test
     fun `writes the ICU data beside a Windows library`() {
         val library = prefix + suffix
         val resources = pack("windows-x64", "skiko-windows-x64.dll", library, sha256(library), "icudtl.dat")
@@ -76,10 +100,18 @@ class SkikoNativesTest {
         assertEquals(emptyList(), cache.listDirectoryEntries())
     }
 
-    private fun pack(host: String, library: String, packed: ByteArray, hash: String, icuPlacement: String) =
+    private fun pack(
+        host: String,
+        library: String,
+        packed: ByteArray,
+        hash: String,
+        icuPlacement: String,
+        icuPatch: String = "",
+    ) =
         mapOf(
                 "natives.properties" to
                     ("icu=icudtl.dat.xz\n$host.library=$library\n$host.sha256=$hash\n$host.icu=$icuPlacement\n" +
+                            (if (icuPatch.isNotEmpty()) "$host.icuPatch=$icuPatch\n" else "") +
                             "$host.stream=x64.xz\n$host.offset=${before.size}\n$host.size=${packed.size}\n")
                         .toByteArray(),
                 "icudtl.dat.xz" to xz(icu),

@@ -18,21 +18,19 @@ public final class ComposeRuntime {
         } catch (IOException failure) {
             throw new IllegalStateException("Cannot read the CompixelUI runtime record", failure);
         }
-        var profile = expected.getProperty("profile");
         var version = expected.getProperty("version");
         String found;
         try {
             var info = Class.forName("dev.compixel.runtime.RuntimeInfo", false, ComposeRuntime.class.getClassLoader());
-            found = info.getField("PROFILE").get(null) + " "
-                    + info.getField("VERSION").get(null);
+            found = String.valueOf(info.getField("VERSION").get(null));
         } catch (ReflectiveOperationException | LinkageError missing) {
             found = null;
         }
-        if (!(profile + " " + version).equals(found)) {
-            throw new IllegalStateException("CompixelUI needs its " + profile + " runtime " + version
+        if (!version.equals(found)) {
+            throw new IllegalStateException("CompixelUI needs its runtime " + version
                     + (found == null ? ", which is not installed" : ", but found " + found)
                     + ". Players install the CompixelUI release JAR, which includes it. Development "
-                    + "builds get it from the Maven dependency on compixel-runtime-" + profile + ".");
+                    + "builds get it from the Maven dependency on compixel-runtime.");
         }
     }
 }

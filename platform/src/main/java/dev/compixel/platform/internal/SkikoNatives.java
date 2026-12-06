@@ -71,7 +71,9 @@ public final class SkikoNatives {
         // data from a file beside the library; elsewhere it is part of the library.
         var directory = dataPath.resolve("skiko-" + host + "-" + hash);
         var target = directory.resolve(library);
-        var icuFile = icu.chars().allMatch(Character::isDigit) ? null : directory.resolve(icu);
+        var icuNone = "none".equals(icu);
+        var icuEmbedded = !icuNone && icu.chars().allMatch(Character::isDigit);
+        var icuFile = (icuNone || icuEmbedded) ? null : directory.resolve(icu);
         if (unpacked(target, icuFile)) return;
         Files.createDirectories(directory);
         // Skiko's lock for changes to its cache, shared with other processes.
@@ -82,10 +84,11 @@ public final class SkikoNatives {
                         StandardOpenOption.CREATE);
                 var lock = channel.lock()) {
             if (unpacked(target, icuFile)) return;
-            var icuData = decompress(resources, manifest.getProperty("icu"));
+            var icuData = icuNone ? null : decompress(resources, manifest.getProperty("icu"));
             if (icuFile != null && !Files.exists(icuFile)) write(icuFile, out -> out.write(icuData), null);
             if (!Files.exists(target)) {
-                long offset = icuFile == null ? Long.parseLong(icu) : -1;
+                long offset = icuEmbedded ? Long.parseLong(icu) : -1;
+                var embeddedIcu = icuEmbedded ? applyPatch(icuData, manifest.getProperty(host + ".icuPatch")) : null;
                 write(
                         target,
                         out -> {
@@ -94,7 +97,7 @@ public final class SkikoNatives {
                                 copy(in, OutputStream.nullOutputStream(), start);
                                 if (offset >= 0) {
                                     copy(in, out, offset);
-                                    out.write(icuData);
+                                    out.write(embeddedIcu);
                                     copy(in, out, size - offset);
                                 } else {
                                     copy(in, out, size);
@@ -120,6 +123,17 @@ public final class SkikoNatives {
             default -> null;
         };
         return arch == null ? null : os + "-" + arch;
+    }
+
+    private static byte[] applyPatch(byte[] base, String patch) {
+        if (patch == null || patch.isEmpty()) return base;
+        var patched = base.clone();
+        for (var entry : patch.split(",")) {
+            int colon = entry.indexOf(':');
+            int index = Integer.parseInt(entry.substring(0, colon));
+            patched[index] = (byte) Integer.parseInt(entry.substring(colon + 1), 16);
+        }
+        return patched;
     }
 
     private static boolean unpacked(Path library, Path icuFile) {

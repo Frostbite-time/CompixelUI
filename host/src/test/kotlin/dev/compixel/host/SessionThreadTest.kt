@@ -24,7 +24,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
 
 /**
- * Compose 1.12 runs a root's delayed layout callbacks on the AWT event thread unless the scene replaces them: this
+ * Compose 1.13 runs a root's delayed layout callbacks on the AWT event thread unless the scene replaces them: this
  * fails when that replacement misses, for the scene's root or for a popup's.
  */
 class SessionThreadTest {

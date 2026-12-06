@@ -8,9 +8,7 @@ plugins {
 
 // This adapter owns its loader/toolchain, runtime, local sources and native run options.
 kotlin.jvmToolchain(java_version as int)
-ext.skiko_version = libs.versions.skiko.standard.get()
-apply plugin: 'compixel.skiko-profile'
-def runtimeBundle = project(':runtime-standard')
+def runtimeBundle = project(':runtime')
 
 repositories {
     mavenCentral()
@@ -82,7 +80,7 @@ dependencies {
     compileOnly project(':render-gl')
     compileOnly project(':menu-sync')
     compileOnly project(':slot-core')
-    compileOnly("org.jetbrains.compose.foundation:foundation:" + libs.versions.compose.get())
+    compileOnly libs.compose.foundation
     developmentCompileOnly project(':demo')
     developmentCompileOnly project(':testing')
     developmentCompileOnly(testFixtures(project(':render-gl')))
@@ -90,7 +88,7 @@ dependencies {
     testImplementation project(':menu-sync')
     // Development uses standard Kotlin libraries; player archives require an external provider.
     runtimeOnly(runtimeBundle) {
-        capabilities { requireCapability('dev.compixel:compixel-runtime-standard') }
+        capabilities { requireCapability('dev.compixel:compixel-runtime') }
     }
     // The client run loads the modules as compiled, naming XZ for Java by its original package, which the
     // bundles relocate. This loader shows mods a library without FMLModType only on the legacy classpath.

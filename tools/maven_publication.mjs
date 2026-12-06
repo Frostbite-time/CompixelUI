@@ -26,11 +26,9 @@ function publication(artifact, version, suffixes) {
     };
 }
 
-export function runtimePublication(bundle, version) {
-    if (!['standard', 'vulkan'].includes(bundle)) throw new Error(`Unknown bundle: ${bundle}`);
+export function runtimePublication(version) {
     if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(version ?? '')) throw new Error(`Invalid runtime version: ${version}`);
-    const artifact = `compixel-runtime-${bundle}`;
-    return publication(artifact, version, ['.jar', '.pom', '.module', '-sources.jar', '-javadoc.jar']);
+    return publication('compixel-runtime', version, ['.jar', '.pom', '.module', '-sources.jar', '-javadoc.jar']);
 }
 
 /** The single library publication of an adapter and its attachments. */
@@ -95,12 +93,10 @@ export async function inspectPublication(repository, publication) {
  */
 export async function planPublications(repository, directory = root) {
     const config = properties(path.join(directory, 'gradle.properties'));
-    const plan = { bundles: [], adapters: [], skipped: [], incomplete: [] };
-    for (const bundle of ['standard', 'vulkan']) {
-        const runtime = runtimePublication(bundle, config[`runtime_${bundle}_version`]);
-        if (await inspectPublication(repository, runtime) === 'missing') plan.bundles.push(bundle);
-        else plan.skipped.push(runtime);
-    }
+    const plan = { publishRuntime: false, adapters: [], skipped: [], incomplete: [] };
+    const runtime = runtimePublication(config.runtime_version);
+    if (await inspectPublication(repository, runtime) === 'missing') plan.publishRuntime = true;
+    else plan.skipped.push(runtime);
     for (const { target, adapter, version } of minecraftAdapters(directory)) {
         let pending = false;
         for (const library of adapterPublications(adapter, version)) {
@@ -156,21 +152,21 @@ async function main() {
         for (const library of plan.incomplete) {
             annotate('warning', 'Incomplete publication', `${library.artifact} ${library.version} is partly in the repository; its job will fail until it is removed.`);
         }
-        output({ bundles: plan.bundles.join(' '), adapters: JSON.stringify({ include: plan.adapters }), adapter_count: plan.adapters.length });
-        console.log(`Runtime bundles to publish: ${plan.bundles.join(', ') || 'none'}. ` +
+        output({
+            publish_runtime: plan.publishRuntime ? 'true' : 'false',
+            adapters: JSON.stringify({ include: plan.adapters }),
+            adapter_count: plan.adapters.length,
+        });
+        console.log(`Runtime bundle to publish: ${plan.publishRuntime ? 'compixel-runtime' : 'none'}. ` +
             `Adapters to publish: ${plan.adapters.map(({ adapter }) => adapter).join(', ') || 'none'}.`);
-    } else if (command === 'runtime' && names.length) {
-        // The runtime job captures this list afresh immediately before each upload, including on job retries.
+    } else if (command === 'runtime' && !names.length) {
+        // The runtime job checks the repository afresh immediately before upload, including on job retries.
         const config = properties(path.join(root, 'gradle.properties'));
-        const missing = [];
-        for (const bundle of names) {
-            const runtime = runtimePublication(bundle, config[`runtime_${bundle}_version`]);
-            const state = await inspectPublication(repository, runtime);
-            console.error(`${runtime.artifact} ${runtime.version}: ${state}`);
-            if (state === 'missing') missing.push(bundle);
-        }
-        if (requireComplete && missing.length) throw new Error(`Publication is still missing: ${missing.join(', ')}`);
-        console.log(missing.join(' '));
+        const runtime = runtimePublication(config.runtime_version);
+        const state = await inspectPublication(repository, runtime);
+        console.error(`${runtime.artifact} ${runtime.version}: ${state}`);
+        if (requireComplete && state === 'missing') throw new Error(`Publication is still missing: ${runtime.artifact}`);
+        console.log(state === 'missing' ? 'missing' : '');
     } else if (command === 'adapter' && names.length === 1) {
         const { tasks, skipped } = await adapterTasks(repository, names[0]);
         if (requireComplete) {
@@ -181,7 +177,7 @@ async function main() {
         output({ tasks: tasks.join(' ') });
         console.log(`Publications to upload for ${names[0]}: ${tasks.join(' ') || 'none'}`);
     } else {
-        throw new Error('Usage: maven_publication.mjs plan | runtime <bundle...> [--require-complete] | adapter <adapter> [--require-complete]');
+        throw new Error('Usage: maven_publication.mjs plan | runtime [--require-complete] | adapter <adapter> [--require-complete]');
     }
 }
 

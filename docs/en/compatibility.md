@@ -14,7 +14,7 @@
 
 Each Minecraft version has its own build of CompixelUI, so use the one that matches. The API has the same package and class names on every version, `dev.compixel.forge` included; only the Minecraft and loader types around it differ.
 
-CompixelUI is built with Kotlin 2.4.10 and Compose 1.12.0.
+CompixelUI is built with Kotlin 2.4.10 and Compose 1.13.0.
 
 ## Maven coordinates
 

@@ -8,18 +8,11 @@ plugins {
 
 // This adapter owns its loader/toolchain, runtime, local sources and native run options.
 kotlin.jvmToolchain(java_version as int)
-ext.skiko_version = libs.versions.skiko.vulkan.get()
-apply plugin: 'compixel.skiko-profile'
-def runtimeBundle = project(':runtime-vulkan')
+def runtimeBundle = project(':runtime')
 
 repositories {
     mavenCentral()
     google()
-    // Polyfrost's Vulkan-capable Skiko fork (0.999.x) is the only thing fetched from Polyfrost.
-    exclusiveContent {
-        forRepository { maven { url = 'https://repo.polyfrost.org/releases' } }
-        filter { includeVersionByRegex('org\\.jetbrains\\.skiko', '.*', '0\\.999\\..*') }
-    }
 }
 // Minecraft adds some runtime libraries on one host only: netty epoll on Linux, netty kqueue and the Objective-C
 // bridge on macOS. Keep them out of the lock so that it stays portable across hosts.
@@ -34,10 +27,11 @@ apply from: rootProject.file('gradle/minecraft/artifacts.gradle')
 apply from: rootProject.file('gradle/minecraft/artifact-checks.gradle')
 apply from: rootProject.file('gradle/minecraft/runs.gradle')
 
-def rendererFixtures = configureMinecraftSources([':render-gl', ':render-vulkan'])
+def backends = [':render-gl', ':render-vulkan']
+def rendererFixtures = configureMinecraftSources(backends)
 def artifacts = configureMinecraftArtifacts(
     playerJarJar: JarJar.registerWithConfiguration(project, 'playerJarJar'),
-    loader: 'neoforge', runtime: runtimeBundle, rendererFixtures: rendererFixtures,
+    loader: 'neoforge', runtime: runtimeBundle, backends: backends, rendererFixtures: rendererFixtures,
     metadataPath: 'META-INF/neoforge.mods.toml',
     metadataValues: [neo_version_range: neo_version_range],
     release: tasks.named('jar'))
@@ -91,7 +85,7 @@ dependencies {
     compileOnly project(':render-vulkan')
     compileOnly project(':menu-sync')
     compileOnly project(':slot-core')
-    compileOnly("org.jetbrains.compose.foundation:foundation:" + libs.versions.compose.get())
+    compileOnly libs.compose.foundation
     developmentCompileOnly project(':demo')
     developmentCompileOnly project(':testing')
     developmentCompileOnly(testFixtures(project(':render-gl')))
@@ -100,7 +94,7 @@ dependencies {
     testImplementation project(':menu-sync')
     // Development uses standard Kotlin libraries; player archives require an external provider.
     runtimeOnly(runtimeBundle) {
-        capabilities { requireCapability('dev.compixel:compixel-runtime-vulkan') }
+        capabilities { requireCapability('dev.compixel:compixel-runtime') }
     }
     // The client run loads the modules as compiled, naming XZ for Java by its original package, which the
     // bundles relocate.

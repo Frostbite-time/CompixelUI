@@ -40,7 +40,7 @@ flowchart TB
 | `menu-sync` | The menu synchronization protocol, with the client's and the server's sessions |
 | `slot-core` | Slot rules and shift-click routes |
 | `minecraft/<loader>-<version>` | Screens, HUD layers, input, items, menus and GPU access for one Minecraft version |
-| `runtimes/*` | Packaging of Compose, Skiko and nested support libraries |
+| `runtime` | Packaging of Compose, Skiko and nested support libraries |
 | `demo`, `desktop`, `testing` | The component preview, a desktop window for it, and shared test code |
 | `build-logic`, `gradle`, `tools` | Build conventions, version metadata, checks and scripts |
 
@@ -72,7 +72,7 @@ GPU images that Compose draws, such as item icon pages, belong to the renderer. 
 ## Packaging
 
 - The mod JAR contains every CompixelUI module and no third-party code.
-- Compose and Skiko are packaged as runtime bundles: `compixel-runtime-standard`, and `compixel-runtime-vulkan` for 26.2 and 26.3. Skiko includes natives for Windows, Linux and macOS on x64 and arm64. Split-package components are merged inside the bundle, while libraries with clean package boundaries are nested via Jar-in-Jar with their original coordinates and compatibility ranges from [runtime-library-ranges.properties](../../gradle/runtime-library-ranges.properties) so the mod loader can negotiate versions with other mods. AtomicFU and Coroutines Swing are converted to automatic modules while keeping their service declarations, so they link with any Kotlin runtime provider.
+- Compose and Skiko are packaged as a single runtime bundle (`compixel-runtime`), with Skiko natives for Windows, Linux and macOS on x64 and arm64 (covering both OpenGL and Vulkan). Split-package components are merged inside the bundle, while libraries with clean package boundaries are nested via Jar-in-Jar with their original coordinates and compatibility ranges from [runtime-library-ranges.properties](../../gradle/runtime-library-ranges.properties) so the mod loader can negotiate versions with other mods. AtomicFU and Coroutines Swing are converted to automatic modules while keeping their service declarations, so they link with any Kotlin runtime provider.
 - The runtime bundles store these natives xz-compressed, the libraries of each CPU architecture in one stream so that they share what they have in common, and keep the ICU data that Skia embeds in its Linux and macOS libraries only once. Before any Compose code runs, `SkikoNatives` in `platform` unpacks the current platform's library into Skiko's cache in `~/.skiko`, where Skiko loads it. The build restores every library and compares it with Skiko's checksum.
 - Libraries that the runtime bundles rename live under `dev.compixel.runtime.relocate`, so that another mod's copy cannot share their package: XZ for Java is `dev.compixel.runtime.relocate.xz`. The build rewrites the mod JAR's references to match.
 - Each bundle has its own version, and `bundle.lock` records exactly what that version contains.

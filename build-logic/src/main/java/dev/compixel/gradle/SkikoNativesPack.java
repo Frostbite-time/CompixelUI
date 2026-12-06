@@ -97,27 +97,33 @@ public final class SkikoNativesPack {
             var library = libraries.get(host);
             if (library == null) continue;
             String placement;
+            String icuPatch = "";
             byte[] packed;
-            // Skiko keeps the ICU data beside its Windows libraries; Skia embeds it in the others.
+            // Skiko keeps the ICU data beside its Windows libraries; Skia embeds it in the others
+            // (occasionally with a handful of platform-specific byte differences).
             if (host.startsWith("windows-")) {
                 placement = ICU;
                 packed = library.bytes;
             } else {
-                var offsets = occurrences(library.bytes, icu);
-                if (offsets.size() != 1)
-                    throw new IOException(
-                            "Expected the ICU data once in " + library.name + ", found " + offsets.size());
-                int offset = offsets.get(0);
-                placement = Integer.toString(offset);
-                packed = new byte[library.bytes.length - icu.length];
-                System.arraycopy(library.bytes, 0, packed, 0, offset);
-                System.arraycopy(library.bytes, offset + icu.length, packed, offset, packed.length - offset);
+                var embedded = findEmbeddedIcu(library.bytes, icu);
+                if (embedded != null) {
+                    int offset = embedded.offset();
+                    placement = Integer.toString(offset);
+                    icuPatch = embedded.patch();
+                    packed = new byte[library.bytes.length - icu.length];
+                    System.arraycopy(library.bytes, 0, packed, 0, offset);
+                    System.arraycopy(library.bytes, offset + icu.length, packed, offset, packed.length - offset);
+                } else {
+                    placement = "none";
+                    packed = library.bytes;
+                }
             }
             var stream = architecture(host) + ".xz";
             var data = streams.computeIfAbsent(stream, name -> new ByteArrayOutputStream());
             manifest.put(host + ".library", library.name);
             manifest.put(host + ".sha256", library.hash);
             manifest.put(host + ".icu", placement);
+            if (!icuPatch.isEmpty()) manifest.put(host + ".icuPatch", icuPatch);
             manifest.put(host + ".stream", stream);
             manifest.put(host + ".offset", Integer.toString(data.size()));
             manifest.put(host + ".size", Integer.toString(packed.length));
@@ -176,12 +182,13 @@ public final class SkikoNativesPack {
                 throw new IOException(library + " lies outside " + stream);
             ranges.computeIfAbsent(stream, unused -> new TreeMap<>()).put(start, start + size);
             var restored = Arrays.copyOfRange(data, start, start + size);
-            if (!placement.equals(ICU)) {
+            if (!placement.equals(ICU) && !placement.equals("none")) {
                 int offset = Integer.parseInt(placement);
-                var whole = new byte[restored.length + icu.length];
+                var embeddedIcu = applyPatch(icu, manifest.getProperty(host + ".icuPatch"));
+                var whole = new byte[restored.length + embeddedIcu.length];
                 System.arraycopy(restored, 0, whole, 0, offset);
-                System.arraycopy(icu, 0, whole, offset, icu.length);
-                System.arraycopy(restored, offset, whole, offset + icu.length, restored.length - offset);
+                System.arraycopy(embeddedIcu, 0, whole, offset, embeddedIcu.length);
+                System.arraycopy(restored, offset, whole, offset + embeddedIcu.length, restored.length - offset);
                 restored = whole;
             }
             var hash = sha256(restored);
@@ -211,6 +218,47 @@ public final class SkikoNativesPack {
     }
 
     private record Library(String name, String hash, byte[] bytes) {}
+
+    private record EmbeddedIcu(int offset, String patch) {}
+
+    private static final int MAX_ICU_PATCH_BYTES = 256;
+
+    private static EmbeddedIcu findEmbeddedIcu(byte[] library, byte[] icu) {
+        var exact = occurrences(library, icu);
+        if (exact.size() == 1) return new EmbeddedIcu(exact.get(0), "");
+        if (icu.length < 64) return null;
+        var header = Arrays.copyOf(icu, 64);
+        EmbeddedIcu match = null;
+        for (int offset : occurrences(library, header)) {
+            if (offset + icu.length > library.length) continue;
+            var diffs = new ArrayList<String>();
+            for (int i = 0; i < icu.length; i++) {
+                if (library[offset + i] != icu[i]) {
+                    if (diffs.size() >= MAX_ICU_PATCH_BYTES) {
+                        diffs = null;
+                        break;
+                    }
+                    diffs.add(i + ":" + String.format("%02x", library[offset + i] & 0xFF));
+                }
+            }
+            if (diffs != null) {
+                if (match != null) return null;
+                match = new EmbeddedIcu(offset, String.join(",", diffs));
+            }
+        }
+        return match;
+    }
+
+    private static byte[] applyPatch(byte[] base, String patch) {
+        if (patch == null || patch.isEmpty()) return base;
+        var patched = base.clone();
+        for (var entry : patch.split(",")) {
+            int colon = entry.indexOf(':');
+            int index = Integer.parseInt(entry.substring(0, colon));
+            patched[index] = (byte) Integer.parseInt(entry.substring(colon + 1), 16);
+        }
+        return patched;
+    }
 
     private static String architecture(String host) {
         return host.substring(host.lastIndexOf('-') + 1);

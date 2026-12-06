@@ -28,10 +28,9 @@ pluginManager.apply('com.gradleup.shadow')
 
 def skikoPlatforms = ['windows-x64', 'windows-arm64', 'linux-x64', 'linux-arm64', 'macos-x64', 'macos-arm64']
 def skikoVersion = project.skiko_version.toString()
-def profile = project.runtime_profile.toString()
 // Kotlin always comes from the host; this bundle supplies Compose, Skiko and nested support libraries.
-def bundleName = "compixel-runtime-$profile"
-def versionProperty = "runtime_${profile}_version"
+def bundleName = 'compixel-runtime'
+def versionProperty = 'runtime_version'
 def suppliedByKotlinProvider = { id ->
     id.group == 'org.jetbrains.kotlin' || (id.group == 'org.jetbrains.kotlinx' &&
         (id.name.startsWith('kotlinx-serialization-') ||
@@ -46,29 +45,29 @@ def catalog = rootProject.extensions.getByType(org.gradle.api.artifacts.VersionC
 repositories {
     mavenCentral()
     google()
-    // PREFER_PROJECT requires the runtime module to declare the Polyfrost repository itself. Its Vulkan-capable
-    // Skiko fork (0.999.x) is the only thing fetched from there.
-    exclusiveContent {
-        forRepository { maven { url = 'https://repo.polyfrost.org/releases' } }
-        filter { includeVersionByRegex('org\\.jetbrains\\.skiko', '.*', '0\\.999\\..*') }
-    }
+}
+
+// Compose 1.13's ui-skiko pulls skiko-awt-runtime-all; we explicitly depend on the six per-platform JARs below
+// so SkikoNativesPack can deduplicate ICU data and xz-compress each architecture cleanly.
+configurations.named('runtimeClasspath') {
+    exclude group: 'org.jetbrains.skiko', module: 'skiko-awt-runtime-all'
 }
 
 dependencies {
-    // The shared modules define which libraries the bundles must supply.
+    // The shared modules define which libraries the bundle must supply.
     implementation project(':host')
     implementation project(':render-gl')
-    if (profile == 'vulkan') implementation project(':render-vulkan')
+    implementation project(':render-vulkan')
     implementation project(':ui-ore')
     skikoPlatforms.each { skikoPlatform ->
         runtimeOnly "org.jetbrains.skiko:skiko-awt-runtime-${skikoPlatform}:${skikoVersion}"
     }
 }
 
-// Adapters compare this class with the runtime profile and version they were built for.
+// Adapters compare this class with the runtime version they were built for.
 def info = tasks.register('generateRuntimeInfo') {
     def output = layout.buildDirectory.dir('generated/runtime-info')
-    def values = [profile: profile, version: project.version.toString()]
+    def values = [version: project.version.toString()]
     inputs.properties values
     outputs.dir output
     doLast {
@@ -78,7 +77,6 @@ def info = tasks.register('generateRuntimeInfo') {
 
 /** Identifies this CompixelUI runtime bundle. */
 public final class RuntimeInfo {
-    public static final String PROFILE = "${values.profile}";
     public static final String VERSION = "${values.version}";
 
     private RuntimeInfo() {}
@@ -516,7 +514,7 @@ publishing {
             from runtimeComponent
             attachments.each { artifact it }
             pom {
-                name = "CompixelUI ${profile} runtime"
+                name = 'CompixelUI runtime'
                 description = 'Compose and Skiko with independently negotiated nested Jar-in-Jar libraries. Kotlin is supplied externally.'
                 licenses {
                     license { name = 'Apache License, Version 2.0'; url = 'https://www.apache.org/licenses/LICENSE-2.0.txt'; distribution = 'repo' }

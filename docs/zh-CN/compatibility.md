@@ -14,7 +14,7 @@
 
 每个 Minecraft 版本都有单独构建的 CompixelUI，请使用与之对应的那一份。各版本的 API 包名和类名相同（包括 `dev.compixel.forge`），不同的只是周边的 Minecraft 与加载器类型。
 
-CompixelUI 使用 Kotlin 2.4.10 和 Compose 1.12.0 构建。
+CompixelUI 使用 Kotlin 2.4.10 和 Compose 1.13.0 构建。
 
 ## Maven 坐标
 

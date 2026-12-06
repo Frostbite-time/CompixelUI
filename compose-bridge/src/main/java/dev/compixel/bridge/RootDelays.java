@@ -10,7 +10,7 @@ import kotlin.Unit;
 import kotlin.jvm.functions.Function0;
 
 /**
- * Delayed execution for a Compose root on its scene's thread. Compose 1.12 gives every root a RectManager whose delayed
+ * Delayed execution for a Compose root on its scene's thread. Compose 1.13 gives every root a RectManager whose delayed
  * callbacks run on Skiko's main dispatcher, the AWT event thread, where they would touch the root's layout data beside
  * the scene's own thread. Compose has the seam for another thread, RectManager's ExecuteDelayed, but offers no way to
  * set it, so {@link #install} replaces it when a root is created.
@@ -30,7 +30,7 @@ final class RootDelays implements ExecuteDelayed {
             EXECUTE_DELAYED = field;
         } catch (ReflectiveOperationException | RuntimeException error) {
             throw new IllegalStateException(
-                    "This Compose version keeps its roots' delayed callbacks elsewhere; CompixelUI needs Compose 1.12.0",
+                    "This Compose version keeps its roots' delayed callbacks elsewhere; CompixelUI needs Compose 1.13.0",
                     error);
         }
     }
@@ -48,8 +48,8 @@ final class RootDelays implements ExecuteDelayed {
     void install(PlatformRootForTest root) {
         RectManager manager = root.getSemanticsOwner()
                 .getUnmergedRootSemanticsNode()
-                .getLayoutNode$ui()
-                .getOwner$ui()
+                .getLayoutNode$org_jetbrains_compose_ui_ui()
+                .getOwner$org_jetbrains_compose_ui_ui()
                 .getRectManager();
         // Nothing is scheduled this early; if a later Compose does, it must not stay behind on the other thread.
         manager.removeScheduledCallback();

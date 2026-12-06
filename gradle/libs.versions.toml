@@ -1,10 +1,9 @@
 [versions]
 kotlin = "2.4.10"
-compose = "1.12.0"
+compose = "1.13.0"
 coroutines = "1.10.2"
 serialization = "1.7.3"
-skiko-standard = "0.150.1"
-skiko-vulkan = "0.999.6"
+skiko = "0.156.1"
 lwjgl-gl = "3.3.3"
 lwjgl-vulkan = "3.4.1"
 junit = "5.13.4"
@@ -22,14 +21,16 @@ xz = "1.12"
 kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "kotlin" }
 coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm", version.ref = "coroutines" }
 serialization-core = { module = "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm", version.ref = "serialization" }
-skiko-standard = { module = "org.jetbrains.skiko:skiko-awt", version.ref = "skiko-standard" }
-skiko-vulkan = { module = "org.jetbrains.skiko:skiko-awt", version.ref = "skiko-vulkan" }
+skiko = { module = "org.jetbrains.skiko:skiko-awt", version.ref = "skiko" }
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
+compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose" }
+compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose" }
+compose-animation = { module = "org.jetbrains.compose.animation:animation", version.ref = "compose" }
 xz = { module = "org.tukaani:xz", version.ref = "xz" }
 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-compose = { id = "org.jetbrains.compose", version.ref = "compose" }
 moddev = { id = "net.neoforged.moddev", version.ref = "moddev" }
 shadow = { id = "com.gradleup.shadow", version.ref = "shadow" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }

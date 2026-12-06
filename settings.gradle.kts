@@ -20,11 +20,6 @@ dependencyResolutionManagement {
     repositories {
         mavenCentral()
         google()
-        // Polyfrost's Vulkan-capable Skiko fork (0.999.x) is the only thing fetched from Polyfrost.
-        exclusiveContent {
-            forRepository { maven("https://repo.polyfrost.org/releases") }
-            filter { includeVersionByRegex("org\\.jetbrains\\.skiko", ".*", "0\\.999\\..*") }
-        }
     }
 }
 
@@ -32,7 +27,7 @@ rootProject.name = "CompixelUI"
 
 include("platform", "render", "render-gl", "render-vulkan", "compose-bridge", "host", "demo", "desktop", "testing")
 
-include("ui-core", "ui-ore", "menu-sync", "slot-core", "runtime-standard", "runtime-vulkan")
+include("ui-core", "ui-ore", "menu-sync", "slot-core", "runtime")
 
 val targets = Properties().apply { file("gradle/minecraft-targets.properties").reader().use { load(it) } }
 val supported = targets.getProperty("targets").split(",")
@@ -53,7 +48,3 @@ enabled.forEach { mc ->
     include(projectPath)
     project(projectPath).projectDir = file(directory)
 }
-
-project(":runtime-standard").projectDir = file("runtimes/standard")
-
-project(":runtime-vulkan").projectDir = file("runtimes/vulkan")

@@ -1,7 +1,7 @@
 // Sources and API documentation for one adapter and its bundled shared code.
 apply plugin: 'org.jetbrains.dokka'
 
-ext.configureMinecraftApiDocs = { runtime ->
+ext.configureMinecraftApiDocs = { List<String> backends ->
     def sourceProjects = new LinkedHashSet()
     def collectSources
     collectSources = { owner ->
@@ -14,9 +14,7 @@ ext.configureMinecraftApiDocs = { runtime ->
                 }
         }
     }
-    collectSources(runtime)
-    collectSources(project(':menu-sync'))
-    collectSources(project(':slot-core'))
+    ([':host', ':ui-ore', ':menu-sync', ':slot-core'] + backends).each { collectSources(project(it)) }
     sourceProjects.add(project)
     def roots = sourceProjects.collectMany { owner ->
         [owner.file('src/main/java'), owner.file('src/main/kotlin')]

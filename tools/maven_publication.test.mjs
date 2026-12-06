@@ -11,7 +11,7 @@ import {
     properties, runtimePublication,
 } from './maven_publication.mjs';
 
-const publication = runtimePublication('standard', '1.0.0');
+const publication = runtimePublication('1.0.0');
 const checksum = 'a'.repeat(64);
 const config = properties(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'gradle.properties'));
 
@@ -52,7 +52,7 @@ test('retries observe current remote state and skip a completed bundle', async t
 test('a POM is insufficient when an attachment or checksum is missing', async t => {
     for (const suffix of ['.module', '-sources.jar', '-javadoc.jar.sha256', '.jar']) {
         const entries = complete();
-        const missing = `compixel-runtime-standard-1.0.0${suffix}`;
+        const missing = `compixel-runtime-1.0.0${suffix}`;
         entries.delete(missing);
         const url = await repository(t, entries);
         await assert.rejects(inspectPublication(url, publication), error =>
@@ -84,10 +84,9 @@ test('malformed checksum is not a complete publication', async t => {
     await assert.rejects(inspectPublication(await repository(t, entries), publication), /Invalid SHA-256/);
 });
 
-test('Kotlin bundles are not published and invalid input is rejected', () => {
-    assert.throws(() => runtimePublication('kotlin', '1.2.3'), /Unknown bundle/);
-    assert.throws(() => runtimePublication('unknown', '1.0.0'), /Unknown bundle/);
-    assert.throws(() => runtimePublication('standard', '../1.0.0'), /Invalid runtime version/);
+test('invalid runtime versions are rejected', () => {
+    assert.throws(() => runtimePublication(''), /Invalid runtime version/);
+    assert.throws(() => runtimePublication('../1.0.0'), /Invalid runtime version/);
 });
 
 test('an adapter publishes only its library and attachments', () => {
@@ -118,16 +117,16 @@ test('an adapter uploads only the publications the repository lacks', async t =>
 test('the plan skips complete versions and leaves an incomplete adapter to its own job', async t => {
     const entries = new Map();
     const url = await repository(t, entries);
-    for (const bundle of ['standard', 'vulkan']) publish(entries, runtimePublication(bundle, config[`runtime_${bundle}_version`]));
+    publish(entries, runtimePublication(config.runtime_version));
     const adapters = minecraftAdapters();
     adapterPublications(adapters[0].adapter, adapters[0].version).forEach(published => publish(entries, published));
     const [broken] = adapterPublications(adapters[1].adapter, adapters[1].version);
     entries.set(broken.files[1], { status: 200 });
     const plan = await planPublications(url);
-    assert.deepEqual(plan.bundles, []);
+    assert.equal(plan.publishRuntime, false);
     assert.deepEqual(plan.adapters, adapters.slice(1).map(({ target, adapter }) => ({ target, adapter })));
     assert.deepEqual(plan.incomplete.map(incomplete => incomplete.artifact), [broken.artifact]);
-    assert.equal(plan.skipped.length, 3);
+    assert.equal(plan.skipped.length, 2);
 });
 
 test('each adapter is published at the version its own gradle.properties declares', async t => {
@@ -137,7 +136,7 @@ test('each adapter is published at the version its own gradle.properties declare
         fs.mkdirSync(path.dirname(path.join(directory, file)), { recursive: true });
         fs.writeFileSync(path.join(directory, file), text);
     };
-    write('gradle.properties', 'runtime_standard_version=1.0.0\nruntime_vulkan_version=1.0.0\nruntime_kotlin_version=1.0.0\n');
+    write('gradle.properties', 'runtime_version=1.0.0\n');
     write('gradle/minecraft-targets.properties',
         'targets=1.20.1,26.3\n1.20.1.project=minecraft/forge-1.20.1\n26.3.project=minecraft/neoforge-26.3\n');
     write('minecraft/forge-1.20.1/gradle.properties', '# This adapter\'s release\r\nmod_version=2.0.1\r\nminecraft_version=1.20.1\r\n');
@@ -147,7 +146,7 @@ test('each adapter is published at the version its own gradle.properties declare
 
     const entries = new Map();
     const url = await repository(t, entries);
-    for (const bundle of ['standard', 'vulkan']) publish(entries, runtimePublication(bundle, '1.0.0'));
+    publish(entries, runtimePublication('1.0.0'));
     adapterPublications('neoforge-26.3', '2.0.0').forEach(published => publish(entries, published));
     const plan = await planPublications(url, directory);
     assert.deepEqual(plan.adapters, [{ target: '1.20.1', adapter: 'forge-1.20.1' }]);
@@ -159,7 +158,7 @@ test('each adapter is published at the version its own gradle.properties declare
 
 test('an incomplete runtime bundle stops the whole plan', async t => {
     const entries = new Map();
-    const runtime = runtimePublication('vulkan', config.runtime_vulkan_version);
+    const runtime = runtimePublication(config.runtime_version);
     entries.set(runtime.files[0], { status: 200 });
     await assert.rejects(planPublications(await repository(t, entries)), IncompletePublicationError);
 });

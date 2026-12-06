@@ -2,5 +2,5 @@ plugins { kotlin("jvm") }
 
 dependencies {
     api(project(":platform"))
-    api(libs.skiko.standard)
+    api(libs.skiko)
 }

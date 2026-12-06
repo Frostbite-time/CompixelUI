@@ -21,8 +21,8 @@ ext.verifyMinecraftArtifacts = { Map artifacts, Set<String> expectedTransforms, 
         dependsOn archives, "${artifacts.runtime.path}:verifyRuntimeArchive"
         archives.each { archive -> inputs.file archive.flatMap { it.archiveFile } }
         doLast {
-            def profile = artifacts.runtime.runtime_profile
-            def runtimeBundle = [artifact: "compixel-runtime-$profile".toString(), version: artifacts.runtime.version.toString()]
+            def hasVulkan = ':render-vulkan' in artifacts.backends
+            def runtimeBundle = [artifact: 'compixel-runtime', version: artifacts.runtime.version.toString()]
             def mavenEntries = null
             archives.eachWithIndex { archive, index ->
                 def file = archive.get().archiveFile.get().asFile
@@ -63,8 +63,8 @@ ext.verifyMinecraftArtifacts = { Map artifacts, Set<String> expectedTransforms, 
                     def unrelocated = artifacts.runtime.runtimeRelocations.originalReferences(file)
                     if (unrelocated)
                         throw new GradleException("${file.name} refers to relocated libraries by their original names: ${unrelocated.take(10)}")
-                    if ((zip.getEntry('dev/compixel/render/vulkan/VulkanFrameRenderer.class') != null) != (profile == 'vulkan'))
-                        throw new GradleException("Incorrect backend contents for the $profile profile in ${file.name}")
+                    if ((zip.getEntry('dev/compixel/render/vulkan/VulkanFrameRenderer.class') != null) != hasVulkan)
+                        throw new GradleException("Incorrect Vulkan backend contents in ${file.name}")
                     if (entries.any { it.startsWith('androidx/') || it.startsWith('org/jetbrains/skia') || it.startsWith('dev/compixel/runtime/') ||
                         it.endsWith('.dll') || it.endsWith('.so') || it.endsWith('.dylib') })
                         throw new GradleException("Runtime bundle classes leaked into the mod JAR ${file.name}")
@@ -125,7 +125,7 @@ ext.verifyMinecraftArtifacts = { Map artifacts, Set<String> expectedTransforms, 
                 if (zip.getEntry('dev/compixel/testing/render/RendererAcceptance.class') == null)
                     throw new GradleException('Missing common renderer acceptance scenarios')
                 def hasVulkanProbe = zip.getEntry('dev/compixel/render/vulkan/testing/VulkanRendererProbe.class') != null
-                if (hasVulkanProbe != (artifacts.runtime.runtime_profile == 'vulkan'))
+                if (hasVulkanProbe != (':render-vulkan' in artifacts.backends))
                     throw new GradleException('Incorrect Vulkan probe contents for this adapter')
                 if (zip.getEntry('dev/compixel/render/gl/OpenGlFrameRenderer.class') != null)
                     throw new GradleException('Development artifact embedded renderer implementation')
