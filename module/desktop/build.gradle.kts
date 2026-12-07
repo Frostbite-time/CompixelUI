@@ -13,6 +13,19 @@ dependencies {
 
 application { mainClass.set("dev.compixel.desktop.MainKt") }
 
+tasks.named<JavaExec>("run") {
+    if (providers.gradleProperty("compixelHotReload").orElse("true").get() == "true") {
+        val agentTask = rootProject.tasks.named("prepareHotSwapAgent")
+        dependsOn(agentTask)
+        val agentJar = rootProject.layout.buildDirectory.file("hotswap/compixel-hotswap-agent.jar").get().asFile
+        jvmArgs(
+            "-XX:+IgnoreUnrecognizedVMOptions",
+            "-XX:+AllowEnhancedClassRedefinition",
+            "-javaagent:${agentJar.absolutePath.replace('\\', '/')}",
+        )
+    }
+}
+
 // JetBrains relay artifacts and AndroidX implementations may have identical filenames.
 // Preserve both and use the same qualified names in the distribution and launch scripts.
 val distributionLibraryNames = providers.provider {

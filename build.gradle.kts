@@ -148,3 +148,32 @@ tasks.register("buildAllMods") {
     doFirst { check(targetVersions.isNotEmpty()) { "Enable Minecraft targets with -PcompixelTargets=all" } }
     dependsOn(targetVersions.map { "${targetProject(it)}:build" })
 }
+
+val compileHotSwapAgent =
+    tasks.register<JavaCompile>("compileHotSwapAgent") {
+        group = "build"
+        description = "Compile the lightweight development-only JVM HotSwap agent."
+        source = fileTree("tools/hotswap-agent/src") { include("**/*.java") }
+        classpath = files()
+        destinationDirectory.set(layout.buildDirectory.dir("hotswap/classes"))
+        sourceCompatibility = "17"
+        targetCompatibility = "17"
+        options.release.set(17)
+        options.encoding = "UTF-8"
+    }
+
+tasks.register<Jar>("prepareHotSwapAgent") {
+    group = "build"
+    description = "Package the development-only JVM HotSwap agent JAR for IDEA Reload Changed Classes."
+    dependsOn(compileHotSwapAgent)
+    from(compileHotSwapAgent.map { it.destinationDirectory })
+    destinationDirectory.set(layout.buildDirectory.dir("hotswap"))
+    archiveFileName.set("compixel-hotswap-agent.jar")
+    manifest {
+        attributes(
+            "Premain-Class" to "dev.compixel.hotswap.HotSwapAgent",
+            "Can-Redefine-Classes" to "true",
+            "Can-Retransform-Classes" to "true",
+        )
+    }
+}

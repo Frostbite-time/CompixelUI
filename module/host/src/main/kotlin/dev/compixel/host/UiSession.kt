@@ -103,6 +103,15 @@ class UiSession(
         bridge.invalidate()
     }
 
+    /**
+     * Rebuilds the root composition from the current bytecode and schedules a fresh frame, preserving any state owned
+     * outside composition. Triggered automatically when the development HotSwap agent detects redefined classes.
+     */
+    fun hotReload() {
+        checkOpen()
+        bridge.hotReload()
+    }
+
     fun configure(rtl: Boolean = false, layoutBounds: Boolean = false) {
         checkOpen()
         bridge.configure(rtl, layoutBounds)

@@ -6,6 +6,8 @@ package dev.compixel.bridge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
@@ -54,6 +56,8 @@ class SceneBridge(viewport: Viewport, clipboard: ClipboardPort, private val thre
     private var generation = 0L
     private var lastFrameTime = Long.MIN_VALUE
     private var settleLayout = true
+    private var seenHotReloadGeneration: String? = System.getProperty(HOTSWAP_GENERATION_PROPERTY)
+    private var hotReloadRevision by mutableLongStateOf(0L)
     private val buttons = mutableSetOf<MouseButton>()
     private val textInput = SessionTextInput()
     private val info = SessionWindowInfo(viewport)
@@ -164,7 +168,7 @@ class SceneBridge(viewport: Viewport, clipboard: ClipboardPort, private val thre
                 LocalClipboardManager provides clipboardManager,
                 LocalClipboard provides platformClipboard,
             ) {
-                content()
+                key(hotReloadRevision) { content() }
             }
         }
     }
@@ -190,6 +194,22 @@ class SceneBridge(viewport: Viewport, clipboard: ClipboardPort, private val thre
     /** Makes the next [update] and [record] run even when nothing in the scene changed. */
     fun invalidate() {
         checkOpen()
+        dirty.set(true)
+    }
+
+    /**
+     * Rebuilds the root composition from the current bytecode (defeating StrongSkipping) and forces a fresh frame
+     * layout and recording. Used in development when IDE HotSwap redefines composable classes.
+     */
+    fun hotReload() {
+        checkOpen()
+        triggerHotReload()
+    }
+
+    private fun triggerHotReload() {
+        hotReloadRevision++
+        Snapshot.sendApplyNotifications()
+        settleLayout = true
         dirty.set(true)
     }
 
@@ -222,6 +242,11 @@ class SceneBridge(viewport: Viewport, clipboard: ClipboardPort, private val thre
         checkOpen()
         require(timeNanos >= lastFrameTime) { "Frame clock must be monotonic" }
         lastFrameTime = timeNanos
+        val hotReloadGeneration = System.getProperty(HOTSWAP_GENERATION_PROPERTY)
+        if (hotReloadGeneration != null && hotReloadGeneration != seenHotReloadGeneration) {
+            seenHotReloadGeneration = hotReloadGeneration
+            triggerHotReload()
+        }
         if (!pending) return@running false
         if (settleLayout) {
             settleLayout = false
@@ -396,6 +421,10 @@ class SceneBridge(viewport: Viewport, clipboard: ClipboardPort, private val thre
                 owners.navigationEventDispatcherOwner.navigationEventDispatcher.dispose()
             }
         }
+    }
+
+    private companion object {
+        const val HOTSWAP_GENERATION_PROPERTY = "compixel.hotswap.generation"
     }
 }
 

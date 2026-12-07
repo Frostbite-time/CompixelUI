@@ -48,6 +48,14 @@
 
 ![F8 组件预览](../assets/preview-zh-CN.png)
 
+### IntelliJ IDEA 游戏内热重载
+
+交互式的 `runClient` 和 `:desktop:run` 启动时会自动挂载开发期轻量 HotSwap 代理（`compixel-hotswap-agent.jar`）与 `-XX:+AllowEnhancedClassRedefinition`（可通过 `-PcompixelHotReload=false` 关闭）：
+
+1. 用 **Debug（调试）模式** 启动 IDEA 生成的 **Client** 运行配置（或 `:desktop:run`）；推荐将运行 JDK 选为 **JetBrains Runtime (JBR)**，以放开新增 Lambda、参数和方法等结构性热替换。
+2. 修改任意 `@Composable` 组件、布局或绘制代码后，直接点击 IDEA 的 **Reload Changed Classes / 重载按钮**（或 `Ctrl+F9`）。
+3. 代理监听到类重定义后会自动通知活跃中的 Compose 界面在下一帧原地热重组，同时保留外部页面状态（如 F8 当前页签、主题与字体）。若需实时调整配色，直接使用游戏内颜色编辑器或按 **F3+T** 重载资源包即可。
+
 ## 测试
 
 - `checkCore` 检查模块边界和代码格式，并运行单元测试和离屏界面测试。

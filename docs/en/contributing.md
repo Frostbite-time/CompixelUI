@@ -48,6 +48,14 @@ Press **F8** in game to open the component preview, which shows every Ore UI con
 
 ![The F8 component preview](../assets/preview-en.png)
 
+### Live UI hot reload in IntelliJ IDEA
+
+Interactive `runClient` and `:desktop:run` launches automatically attach the development-only HotSwap agent (`compixel-hotswap-agent.jar`) and `-XX:+AllowEnhancedClassRedefinition` (disable with `-PcompixelHotReload=false`):
+
+1. Start the generated **Client** run configuration (or `:desktop:run`) in **Debug** mode, ideally using **JetBrains Runtime (JBR)** so structural Kotlin/Compose edits (new lambdas, parameters, methods) can also be redefined.
+2. Edit any `@Composable` UI, layout, or drawing code and click IntelliJ IDEA's **Reload Changed Classes** button (`Ctrl+F9`).
+3. Active Compose screens recompose in place on the next frame while keeping external screen/model state (such as the current F8 page and theme). For live color palette tweaks, use the in-game Color Editor or press **F3+T** to reload resource packs.
+
 ## Test
 
 - `checkCore` checks module boundaries and formatting, and runs the unit tests and offscreen UI tests.

@@ -35,6 +35,23 @@ ext.minecraftRunSettings = { String backend ->
     settings
 }
 
+/**
+ * Attaches the lightweight development-only JVM HotSwap agent and JBR DCEVM flags to interactive client runs so
+ * IntelliJ IDEA's "Reload Changed Classes" (Ctrl+F9) immediately recomposes active Compose screens in-game.
+ * Disable with `-PcompixelHotReload=false`. Never attached to packaged acceptance/benchmark runs or release archives.
+ */
+ext.configureClientHotReload = { run ->
+    if (providers.gradleProperty('compixelHotReload').orElse('true').get() != 'true') return
+    def agentTask = rootProject.tasks.named('prepareHotSwapAgent')
+    def agentJar = rootProject.layout.buildDirectory.file('hotswap/compixel-hotswap-agent.jar').get().asFile
+    run.jvmArguments.addAll(
+        '-XX:+IgnoreUnrecognizedVMOptions',
+        '-XX:+AllowEnhancedClassRedefinition',
+        "-javaagent:${agentJar.absolutePath.replace('\\', '/')}",
+    )
+    run.taskBefore agentTask
+}
+
 /** Makes [run] a packaged client run of `acceptance` or `benchmark`. The adapter adds its loader and backend options. */
 ext.configureSuiteRun = { run, Map settings, String suite ->
     if (!(suite in settings.directories.keySet())) throw new GradleException("Unknown client suite $suite")

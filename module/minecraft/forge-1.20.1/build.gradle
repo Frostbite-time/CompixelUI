@@ -50,11 +50,13 @@ legacyForge {
     addModdingDependenciesTo sourceSets.test
     addModdingDependenciesTo sourceSets.development
     ideSyncTask artifacts.metadata
+    ideSyncTask rootProject.tasks.named('prepareHotSwapAgent')
     runs {
         configureEach { systemProperty 'compixel.backend', backend }
         client {
             client()
             systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            configureClientHotReload(delegate)
         }
         acceptance { client(); configureSuiteRun(delegate, runSettings, 'acceptance') }
         benchmark { client(); configureSuiteRun(delegate, runSettings, 'benchmark') }
