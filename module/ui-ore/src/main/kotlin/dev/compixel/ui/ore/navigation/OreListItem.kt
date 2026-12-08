@@ -26,7 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreOutline
@@ -34,7 +34,9 @@ import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.LocalOreContentColor
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 
 /**
@@ -53,9 +55,10 @@ fun OreListItem(
     leading: (@Composable RowScope.() -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     striped: Boolean = false,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.item],
 ) {
     val colors = OreTheme.colors
-    OreListItem(selected, onClick, modifier, enabled, striped = striped) {
+    OreListItem(selected, onClick, modifier, enabled, striped = striped, sound = sound) {
         if (leading != null) leading()
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             OreText(headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -81,6 +84,7 @@ fun OreListItem(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     striped: Boolean = false,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.item],
     content: @Composable RowScope.() -> Unit,
 ) =
     OreListItem(
@@ -92,6 +96,7 @@ fun OreListItem(
         framed = true,
         striped = striped,
         leadingIndicator = selected,
+        sound = sound,
         content = content,
     )
 
@@ -109,6 +114,7 @@ internal fun OreListItem(
     framed: Boolean = false,
     striped: Boolean = false,
     leadingIndicator: Boolean = selected,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.item],
     content: @Composable RowScope.() -> Unit,
 ) {
     val interactions = remember { MutableInteractionSource() }
@@ -116,7 +122,7 @@ internal fun OreListItem(
     val focusState = rememberOreFocusState(interactions)
     val pressed by interactions.collectIsPressedAsState()
     val colors = OreTheme.colors
-    val feedback = LocalUiFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
 
     val fill =
         when {
@@ -151,7 +157,7 @@ internal fun OreListItem(
                 .semantics { semanticsSelected = selected }
                 .clickable(interactions, indication = null, enabled = enabled, role = Role.Button) {
                     onClick()
-                    feedback.activate()
+                    soundPlayer.play(sound)
                 }
                 .padding(
                     start = if (framed) 6.dp else 5.dp,

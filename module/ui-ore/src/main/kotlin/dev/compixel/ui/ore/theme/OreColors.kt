@@ -3,7 +3,7 @@ package dev.compixel.ui.ore.theme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
-import dev.compixel.ui.theme.BuiltInScheme
+import dev.compixel.ui.theme.BuiltInColorScheme
 import dev.compixel.ui.theme.ColorRole
 import dev.compixel.ui.theme.ColorSchema
 
@@ -209,8 +209,8 @@ object OreColors : ColorSchema("ore") {
 
     override val builtIn =
         listOf(
-            BuiltInScheme("default", "compixel.scheme.default"),
-            BuiltInScheme(
+            BuiltInColorScheme("default", "compixel.scheme.default"),
+            BuiltInColorScheme(
                 "light",
                 "compixel.scheme.light",
                 mapOf(

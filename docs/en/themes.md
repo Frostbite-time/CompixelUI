@@ -240,11 +240,11 @@ Then give your screens a design that provides these colors:
 val LocalStorageColors = staticCompositionLocalOf { StorageColors.defaults }
 
 object StorageDesign : UiDesign {
-    override val owner = SchemeOwner("examplemod", StorageColors)
+    override val colorOwner = ColorSchemeOwner("examplemod", StorageColors)
 
     @Composable
     override fun Decorate(content: @Composable () -> Unit) {
-        val colors = owner.colors()
+        val colors = colorOwner.colors()
         // The Ore controls you use take their colors from yours.
         val ore =
             remember(colors) {
@@ -265,10 +265,17 @@ class StorageScreen :
 ```
 
 - Read your colors with `LocalStorageColors.current[StorageColors.accent]`.
-- `owner` names the namespace of the design's scheme files and of the player's choices. Its default scheme is `default`, which has the schema's defaults when no file defines it; `SchemeOwner("examplemod", StorageColors, default = "dark")` starts from your `dark.json` instead.
+- `colorOwner` names the namespace of the design's color scheme files and of the player's choices. Its default scheme is `default`, which has the schema's defaults when no file defines it; `ColorSchemeOwner("examplemod", StorageColors, default = "dark")` starts from your `dark.json` instead.
 - `preview()` returns a sample of your screens for the editor. The editor calls it on the game thread, so snapshot items there with `ItemIcon.snapshot`. Keep it about the size of one window: at Minecraft's automatic GUI scale a 1080p screen leaves it about 230 units of height, and a taller preview scrolls.
 - `OreColors.values(...)` sets Ore's colors exactly; the others keep Ore's defaults or follow the ones you set.
 
-`OreTheme(OreColors.scheme("light")) { … }` applies fixed colors. Hosts outside Minecraft provide scheme files and choices as `Schemes` through `LocalSchemes`.
+`OreTheme(OreColors.scheme("light")) { … }` applies fixed colors. Hosts outside Minecraft provide color scheme files and choices as `ColorSchemes` through `LocalColorSchemes` (and sound scheme files as `SoundSchemes` through `LocalSoundSchemes`).
 
-Your own controls give the native click sound like Ore's buttons by calling `LocalUiFeedback.current.activate()` when the user activates them, for example right after `onClick`; the screen plays it on the game thread.
+## Sound themes
+
+UI sounds follow the same schema-and-resource-pack model as color schemes (`SoundSchema`, `OreSounds`, `SoundSchemeOwner`, `SoundSchemes`), without an in-game editor:
+
+- Every Ore role (`click`, `button`, `toggle`, `tab`, `item`, `menu`, `section`, `step`) defaults to Minecraft's vanilla UI click (`minecraft:ui.button.click`, `volume = 0.25`, `pitch = 1.0`) by inheriting from `click`.
+- Resource packs override or add sound schemes under `assets/<namespace>/compixel/sounds/<name>.json` and choose the default via `assets/<namespace>/compixel/sounds.json`. Each entry accepts a sound event ID (`"minecraft:block.lever.click"`), a direct `.ogg` or `.wav` resource path (`"example:sounds/ui/click.ogg"`), `null` / `"none"` for silence, or `{ "id": "...", "volume": 0.3, "pitch": 1.1 }`. Reloading resources (`F3+T`) updates open screens in place.
+- Scopes inherit and override sounds with `OreTheme(sounds = OreTheme.sounds.with(OreSounds.click to customSound)) { … }` or `OreTheme(sounds = OreSounds.scheme("silent")) { … }`, and individual controls accept a `sound: SoundSpec` parameter (defaulting to their `OreTheme.sounds` role; pass `SoundSpec.None` to mute one control).
+- Custom controls play sounds via `LocalSoundPlayer.current.play(sound)`. External links use Compose's standard `LocalUriHandler.current.openUri(url)`, which delegates to Minecraft's native URI opener (`Util.getPlatform().openUri` on 1.20.1–26.2, `Blaze3D.openUri` on 26.3+) by default and can be customized per screen (`override fun openUri(uri: String)`) or per subtree (`CompositionLocalProvider(LocalUriHandler provides ...)`).

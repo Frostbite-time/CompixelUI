@@ -35,7 +35,7 @@ import androidx.compose.ui.semantics.selected as semanticsSelected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
@@ -45,7 +45,9 @@ import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.oreWellFrame
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 
 private val LocalInOreChipGroup = compositionLocalOf { false }
@@ -95,10 +97,11 @@ fun OreChip(
     onDismiss: (() -> Unit)? = null,
     dismissLabel: String = "Remove",
     showCheckbox: Boolean = true,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.toggle],
 ) {
     val colors = OreTheme.colors
     val inGroup = LocalInOreChipGroup.current
-    val feedback = LocalUiFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
@@ -166,7 +169,7 @@ fun OreChip(
             .semantics { semanticsSelected = selected }
             .clickable(interactions, indication = null, enabled = enabled, role = Role.Checkbox) {
                 onClick()
-                feedback.activate()
+                soundPlayer.play(sound)
             }
             .padding(start = 5.dp, end = if (onDismiss != null) 3.dp else 5.dp, top = 2.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -220,7 +223,7 @@ fun OreChip(
                     .semantics { contentDescription = dismissLabel }
                     .clickable(indication = null, interactionSource = null, enabled = enabled, role = Role.Button) {
                         onDismiss()
-                        feedback.activate()
+                        soundPlayer.play(sound)
                     },
                 contentAlignment = Alignment.Center,
             ) {

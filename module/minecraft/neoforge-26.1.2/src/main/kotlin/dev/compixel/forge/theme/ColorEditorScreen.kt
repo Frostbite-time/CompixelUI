@@ -7,7 +7,7 @@ import dev.compixel.ui.UiDesign
 import dev.compixel.ui.ore.editor.OreColorEditor
 import dev.compixel.ui.ore.editor.OreColorEditorText
 import dev.compixel.ui.ore.editor.OreColorExport
-import dev.compixel.ui.theme.SchemeOwner
+import dev.compixel.ui.theme.ColorSchemeOwner
 import java.nio.file.Files
 import java.nio.file.Path
 import java.util.Locale
@@ -28,7 +28,7 @@ import net.neoforged.fml.ModList
 class ColorEditorScreen(parent: Screen?, private val design: UiDesign) :
     ComposeScreen(Component.translatable("compixel.color_editor"), parent) {
     private val logger = LogUtils.getLogger()
-    private val text = editorText(design.owner)
+    private val text = editorText(design.colorOwner)
     private val preview = design.preview()
     private val packs: Path = Minecraft.getInstance().resourcePackDirectory
     private val packDescription = line("compixel.color_editor.pack")
@@ -37,21 +37,23 @@ class ColorEditorScreen(parent: Screen?, private val design: UiDesign) :
 
     @Composable
     override fun Content() =
-        OreColorEditor(design.owner, ColorSchemes.store, text, ::export, ::requestClose) { design.Decorate(preview) }
+        OreColorEditor(design.colorOwner, MinecraftColorSchemes.store, text, ::export, ::requestClose) {
+            design.Decorate(preview)
+        }
 
     override fun removed() {
         try {
             super.removed()
         } finally {
-            ColorSchemes.store.flush()
+            MinecraftColorSchemes.store.flush()
         }
     }
 
     /** Writes [request] as a resource pack folder; a few small files, written inside the editor's callback. */
     internal fun export(request: OreColorExport): String =
         try {
-            val owner = design.owner
-            val schemes = ColorSchemes.current
+            val owner = design.colorOwner
+            val schemes = MinecraftColorSchemes.current
             val newPath = if (request.asNew) unique(schemePath(request.name)) { it !in schemes.paths(owner) } else null
             val name = request.name.takeIf { request.asNew }
             val files = schemes.export(owner, request.scheme, newPath, name, request.makeDefault)
@@ -64,8 +66,8 @@ class ColorEditorScreen(parent: Screen?, private val design: UiDesign) :
                     "min_format" to version,
                     "max_format" to version,
                 )
-            ColorSchemes.writeJson(folder.resolve("pack.mcmeta"), mapOf("pack" to metadata))
-            for ((path, document) in files) ColorSchemes.writeJson(folder.resolve(path), document)
+            MinecraftColorSchemes.writeJson(folder.resolve("pack.mcmeta"), mapOf("pack" to metadata))
+            for ((path, document) in files) MinecraftColorSchemes.writeJson(folder.resolve(path), document)
             exported.format(folder.fileName)
         } catch (error: Exception) {
             logger.warn("Cannot export colors", error)
@@ -78,8 +80,8 @@ class ColorEditorScreen(parent: Screen?, private val design: UiDesign) :
         fun named(key: String, fallback: String): String = if (Language.getInstance().has(key)) line(key) else fallback
 
         /** The editor's words for [owner], read on the game thread. */
-        fun editorText(owner: SchemeOwner): OreColorEditorText {
-            val schemes = ColorSchemes.current
+        fun editorText(owner: ColorSchemeOwner): OreColorEditorText {
+            val schemes = MinecraftColorSchemes.current
             val schema = owner.schema.name
             val mod =
                 ModList.get()

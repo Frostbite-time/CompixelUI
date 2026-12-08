@@ -301,13 +301,29 @@ private fun openPreview() {
             override fun writeText(text: String) =
                 Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
         }
+    val uri = UriPort { raw ->
+        runCatching {
+            val parsed = java.net.URI(raw.trim())
+            val scheme = parsed.scheme?.lowercase()
+            if ((scheme == "http" || scheme == "https") && !parsed.authority.isNullOrBlank()) {
+                if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+                    Desktop.getDesktop().browse(parsed)
+                }
+            }
+        }
+    }
     fun desktopViewport(w: Int, h: Int): Viewport {
         val density = dev.compixel.demo.preview.adaptiveGalleryGuiUnitsPerDp(w, h, 2) * 2f
         return Viewport(w, h, density)
     }
     val initialSize = Dimension(1280, 920)
     val session =
-        UiSession(desktopViewport(initialSize.width, initialSize.height), clipboard, content = { DemoScreen(model) })
+        UiSession(
+            desktopViewport(initialSize.width, initialSize.height),
+            clipboard,
+            uri = uri,
+            content = { DemoScreen(model) },
+        )
     var surface = Surface.makeRasterN32Premul(initialSize.width, initialSize.height)
     var size = initialSize
     var bitmap: java.awt.image.BufferedImage? = null

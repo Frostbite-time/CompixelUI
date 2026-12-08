@@ -62,6 +62,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
             contentState = contentState,
             closeHost = ::onClose,
             openColorEditor = { Minecraft.getInstance().setScreen(ColorEditorScreen(this, design)) },
+            onOpenUri = ::openUri,
         ) {
             Content(inventory)
         }
@@ -133,6 +134,13 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
      * (guiScale > 1) (guiScale - 1f) / guiScale else 1f`.
      */
     protected open fun guiUnitsPerDp(framebufferWidth: Int, framebufferHeight: Int, guiScale: Int): Float = 1f
+
+    /**
+     * Handles external URIs requested via Compose's `LocalUriHandler` after input handling completes. Defaults to
+     * validating `http`/`https` URLs and delegating to Minecraft's `Util.getPlatform().openUri`. Override to customize
+     * confirmation dialogs or handle custom URI schemes.
+     */
+    protected open fun openUri(uri: String) = MinecraftUriHandler.openUri(uri)
 
     final override fun containerTick() {
         layer.tick()

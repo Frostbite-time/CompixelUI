@@ -33,7 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
@@ -44,7 +44,9 @@ import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.oreWellFrame
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 
 /**
@@ -61,12 +63,13 @@ fun OreSegmentedButton(
     enabled: Boolean = true,
     optionEnabled: (Int) -> Boolean = { true },
     optionIcon: ((Int) -> OreGlyph?)? = null,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.toggle],
 ) {
     require(options.isNotEmpty() && selectedIndex in options.indices)
     val colors = OreTheme.colors
     val metrics = OreTheme.metrics
     val requesters = remember(options.size) { List(options.size) { FocusRequester() } }
-    val feedback = LocalUiFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
     val segmentHeight = 13.dp
 
     val panel = colors[OreColors.panel]
@@ -97,7 +100,7 @@ fun OreSegmentedButton(
                 requesters[next].requestFocus()
                 if (next != selectedIndex) {
                     onSelectionChange(next)
-                    feedback.activate()
+                    soundPlayer.play(sound)
                 }
             }
 

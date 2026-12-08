@@ -57,7 +57,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.isCtrlOrCmdPressed
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
@@ -65,7 +65,9 @@ import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreWellFrame
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 
 /**
@@ -90,6 +92,7 @@ internal fun <T : Any> OreNumberEditor(
     keyboardType: KeyboardType,
     decreaseLabel: String,
     increaseLabel: String,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.step],
 ) {
     val colors = OreTheme.colors
     val metrics = OreTheme.metrics
@@ -183,6 +186,7 @@ internal fun <T : Any> OreNumberEditor(
                 contentDescription = decreaseLabel,
                 enabled = enabled && canDecrease(parsed ?: value),
                 seamOnRight = true,
+                sound = sound,
                 onClick = { step(-1, 0) },
             )
             BasicTextField(
@@ -255,6 +259,7 @@ internal fun <T : Any> OreNumberEditor(
                 contentDescription = increaseLabel,
                 enabled = enabled && canIncrease(parsed ?: value),
                 seamOnRight = false,
+                sound = sound,
                 onClick = { step(1, 0) },
             )
         }
@@ -267,10 +272,11 @@ private fun WellStepperButton(
     contentDescription: String,
     enabled: Boolean,
     seamOnRight: Boolean,
+    sound: SoundSpec,
     onClick: () -> Unit,
 ) {
     val colors = OreTheme.colors
-    val feedback = LocalUiFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
@@ -302,7 +308,7 @@ private fun WellStepperButton(
             .semantics { this.contentDescription = contentDescription }
             .clickable(interactions, indication = null, enabled = enabled, role = Role.Button) {
                 onClick()
-                feedback.activate()
+                soundPlayer.play(sound)
             },
         contentAlignment = Alignment.Center,
     ) {

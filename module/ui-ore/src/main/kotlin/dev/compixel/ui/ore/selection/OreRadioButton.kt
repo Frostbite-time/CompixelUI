@@ -22,14 +22,16 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreDisabledCasing
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -50,6 +52,7 @@ fun OreRadioButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     label: String? = null,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.toggle],
 ) {
     val interactions = remember { MutableInteractionSource() }
     val focusState = rememberOreFocusState(interactions)
@@ -57,7 +60,7 @@ fun OreRadioButton(
     val pressed by interactions.collectIsPressedAsState()
     val colors = OreTheme.colors
     val metrics = OreTheme.metrics
-    val feedback = LocalUiFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
 
     Row(
         modifier.heightIn(min = 16.dp).oreTrackPointerFocus(focusState).selectable(
@@ -69,7 +72,7 @@ fun OreRadioButton(
         ) {
             if (!selected) {
                 onClick()
-                feedback.activate()
+                soundPlayer.play(sound)
             }
         },
         verticalAlignment = Alignment.CenterVertically,

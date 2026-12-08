@@ -21,7 +21,7 @@ Each package below is under `dev.compixel.ui.ore`.
 | `scroll` | `OreScrollbar`, `OreScrollbarStyle`, `OreScrollTrack` |
 | `overlay` | `OreMenu`, `OreContextMenuArea`, `OreTextContextMenu`, `OreTooltip`, `OreDialog`, `OreWindow` |
 | `inventory` | `OreSlot`, `OreSlotGroup`, `OreSlotAmount` |
-| `theme` | `OreTheme`, `OreColors`, `OreTypography`, `OreFonts`, `OreFontStyle`, `OreMetrics`, `OreDesign` |
+| `theme` | `OreTheme`, `OreColors`, `OreSounds`, `OreTypography`, `OreFonts`, `OreFontStyle`, `OreMetrics`, `OreDesign` |
 | `editor` | `OreColorEditor` |
 
 ## Screens and title bars

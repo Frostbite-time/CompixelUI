@@ -10,8 +10,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import dev.compixel.host.UiSession
 import dev.compixel.platform.*
-import dev.compixel.ui.LocalUiFeedback
-import dev.compixel.ui.UiFeedback
 import dev.compixel.ui.ore.button.OreButton
 import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.button.OreIconButton
@@ -22,6 +20,8 @@ import dev.compixel.ui.ore.inventory.OreSlot
 import dev.compixel.ui.ore.selection.OreCheckbox
 import dev.compixel.ui.ore.selection.OreSwitch
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
+import dev.compixel.ui.theme.UiSoundPlayer
 import kotlin.test.*
 import org.junit.jupiter.api.Test
 
@@ -31,9 +31,9 @@ class OreControlsTest {
         for (style in OreButtonStyle.entries) {
             val enabled = mutableStateOf(true)
             var clicks = 0
-            var feedback = 0
+            val played = mutableListOf<SoundSpec>()
             Fixture { bound ->
-                CompositionLocalProvider(LocalUiFeedback provides UiFeedback { feedback++ }) {
+                CompositionLocalProvider(LocalSoundPlayer provides UiSoundPlayer { played += it }) {
                     OreIconButton(
                         "Custom action",
                         { clicks++ },
@@ -58,14 +58,18 @@ class OreControlsTest {
                     fixture.click("custom")
                     fixture.key(UiKey.ENTER)
                     assertEquals(2, clicks, "Mouse and keyboard: $style")
-                    assertEquals(2, feedback, "Exactly one feedback per activation: $style")
+                    assertEquals(
+                        listOf(SoundSpec.DefaultClick, SoundSpec.DefaultClick),
+                        played,
+                        "Exactly one sound per activation: $style",
+                    )
                     enabled.value = false
                     fixture.frame()
                     fixture.key(UiKey.ENTER)
                     fixture.click("custom")
                     fixture.click("disabled")
                     assertEquals(2, clicks, "Disabling a focused icon must block activation: $style")
-                    assertEquals(2, feedback, "Disabled icons must stay silent: $style")
+                    assertEquals(2, played.size, "Disabled icons must stay silent: $style")
                 }
         }
     }
@@ -279,9 +283,9 @@ class OreControlsTest {
     @Test
     fun `buttons activate by mouse and keyboard while disabled buttons stay inactive`() {
         var clicks = 0
-        var feedback = 0
+        val played = mutableListOf<SoundSpec>()
         Fixture { bound ->
-            CompositionLocalProvider(LocalUiFeedback provides UiFeedback { feedback++ }) {
+            CompositionLocalProvider(LocalSoundPlayer provides UiSoundPlayer { played += it }) {
                 OreButton("Enabled", { clicks++ }, bound("enabled").width(200.dp))
                 OreButton("Disabled", { clicks += 100 }, bound("disabled").width(200.dp), enabled = false)
             }
@@ -293,7 +297,7 @@ class OreControlsTest {
                 assertEquals(2, clicks)
                 fixture.click("disabled")
                 assertEquals(2, clicks)
-                assertEquals(2, feedback)
+                assertEquals(listOf(SoundSpec.DefaultClick, SoundSpec.DefaultClick), played)
             }
     }
 

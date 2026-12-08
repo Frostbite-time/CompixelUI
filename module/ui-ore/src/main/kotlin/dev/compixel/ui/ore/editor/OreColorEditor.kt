@@ -50,11 +50,11 @@ import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 import dev.compixel.ui.theme.ColorHex
 import dev.compixel.ui.theme.ColorRole
+import dev.compixel.ui.theme.ColorSchemeEditing
+import dev.compixel.ui.theme.ColorSchemeOwner
 import dev.compixel.ui.theme.ColorValues
 import dev.compixel.ui.theme.LocalColorEditor
-import dev.compixel.ui.theme.LocalSchemes
-import dev.compixel.ui.theme.SchemeEditing
-import dev.compixel.ui.theme.SchemeOwner
+import dev.compixel.ui.theme.LocalColorSchemes
 
 /** The color editor's words in the player's language, which its host provides. */
 class OreColorEditorText(
@@ -97,14 +97,14 @@ data class OreColorExport(val scheme: String, val name: String, val asNew: Boole
  */
 @Composable
 fun OreColorEditor(
-    owner: SchemeOwner,
-    editing: SchemeEditing,
+    owner: ColorSchemeOwner,
+    editing: ColorSchemeEditing,
     text: OreColorEditorText,
     onExport: (OreColorExport) -> String,
     onClose: () -> Unit,
     preview: @Composable () -> Unit,
 ) {
-    val schemes = LocalSchemes.current
+    val schemes = LocalColorSchemes.current
     val scheme = schemes.selected(owner)
     val values = schemes.colors(owner, scheme)
     val edited = schemes.edits(owner, scheme).keys
@@ -214,7 +214,7 @@ private fun Preview(modifier: Modifier, preview: @Composable () -> Unit) {
 /** The schema's base colors by group, then on request the colors that follow others. */
 @Composable
 private fun ColorList(
-    owner: SchemeOwner,
+    owner: ColorSchemeOwner,
     values: ColorValues,
     edited: Set<ColorRole>,
     selected: ColorRole,

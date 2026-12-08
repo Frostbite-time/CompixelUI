@@ -48,7 +48,12 @@ import org.jetbrains.skia.Rect
  * A Compose scene on its host's [UiThread]: every member belongs to that thread, and so do the scene's composition,
  * layout, drawing, effects and delayed callbacks. The only module permitted to import Compose's internal embedding API.
  */
-class SceneBridge(viewport: Viewport, clipboard: ClipboardPort, private val thread: UiThread) : AutoCloseable {
+class SceneBridge(
+    viewport: Viewport,
+    clipboard: ClipboardPort,
+    private val thread: UiThread,
+    uri: UriPort = UriPort.None,
+) : AutoCloseable {
     // Also set by other threads, when they apply a snapshot the scene reads.
     private val dirty = AtomicBoolean(true)
     private var closed = false
@@ -131,6 +136,11 @@ class SceneBridge(viewport: Viewport, clipboard: ClipboardPort, private val thre
                 clipboard.writeText(text.orEmpty())
             }
         }
+    private val uriHandler =
+        object : UriHandler {
+            override fun openUri(uri: String) = uriPort.openUri(uri)
+        }
+    private val uriPort = uri
 
     init {
         thread.check()
@@ -167,6 +177,7 @@ class SceneBridge(viewport: Viewport, clipboard: ClipboardPort, private val thre
             CompositionLocalProvider(
                 LocalClipboardManager provides clipboardManager,
                 LocalClipboard provides platformClipboard,
+                LocalUriHandler provides uriHandler,
             ) {
                 key(hotReloadRevision) { content() }
             }

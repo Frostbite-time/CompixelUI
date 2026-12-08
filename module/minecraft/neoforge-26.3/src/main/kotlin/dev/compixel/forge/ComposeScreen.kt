@@ -61,6 +61,7 @@ abstract class ComposeScreen(
             contentState = contentState,
             closeHost = ::onClose,
             openColorEditor = { Minecraft.getInstance().gui.setScreen(ColorEditorScreen(this, design)) },
+            onOpenUri = ::openUri,
             content = { Content() },
         )
     private var nativeCapture: GuiEventListener? = null
@@ -230,4 +231,11 @@ abstract class ComposeScreen(
      * (guiScale > 1) (guiScale - 1f) / guiScale else 1f`.
      */
     protected open fun guiUnitsPerDp(framebufferWidth: Int, framebufferHeight: Int, guiScale: Int): Float = 1f
+
+    /**
+     * Handles external URIs requested via Compose's `LocalUriHandler` after input handling completes. Defaults to
+     * validating `http`/`https` URLs and delegating to Minecraft's `Util.getPlatform().openUri`. Override to customize
+     * confirmation dialogs or handle custom URI schemes.
+     */
+    protected open fun openUri(uri: String) = MinecraftUriHandler.openUri(uri)
 }

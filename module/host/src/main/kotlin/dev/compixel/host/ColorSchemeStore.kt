@@ -2,36 +2,36 @@ package dev.compixel.host
 
 import androidx.compose.ui.graphics.Color
 import dev.compixel.ui.theme.ColorRole
-import dev.compixel.ui.theme.SchemeCatalog
-import dev.compixel.ui.theme.SchemeEditing
-import dev.compixel.ui.theme.SchemeOwner
-import dev.compixel.ui.theme.SchemeSettings
-import dev.compixel.ui.theme.Schemes
+import dev.compixel.ui.theme.ColorSchemeCatalog
+import dev.compixel.ui.theme.ColorSchemeEditing
+import dev.compixel.ui.theme.ColorSchemeOwner
+import dev.compixel.ui.theme.ColorSchemeSettings
+import dev.compixel.ui.theme.ColorSchemes
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 
 /**
- * The player's scheme choices and colors, which all hosts of a game share: each host shows [schemes] every frame, and
- * the color editor changes them as [SchemeEditing]. A change is saved through [save] shortly afterwards on a thread of
- * the store's own, or at once by [flush]. [load] and [save] exchange the settings as decoded JSON, null when there are
- * none yet; [warn] receives what cannot be read or written.
+ * The player's color scheme choices and edits, which all hosts of a game share: each host shows [schemes] every frame,
+ * and the color editor changes them as [ColorSchemeEditing]. A change is saved through [save] shortly afterwards on a
+ * thread of the store's own, or at once by [flush]. [load] and [save] exchange the settings as decoded JSON, null when
+ * there are none yet; [warn] receives what cannot be read or written.
  */
-class SchemeStore(
+class ColorSchemeStore(
     private val load: () -> Map<String, Any?>?,
     private val save: (Map<String, Any?>) -> Unit,
     private val warn: (String) -> Unit,
-) : SchemeEditing {
+) : ColorSchemeEditing {
     private val lock = Any()
-    private var unsaved: SchemeSettings? = null
+    private var unsaved: ColorSchemeSettings? = null
     private val writer by lazy {
         Executors.newSingleThreadScheduledExecutor { task ->
             Thread(task, "CompixelUI color settings").apply { isDaemon = true }
         }
     }
-    @Volatile private var shown = Schemes.Empty
+    @Volatile private var shown = ColorSchemes.Empty
 
     @Volatile
-    var settings = SchemeSettings()
+    var settings = ColorSchemeSettings()
         private set
 
     /** Reads the saved settings; what cannot be read is reported and left out. */
@@ -43,27 +43,27 @@ class SchemeStore(
                 warn("Cannot read the color settings: $error")
                 null
             }
-        settings = document?.let { SchemeSettings.decode(it, warn) } ?: SchemeSettings()
+        settings = document?.let { ColorSchemeSettings.decode(it, warn) } ?: ColorSchemeSettings()
     }
 
-    /** [catalog]'s schemes with the player's choices: the same object while neither changes. */
-    fun schemes(catalog: SchemeCatalog): Schemes {
+    /** [catalog]'s color schemes with the player's choices: the same object while neither changes. */
+    fun schemes(catalog: ColorSchemeCatalog): ColorSchemes {
         val current = shown
         val settings = settings
         if (current.catalog === catalog && current.settings === settings) return current
-        return Schemes(catalog, settings).also { shown = it }
+        return ColorSchemes(catalog, settings).also { shown = it }
     }
 
-    override fun select(owner: SchemeOwner, path: String?) = change(owner) { it.copy(scheme = path) }
+    override fun select(owner: ColorSchemeOwner, path: String?) = change(owner) { it.copy(scheme = path) }
 
-    override fun edit(owner: SchemeOwner, path: String, role: ColorRole, color: Color?) =
+    override fun edit(owner: ColorSchemeOwner, path: String, role: ColorRole, color: Color?) =
         change(owner) { choice ->
             val colors =
                 choice.edits[path].orEmpty().let { if (color == null) it - role.key else it + (role.key to color) }
             choice.copy(edits = if (colors.isEmpty()) choice.edits - path else choice.edits + (path to colors))
         }
 
-    override fun restore(owner: SchemeOwner, path: String) = change(owner) { it.copy(edits = it.edits - path) }
+    override fun restore(owner: ColorSchemeOwner, path: String) = change(owner) { it.copy(edits = it.edits - path) }
 
     /** Saves at once what is not saved yet, for example as the color editor closes. */
     fun flush() {
@@ -79,7 +79,7 @@ class SchemeStore(
         }
     }
 
-    private fun change(owner: SchemeOwner, update: (SchemeSettings.Choice) -> SchemeSettings.Choice) {
+    private fun change(owner: ColorSchemeOwner, update: (ColorSchemeSettings.Choice) -> ColorSchemeSettings.Choice) {
         synchronized(lock) {
             val next = settings.with(owner, update(settings.choice(owner)))
             if (next == settings) return

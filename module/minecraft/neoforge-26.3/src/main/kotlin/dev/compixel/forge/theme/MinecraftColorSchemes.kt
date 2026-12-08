@@ -3,25 +3,25 @@ package dev.compixel.forge.theme
 import com.google.gson.GsonBuilder
 import com.google.gson.JsonParser
 import com.mojang.logging.LogUtils
-import dev.compixel.host.SchemeStore
-import dev.compixel.ui.theme.Schemes
+import dev.compixel.host.ColorSchemeStore
+import dev.compixel.ui.theme.ColorSchemes
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
-import net.minecraftforge.fml.loading.FMLPaths
+import net.neoforged.fml.loading.FMLPaths
 
 /**
  * The player's color choices, kept in `config/compixel-colors.json`, and the schemes every host shows: the scheme files
  * of the current resources with the player's choices on top.
  */
-internal object ColorSchemes {
+internal object MinecraftColorSchemes {
     private val logger = LogUtils.getLogger()
     private val gson = GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create()
 
-    val store = SchemeStore(::read, ::write) { logger.warn("{}", it) }
+    val store = ColorSchemeStore(::read, ::write) { logger.warn("{}", it) }
 
-    val current: Schemes
-        get() = store.schemes(SchemeReloadListener.catalog)
+    val current: ColorSchemes
+        get() = store.schemes(ColorSchemeReloadListener.catalog)
 
     private val file: Path
         get() = FMLPaths.CONFIGDIR.get().resolve("compixel-colors.json")

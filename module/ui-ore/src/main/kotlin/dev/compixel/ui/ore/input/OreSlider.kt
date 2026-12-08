@@ -33,12 +33,14 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.internal.drawKeycapBlock
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreDisabledCasing
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -59,6 +61,7 @@ fun OreSlider(
     valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     steps: Int = 0,
     onValueChangeFinished: (() -> Unit)? = null,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.step],
 ) {
     require(
         value.isFinite() &&
@@ -73,7 +76,8 @@ fun OreSlider(
 
     val colors = OreTheme.colors
     val metrics = OreTheme.metrics
-    val feedback = LocalUiFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
+    val currentSound by rememberUpdatedState(sound)
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     var dragging by remember { mutableStateOf(false) }
@@ -169,7 +173,7 @@ fun OreSlider(
                             update((valueRange.start + snapped * span).coerceIn(valueRange))
                         }
                         finished?.invoke()
-                        feedback.activate()
+                        soundPlayer.play(currentSound)
                     }
             }
             .drawBehind {

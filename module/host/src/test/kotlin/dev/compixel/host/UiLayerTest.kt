@@ -16,12 +16,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import dev.compixel.platform.KeyInput
 import dev.compixel.platform.Modifiers
 import dev.compixel.platform.MouseButton
+import dev.compixel.platform.SoundSpec
 import dev.compixel.platform.UiKey
 import dev.compixel.platform.UiThread
 import dev.compixel.render.FrameRenderer
@@ -31,18 +34,20 @@ import dev.compixel.render.RendererStatistics
 import dev.compixel.render.UiFrameProfiler
 import dev.compixel.ui.CtrlOrCmd
 import dev.compixel.ui.LocalOverlayVisibility
-import dev.compixel.ui.LocalUiFeedback
 import dev.compixel.ui.UiDesign
-import dev.compixel.ui.UiFeedback
 import dev.compixel.ui.theme.ColorSchema
+import dev.compixel.ui.theme.ColorSchemeCatalog
+import dev.compixel.ui.theme.ColorSchemeOwner
+import dev.compixel.ui.theme.ColorSchemeSettings
+import dev.compixel.ui.theme.ColorSchemes
 import dev.compixel.ui.theme.LocalColorEditor
-import dev.compixel.ui.theme.LocalSchemes
-import dev.compixel.ui.theme.SchemeCatalog
+import dev.compixel.ui.theme.LocalColorSchemes
+import dev.compixel.ui.theme.LocalSoundPlayer
+import dev.compixel.ui.theme.LocalSoundSchemes
 import dev.compixel.ui.theme.SchemeFile
 import dev.compixel.ui.theme.SchemeId
-import dev.compixel.ui.theme.SchemeOwner
-import dev.compixel.ui.theme.SchemeSettings
-import dev.compixel.ui.theme.Schemes
+import dev.compixel.ui.theme.SoundSchemes
+import dev.compixel.ui.theme.UiSoundPlayer
 import java.util.concurrent.CountDownLatch
 import kotlin.test.*
 import org.junit.jupiter.api.Test
@@ -97,9 +102,11 @@ class UiLayerTest {
         }
     }
 
-    private var schemes: Schemes? = null
+    private var colorSchemes: ColorSchemes? = null
+    private var soundSchemes: SoundSchemes? = null
     private var editor: (() -> Unit)? = null
-    private var feedback: UiFeedback? = null
+    private var soundPlayer: UiSoundPlayer? = null
+    private var uriHandler: UriHandler? = null
 
     private object TestColors : ColorSchema("test") {
         val panel = color("panel", "surfaces", androidx.compose.ui.graphics.Color.Black)
@@ -107,17 +114,21 @@ class UiLayerTest {
 
     private val design =
         object : UiDesign {
-            override val owner = SchemeOwner("test", TestColors)
+            override val colorOwner = ColorSchemeOwner("test", TestColors)
 
             @Composable
             override fun Decorate(content: @Composable () -> Unit) {
-                val schemes = LocalSchemes.current
+                val colors = LocalColorSchemes.current
+                val sounds = LocalSoundSchemes.current
                 val editor = LocalColorEditor.current
-                val feedback = LocalUiFeedback.current
+                val soundPlayer = LocalSoundPlayer.current
+                val uriHandler = LocalUriHandler.current
                 SideEffect {
-                    this@UiLayerTest.schemes = schemes
+                    this@UiLayerTest.colorSchemes = colors
+                    this@UiLayerTest.soundSchemes = sounds
                     this@UiLayerTest.editor = editor
-                    this@UiLayerTest.feedback = feedback
+                    this@UiLayerTest.soundPlayer = soundPlayer
+                    this@UiLayerTest.uriHandler = uriHandler
                 }
                 content()
             }
@@ -147,9 +158,11 @@ class UiLayerTest {
         lateinit var renderer: FakeRenderer
         lateinit var items: FakeImages
         lateinit var tooltips: FakeImages
-        var feedbackPlayed = 0
+        val soundsPlayed = mutableListOf<SoundSpec>()
+        val openedUris = mutableListOf<String>()
         var epoch = 0L
-        var currentSchemes = Schemes.Empty
+        var currentColorSchemes = ColorSchemes.Empty
+        var currentSoundSchemes = SoundSchemes.Empty
         val warnings = mutableListOf<String>()
 
         override val thread = UiThread.current()
@@ -183,8 +196,12 @@ class UiLayerTest {
                 clipboardText = value
             }
 
-        override fun playFeedback() {
-            feedbackPlayed++
+        override fun playSound(sound: SoundSpec) {
+            soundsPlayed += sound
+        }
+
+        override fun openUri(uri: String) {
+            openedUris += uri
         }
 
         override fun pointerModifiers() = Modifiers()
@@ -192,8 +209,11 @@ class UiLayerTest {
         override val resourceEpoch
             get() = epoch
 
-        override val schemes
-            get() = currentSchemes
+        override val colorSchemes
+            get() = currentColorSchemes
+
+        override val soundSchemes
+            get() = currentSoundSchemes
 
         override fun warn(message: String) {
             warnings += message
@@ -339,30 +359,43 @@ class UiLayerTest {
     }
 
     @Test
-    fun `content gets the current schemes, the color editor and feedback, which act on the game thread`() {
+    fun `content gets the current color schemes, sound schemes, color editor, sounds, and URI handler on the game thread`() {
         var opened = 0
         val layer = TestLayer(state(), openColorEditor = { opened++ })
         layer.open(200, 100)
         layer.render(Unit, 200, 100)
-        assertSame(Schemes.Empty, schemes)
+        assertSame(ColorSchemes.Empty, colorSchemes)
+        assertSame(SoundSchemes.Empty, soundSchemes)
         val catalog =
-            SchemeCatalog.create(
+            ColorSchemeCatalog.create(
                 mapOf(SchemeId("test", "x") to listOf(SchemeFile("test", mapOf("format" to 1)))),
                 emptyMap(),
             )
-        val reloaded = Schemes(catalog, SchemeSettings())
-        layer.currentSchemes = reloaded
+        val reloaded = ColorSchemes(catalog, ColorSchemeSettings())
+        val reloadedSounds =
+            SoundSchemes.create(
+                mapOf(SchemeId("test", "default") to listOf(SchemeFile("test", mapOf("format" to 1)))),
+                emptyMap(),
+            )
+        layer.currentColorSchemes = reloaded
+        layer.currentSoundSchemes = reloadedSounds
         layer.render(Unit, 200, 100)
-        assertSame(reloaded, schemes)
+        assertSame(reloaded, colorSchemes)
+        assertSame(reloadedSounds, soundSchemes)
         checkNotNull(editor).invoke()
         assertEquals(0, opened)
         layer.tickContent()
         assertEquals(1, opened)
-        checkNotNull(feedback).activate()
-        assertEquals(0, layer.feedbackPlayed)
+        checkNotNull(uriHandler).openUri("https://example.com/docs")
+        assertEquals(emptyList(), layer.openedUris)
+        layer.tickContent()
+        assertEquals(listOf("https://example.com/docs"), layer.openedUris)
+        checkNotNull(soundPlayer).play(SoundSpec.DefaultClick)
+        checkNotNull(soundPlayer).play(SoundSpec.None)
+        assertEquals(emptyList(), layer.soundsPlayed)
         layer.tick()
         layer.tick()
-        assertEquals(1, layer.feedbackPlayed)
+        assertEquals(listOf(SoundSpec.DefaultClick), layer.soundsPlayed)
         layer.close()
         // A host that cannot open the editor, such as a HUD layer, offers none.
         val hud = TestLayer(state())

@@ -23,13 +23,15 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected as semanticsSelected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreDisabledCasing
 import dev.compixel.ui.ore.internal.oreOutline
 import dev.compixel.ui.ore.theme.LocalOreContentColor
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 
 enum class OreCardStyle {
     /** Flat etched info card with subtle 1dp seam border and 0dp ledge — ideal for internal panel groupings. */
@@ -59,11 +61,12 @@ fun OreCard(
     contentPadding: PaddingValues = PaddingValues(6.dp),
     header: (@Composable RowScope.() -> Unit)? = null,
     footer: (@Composable RowScope.() -> Unit)? = null,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.item],
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = OreTheme.colors
     val metrics = OreTheme.metrics
-    val feedback = LocalUiFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
     val clickable = onClick != null && enabled
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
@@ -103,7 +106,7 @@ fun OreCard(
             Modifier.semantics { if (selected) semanticsSelected = true }
                 .clickable(interactions, indication = null, enabled = enabled, role = Role.Button) {
                     onClick()
-                    feedback.activate()
+                    soundPlayer.play(sound)
                 }
                 .oreOutline(if (focused && enabled) colors[OreColors.focus] else null)
         else if (selected) Modifier.semantics { semanticsSelected = true } else Modifier

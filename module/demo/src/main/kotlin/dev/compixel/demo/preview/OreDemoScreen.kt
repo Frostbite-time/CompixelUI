@@ -27,6 +27,7 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -85,7 +86,9 @@ import dev.compixel.ui.ore.selection.OreSelect
 import dev.compixel.ui.ore.selection.OreSwitch
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreFontStyle
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 
 /** Default preview exercises the same Ore components shipped to consumer mods. */
@@ -287,6 +290,7 @@ fun OreDemoScreen(
         if (model.dialog) {
             val link = model.pendingLink
             @Suppress("DEPRECATION") val clipboard = LocalClipboardManager.current
+            val uriHandler = LocalUriHandler.current
             var copied by remember(link) { mutableStateOf(false) }
             OreDialog(
                 model.tr("Open ${link.titleEn}?", "打开 ${link.titleZh}？"),
@@ -310,7 +314,7 @@ fun OreDemoScreen(
                     OreButton(
                         model.tr("Open", "打开浏览器"),
                         {
-                            openExternalUrl(link.url)
+                            uriHandler.openUri(link.url)
                             model.dialog = false
                         },
                         style = OreButtonStyle.Primary,
@@ -350,6 +354,8 @@ private fun FooterLinkIcon(
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val colors = OreTheme.colors
+    val soundPlayer = LocalSoundPlayer.current
+    val clickSound = OreTheme.sounds[OreSounds.button]
     val tint = if (hovered) colors[OreColors.text] else colors[OreColors.mutedText]
     OreTooltip(tooltip, mode = OreTooltipMode.Immediate) {
         Box(
@@ -357,32 +363,14 @@ private fun FooterLinkIcon(
                 .size(18.dp)
                 .background(if (hovered) colors[OreColors.rowHover] else Color.Transparent)
                 .semantics { contentDescription = description }
-                .clickable(interactions, indication = null, role = Role.Button, onClick = onClick),
+                .clickable(interactions, indication = null, role = Role.Button) {
+                    onClick()
+                    soundPlayer.play(clickSound)
+                },
             contentAlignment = Alignment.Center,
         ) {
             icon(tint)
         }
-    }
-}
-
-private fun openExternalUrl(url: String) {
-    if (!url.startsWith("https://")) return
-    runCatching {
-        if (java.awt.Desktop.isDesktopSupported()) {
-            val desktop = java.awt.Desktop.getDesktop()
-            if (desktop.isSupported(java.awt.Desktop.Action.BROWSE)) {
-                desktop.browse(java.net.URI(url))
-                return
-            }
-        }
-        val os = System.getProperty("os.name").orEmpty().lowercase()
-        val cmd =
-            when {
-                "win" in os -> listOf("rundll32", "url.dll,FileProtocolHandler", url)
-                "mac" in os -> listOf("open", url)
-                else -> listOf("xdg-open", url)
-            }
-        ProcessBuilder(cmd).start()
     }
 }
 

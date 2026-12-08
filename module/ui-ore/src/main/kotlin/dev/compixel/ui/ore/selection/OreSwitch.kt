@@ -19,13 +19,15 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.internal.drawBeveledFace
 import dev.compixel.ui.ore.internal.drawKeycapBlock
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 
 /**
@@ -40,6 +42,7 @@ fun OreSwitch(
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.toggle],
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
@@ -47,7 +50,7 @@ fun OreSwitch(
     val focusState = rememberOreFocusState(interactions)
     val colors = OreTheme.colors
     val metrics = OreTheme.metrics
-    val feedback = LocalUiFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
     val progress by
         animateFloatAsState(
             targetValue = if (checked) 1f else 0f,
@@ -67,7 +70,7 @@ fun OreSwitch(
                 role = Role.Switch,
             ) {
                 onCheckedChange(it)
-                feedback.activate()
+                soundPlayer.play(sound)
             }
             .drawBehind {
                 val px = 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()

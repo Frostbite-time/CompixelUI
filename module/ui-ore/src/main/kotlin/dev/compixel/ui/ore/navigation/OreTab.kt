@@ -29,7 +29,7 @@ import androidx.compose.ui.semantics.selected as semanticsSelected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
@@ -40,7 +40,9 @@ import dev.compixel.ui.ore.internal.oreWellFrame
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.LocalOreContentColor
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 
 private val LocalInOreTabRow = compositionLocalOf { false }
@@ -93,6 +95,7 @@ fun OreTab(
     enabled: Boolean = true,
     style: OreTabStyle = OreTabStyle.Underline,
     leadingIcon: OreGlyph? = null,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.tab],
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
@@ -100,7 +103,7 @@ fun OreTab(
     val focusState = rememberOreFocusState(interactions)
     val inTabRow = LocalInOreTabRow.current
     val colors = OreTheme.colors
-    val feedback = LocalUiFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
 
     val ink =
         when {
@@ -187,7 +190,7 @@ fun OreTab(
                 .semantics { semanticsSelected = selected }
                 .clickable(interactions, indication = null, enabled = enabled, role = Role.Tab) {
                     onClick()
-                    feedback.activate()
+                    soundPlayer.play(sound)
                 }
                 .padding(
                     horizontal = 7.dp,

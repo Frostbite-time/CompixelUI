@@ -6,8 +6,9 @@ import dev.compixel.forge.render.RendererResources
 import dev.compixel.forge.resources.BuiltinResources
 import dev.compixel.forge.resources.MinecraftResources
 import dev.compixel.forge.theme.ColorEditorScreen
-import dev.compixel.forge.theme.ColorSchemes
-import dev.compixel.forge.theme.SchemeReloadListener
+import dev.compixel.forge.theme.ColorSchemeReloadListener
+import dev.compixel.forge.theme.MinecraftColorSchemes
+import dev.compixel.forge.theme.SoundSchemeReloadListener
 import dev.compixel.ui.ore.theme.OreDesign
 import net.minecraft.resources.Identifier
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener
@@ -23,7 +24,7 @@ import net.neoforged.neoforge.common.NeoForge
 internal object ClientBootstrap {
     fun register(modEventBus: IEventBus, container: ModContainer) {
         // The player's scheme choices and colors, which the color editor saves.
-        ColorSchemes.store.reload()
+        MinecraftColorSchemes.store.reload()
         // The mod list's Config button opens the color editor for CompixelUI's own Ore schemes.
         container.registerExtensionPoint(
             IConfigScreenFactory::class.java,
@@ -45,7 +46,8 @@ internal object ClientBootstrap {
     }
 
     private fun registerReloadListeners(event: AddClientReloadListenersEvent) {
-        event.addListener(Identifier.fromNamespaceAndPath("compixel", "schemes"), SchemeReloadListener)
+        event.addListener(Identifier.fromNamespaceAndPath("compixel", "schemes"), ColorSchemeReloadListener)
+        event.addListener(Identifier.fromNamespaceAndPath("compixel", "sounds"), SoundSchemeReloadListener)
         event.addListener(
             Identifier.fromNamespaceAndPath("compixel", "renderer_resources"),
             ResourceManagerReloadListener {

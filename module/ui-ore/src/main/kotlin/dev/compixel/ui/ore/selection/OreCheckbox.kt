@@ -27,7 +27,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.drawBeveledFace
 import dev.compixel.ui.ore.internal.oreDisabled
@@ -36,7 +36,9 @@ import dev.compixel.ui.ore.internal.oreOutline
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 
 @Composable
@@ -46,6 +48,7 @@ fun OreCheckbox(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     label: String? = null,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.toggle],
 ) =
     OreCheckbox(
         if (checked) ToggleableState.On else ToggleableState.Off,
@@ -53,6 +56,7 @@ fun OreCheckbox(
         modifier,
         enabled,
         label,
+        sound,
     )
 
 /** Indeterminate represents a mixed group. The caller chooses the next state on activation. */
@@ -63,6 +67,7 @@ fun OreCheckbox(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     label: String? = null,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.toggle],
 ) {
     val checked = state != ToggleableState.Off
     val interactions = remember { MutableInteractionSource() }
@@ -72,7 +77,7 @@ fun OreCheckbox(
     val checkPath = remember { Path() }
     val colors = OreTheme.colors
     val metrics = OreTheme.metrics
-    val feedback = LocalUiFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
 
     val darkScheme = colors[OreColors.panel].luminance() < 0.25f
     val panel = colors[OreColors.panel]
@@ -114,7 +119,7 @@ fun OreCheckbox(
             role = Role.Checkbox,
         ) {
             onClick()
-            feedback.activate()
+            soundPlayer.play(sound)
         },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),

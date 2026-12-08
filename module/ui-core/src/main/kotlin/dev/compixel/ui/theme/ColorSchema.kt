@@ -23,7 +23,7 @@ abstract class ColorSchema(val name: String) {
     private val declared = ArrayList<ColorRole>()
 
     init {
-        require(name.matches(NAME)) { "Invalid color schema name: $name" }
+        require(name.matches(SchemeId.NAME)) { "Invalid color schema name: $name" }
     }
 
     /** Every color in declaration order. */
@@ -36,7 +36,7 @@ abstract class ColorSchema(val name: String) {
     fun role(key: String): ColorRole? = byKey[key]
 
     /** Schemes every owner of this schema offers before its own scheme files, such as light and dark looks. */
-    open val builtIn: List<BuiltInScheme> = emptyList()
+    open val builtIn: List<BuiltInColorScheme> = emptyList()
 
     /** The colors when nothing sets any. */
     val defaults: ColorValues by lazy { resolve(emptyList()) }
@@ -77,7 +77,7 @@ abstract class ColorSchema(val name: String) {
         follows: List<ColorRole>,
         rule: ((ColorValues) -> Color)?,
     ): ColorRole {
-        require(key.matches(KEY) && group.matches(KEY)) { "Invalid color key or group: $key, $group" }
+        require(key.matches(SchemeId.KEY) && group.matches(SchemeId.KEY)) { "Invalid color key or group: $key, $group" }
         require(declared.none { it.key == key }) { "Duplicate color $key in $name" }
         return ColorRole(this, key, group, declared.size, default, follows, rule).also(declared::add)
     }
@@ -116,10 +116,8 @@ abstract class ColorSchema(val name: String) {
 
     override fun toString(): String = "ColorSchema($name)"
 
-    internal companion object {
-        val NAME = Regex("[a-z0-9_.-]+")
-        val KEY = Regex("[a-zA-Z][a-zA-Z0-9]*")
-        private const val UNSET = Int.MIN_VALUE
+    private companion object {
+        const val UNSET = Int.MIN_VALUE
     }
 }
 
@@ -167,11 +165,11 @@ internal constructor(val schema: ColorSchema, private val colors: LongArray, pri
     override fun hashCode(): Int = 31 * colors.contentHashCode() + following.contentHashCode()
 }
 
-/** A scheme every owner of a schema offers: its [path] in the owner, a translation key [label] and its [colors]. */
+/** A built-in color scheme every owner of a [ColorSchema] offers: its [path], translation key [label] and [colors]. */
 @Immutable
-class BuiltInScheme(val path: String, val label: String, val colors: Map<ColorRole, Color> = emptyMap()) {
+class BuiltInColorScheme(val path: String, val label: String, val colors: Map<ColorRole, Color> = emptyMap()) {
     init {
-        require(SchemeId.validPath(path)) { "Invalid scheme path: $path" }
+        require(SchemeId.validPath(path)) { "Invalid color scheme path: $path" }
     }
 }
 

@@ -27,6 +27,63 @@ class MemoryClipboard : ClipboardPort {
     }
 }
 
+/** Opens an external URI on the host, such as a web page in the system browser. */
+fun interface UriPort {
+    fun openUri(uri: String)
+
+    companion object {
+        /** Discards URI open requests, for example in headless tests or HUD layers. */
+        val None = UriPort {}
+    }
+}
+
+/**
+ * One UI sound playback specification: a sound [id] (either a host sound event such as `minecraft:ui.button.click` or a
+ * direct audio resource path ending in `.ogg` or `.wav` such as `example:sounds/ui/click.ogg`), played at [volume]
+ * (`0f..1f`, matching Minecraft's `SimpleSoundInstance.forUI` default of `0.25f`) and [pitch] (`0.5f..2f`).
+ *
+ * Use [None] to explicitly silence a sound role or an individual control.
+ */
+data class SoundSpec(
+    val id: String,
+    val volume: Float = DEFAULT_VOLUME,
+    val pitch: Float = 1f,
+) {
+    init {
+        require(volume.isFinite() && volume >= 0f) { "Sound volume must be finite and non-negative: $volume" }
+        require(pitch.isFinite() && pitch > 0f) { "Sound pitch must be finite and positive: $pitch" }
+    }
+
+    /** True when playback should produce no audio. */
+    val isSilent: Boolean
+        get() = id.isEmpty() || volume == 0f
+
+    /** True when [id] targets a direct audio file resource (`.ogg` or `.wav`) rather than a host sound event ID. */
+    val isAudioResource: Boolean
+        get() = id.endsWith(".ogg", ignoreCase = true) || id.endsWith(".wav", ignoreCase = true)
+
+    companion object {
+        /** Matches Minecraft's `SimpleSoundInstance.forUI(event, pitch)` default UI volume. */
+        const val DEFAULT_VOLUME = 0.25f
+
+        /** Explicit silence: suppresses playback for a role or a single control. */
+        val None = SoundSpec("", volume = 0f, pitch = 1f)
+
+        /** Vanilla Minecraft UI button click (`minecraft:ui.button.click`), matching native screens. */
+        val DefaultClick = SoundSpec("minecraft:ui.button.click", volume = DEFAULT_VOLUME, pitch = 1f)
+    }
+}
+
+/** Plays a UI [SoundSpec] on the host, such as through Minecraft's SoundManager. */
+fun interface SoundPort {
+    fun play(sound: SoundSpec)
+
+    companion object {
+        /** Silent player, for example outside a host or in headless tests. */
+        val None = SoundPort {}
+    }
+}
+
 data class Modifiers(
     val shift: Boolean = false,
     val control: Boolean = false,

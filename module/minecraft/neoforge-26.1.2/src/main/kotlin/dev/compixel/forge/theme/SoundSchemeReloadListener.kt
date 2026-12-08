@@ -1,31 +1,30 @@
 package dev.compixel.forge.theme
 
-import com.google.gson.JsonElement
 import com.google.gson.JsonParser
 import com.mojang.logging.LogUtils
-import dev.compixel.ui.theme.SchemeCatalog
 import dev.compixel.ui.theme.SchemeFile
 import dev.compixel.ui.theme.SchemeId
+import dev.compixel.ui.theme.SoundSchemes
 import net.minecraft.server.packs.resources.Resource
 import net.minecraft.server.packs.resources.ResourceManager
 import net.minecraft.server.packs.resources.SimplePreparableReloadListener
 import net.minecraft.util.profiling.ProfilerFiller
 
 /**
- * Reads every resource pack's scheme files, `assets/<namespace>/compixel/schemes/<path>.json`, and owner indexes,
- * `assets/<namespace>/compixel/schemes.json`. Client-only IO prepares a complete catalog; apply publishes it for the
+ * Reads every resource pack's sound scheme files, `assets/<namespace>/compixel/sounds/<path>.json`, and owner indexes,
+ * `assets/<namespace>/compixel/sounds.json`. Client-only IO prepares a complete catalog; apply publishes it for the
  * next frame of every host.
  */
-internal object SchemeReloadListener : SimplePreparableReloadListener<SchemeCatalog>() {
+internal object SoundSchemeReloadListener : SimplePreparableReloadListener<SoundSchemes>() {
     @Volatile
-    var catalog: SchemeCatalog = SchemeCatalog.Empty
+    var schemes: SoundSchemes = SoundSchemes.Empty
         private set
 
     private val logger = LogUtils.getLogger()
-    private const val DIRECTORY = "compixel/schemes"
+    private const val DIRECTORY = "compixel/sounds"
     private const val INDEX = "$DIRECTORY.json"
 
-    override fun prepare(manager: ResourceManager, profiler: ProfilerFiller): SchemeCatalog {
+    override fun prepare(manager: ResourceManager, profiler: ProfilerFiller): SoundSchemes {
         val schemes = linkedMapOf<SchemeId, MutableList<SchemeFile>>()
         val indexes = linkedMapOf<String, MutableList<SchemeFile>>()
         // Minecraft supplies each stack in increasing resource-pack priority.
@@ -41,14 +40,15 @@ internal object SchemeReloadListener : SimplePreparableReloadListener<SchemeCata
                 }
                 val path = location.path.removePrefix("$DIRECTORY/").removeSuffix(".json")
                 val id = runCatching { SchemeId(location.namespace, path) }.getOrNull()
-                if (id == null) logger.warn("Skipping scheme {}: invalid name", location)
+                if (id == null) logger.warn("Skipping sound scheme {}: invalid name", location)
                 else schemes.getOrPut(id) { mutableListOf() } += files
             }
-        return SchemeCatalog.create(schemes, indexes) { logger.warn("{}", it) }
+        return SoundSchemes.create(schemes, indexes) { logger.warn("{}", it) }
     }
 
-    override fun apply(snapshot: SchemeCatalog, manager: ResourceManager, profiler: ProfilerFiller) {
-        if (catalog != snapshot) catalog = snapshot
+    override fun apply(snapshot: SoundSchemes, manager: ResourceManager, profiler: ProfilerFiller) {
+        MinecraftSoundPlayer.onReload()
+        if (schemes != snapshot) schemes = snapshot
     }
 
     private fun read(location: String, resource: Resource): SchemeFile? =
@@ -62,20 +62,3 @@ internal object SchemeReloadListener : SimplePreparableReloadListener<SchemeCata
             null
         }
 }
-
-/** A JSON value as maps, lists, strings, numbers, booleans and null. */
-internal fun neutral(value: JsonElement): Any? =
-    when {
-        value.isJsonNull -> null
-        value.isJsonObject -> value.asJsonObject.entrySet().associate { (key, child) -> key to neutral(child) }
-        value.isJsonArray -> value.asJsonArray.map(::neutral)
-        else ->
-            with(value.asJsonPrimitive) {
-                when {
-                    isString -> asString
-                    isNumber -> asBigDecimal
-                    isBoolean -> asBoolean
-                    else -> null
-                }
-            }
-    }

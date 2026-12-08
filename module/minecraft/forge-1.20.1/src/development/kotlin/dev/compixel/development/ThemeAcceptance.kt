@@ -23,7 +23,7 @@ import dev.compixel.forge.ComposeScreen
 import dev.compixel.forge.resources.fontResource
 import dev.compixel.forge.resources.painterResource
 import dev.compixel.forge.theme.ColorEditorScreen
-import dev.compixel.forge.theme.ColorSchemes
+import dev.compixel.forge.theme.MinecraftColorSchemes
 import dev.compixel.host.UiSession
 import dev.compixel.testing.ResourceFontFixture
 import dev.compixel.testing.suite.AcceptanceLog
@@ -38,8 +38,8 @@ import dev.compixel.ui.ore.layout.OreScreen
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 import dev.compixel.ui.theme.ColorSchema
+import dev.compixel.ui.theme.ColorSchemeOwner
 import dev.compixel.ui.theme.LocalColorEditor
-import dev.compixel.ui.theme.SchemeOwner
 import dev.compixel.ui.theme.colors
 import java.awt.image.BufferedImage
 import java.io.File
@@ -70,11 +70,11 @@ internal class ThemeAcceptance(
 
     private val design =
         object : UiDesign {
-            override val owner = SchemeOwner("compixel_theme_test", FixtureColors, default = "storage")
+            override val colorOwner = ColorSchemeOwner("compixel_theme_test", FixtureColors, default = "storage")
 
             @Composable
             override fun Decorate(content: @Composable () -> Unit) {
-                val colors = owner.colors()
+                val colors = colorOwner.colors()
                 val ore =
                     OreColors.values(
                         OreColors.panel to colors[FixtureColors.panel],
@@ -87,7 +87,7 @@ internal class ThemeAcceptance(
         }
 
     private val LocalFixtureColors = staticCompositionLocalOf { FixtureColors.defaults }
-    private val owner = design.owner
+    private val owner = design.colorOwner
     private var colors = FixtureColors.defaults
     private var orePrimary = Color.Unspecified
     private val packs = mutableListOf<File>()
@@ -114,7 +114,7 @@ internal class ThemeAcceptance(
     fun schedule() {
         script.act("open the color scheme fixture") {
             // A previous run's choice for this owner would decide the scheme before the packs do.
-            ColorSchemes.store.select(owner, null)
+            MinecraftColorSchemes.store.select(owner, null)
             screen =
                 object : ComposeScreen(Component.literal("Color schemes"), design = design) {
                     @Composable
@@ -188,7 +188,7 @@ internal class ThemeAcceptance(
             check(colors[FixtureColors.accentHover] == lerp(Color(0xFF426B99), Color.Black, .16f))
             check(orePrimary == colors[FixtureColors.accent]) { "Ore's controls did not follow the mod's colors" }
             // The owner's default is listed first, then the other files by path.
-            check(ColorSchemes.current.paths(owner) == listOf("storage", "other"))
+            check(MinecraftColorSchemes.current.paths(owner) == listOf("storage", "other"))
         }
         script.act("make another scheme the default and break a color of the top file") {
             write(1, "schemes.json", """{"format":1,"default":"other"}""")
@@ -210,8 +210,8 @@ internal class ThemeAcceptance(
             check(colors[FixtureColors.accent] == FixtureColors.defaults[FixtureColors.accent])
         }
         script.act("choose and change colors as the player") {
-            ColorSchemes.store.select(owner, "storage")
-            ColorSchemes.store.edit(owner, "storage", FixtureColors.panel, Color(0xFF5A6B7C))
+            MinecraftColorSchemes.store.select(owner, "storage")
+            MinecraftColorSchemes.store.edit(owner, "storage", FixtureColors.panel, Color(0xFF5A6B7C))
         }
         awaitColors("player colors", Color(0xFF5A6B7C)) {}
         script.act("remove the top resource-pack image") {
@@ -251,12 +251,12 @@ internal class ThemeAcceptance(
             session.adopt(screen)
         }
         script.act("follow the exported pack instead of the player's colors") {
-            ColorSchemes.store.restore(owner, "storage")
-            ColorSchemes.store.select(owner, null)
+            MinecraftColorSchemes.store.restore(owner, "storage")
+            MinecraftColorSchemes.store.select(owner, null)
             select(packs)
         }
         awaitColors("exported pack", Color(0xFF5A6B7C), sameSession = false) {
-            check(ColorSchemes.current.selected(owner) == "acceptance")
+            check(MinecraftColorSchemes.current.selected(owner) == "acceptance")
         }
         script.act("remove the scheme packs") {
             imageColor = BASE_IMAGE
@@ -407,8 +407,8 @@ internal class ThemeAcceptance(
     fun release() {
         originalPacks?.let { minecraft.resourcePackRepository.setSelected(it) }
         originalPacks = null
-        ColorSchemes.store.restore(owner, "storage")
-        ColorSchemes.store.select(owner, null)
+        MinecraftColorSchemes.store.restore(owner, "storage")
+        MinecraftColorSchemes.store.select(owner, null)
         // Only the unique directories created by this fixture and its export are owned here.
         packs.forEach { it.deleteRecursively() }
         packs.clear()

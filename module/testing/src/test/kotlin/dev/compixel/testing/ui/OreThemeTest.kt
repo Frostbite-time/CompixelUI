@@ -16,21 +16,21 @@ import dev.compixel.platform.Viewport
 import dev.compixel.ui.ore.overlay.OreDialog
 import dev.compixel.ui.ore.overlay.OreTextContextMenu
 import dev.compixel.ui.ore.theme.*
+import dev.compixel.ui.theme.ColorSchemeCatalog
+import dev.compixel.ui.theme.ColorSchemeSettings
+import dev.compixel.ui.theme.ColorSchemes
 import dev.compixel.ui.theme.ColorValues
-import dev.compixel.ui.theme.LocalSchemes
-import dev.compixel.ui.theme.SchemeCatalog
+import dev.compixel.ui.theme.LocalColorSchemes
 import dev.compixel.ui.theme.SchemeFile
 import dev.compixel.ui.theme.SchemeId
-import dev.compixel.ui.theme.SchemeSettings
-import dev.compixel.ui.theme.Schemes
 import kotlin.test.*
 import org.junit.jupiter.api.Test
 
 class OreThemeTest {
-    private val owner = OreDesign().owner
+    private val owner = OreDesign().colorOwner
 
     private fun pack(path: String, vararg colors: Pair<String, String>) =
-        SchemeCatalog.create(
+        ColorSchemeCatalog.create(
             mapOf(
                 SchemeId("compixel", path) to
                     listOf(SchemeFile("pack", mapOf("format" to 1, "colors" to mapOf(*colors))))
@@ -42,7 +42,7 @@ class OreThemeTest {
 
     @Test
     fun `CompixelUI offers the built-in schemes and a pack changes one while keeping the rest`() {
-        val schemes = Schemes(pack("light", "panel" to "#EEEEEE"), SchemeSettings())
+        val schemes = ColorSchemes(pack("light", "panel" to "#EEEEEE"), ColorSchemeSettings())
         assertEquals(listOf("default", "light"), schemes.paths(owner))
         assertEquals(OreColors.defaults, schemes.colors(owner))
         val light = schemes.colors(owner, "light")
@@ -56,7 +56,7 @@ class OreThemeTest {
 
     @Test
     fun `a pack that changes a base color recolors the shades that follow it`() {
-        val light = Schemes(pack("light", "primary" to "#3355AA"), SchemeSettings()).colors(owner, "light")
+        val light = ColorSchemes(pack("light", "primary" to "#3355AA"), ColorSchemeSettings()).colors(owner, "light")
         val primary = Color(0xFF3355AA)
         assertEquals(primary, light[OreColors.trackFilled])
         assertEquals(lerp(light[OreColors.slot], primary, .24f), light[OreColors.markedSlot])
@@ -140,7 +140,7 @@ class OreThemeTest {
 
     @Test
     fun `live scheme changes preserve remembered state and reach dialogs popups and nested themes`() {
-        val state = mutableStateOf(Schemes.Empty)
+        val state = mutableStateOf(ColorSchemes.Empty)
         var creations = 0
         var observed = emptyList<ColorValues>()
         var dialogColor = Color.Unspecified
@@ -149,7 +149,7 @@ class OreThemeTest {
         var edit: (String) -> Unit = {}
         val design = OreDesign()
         UiSession(Viewport(320, 240)) {
-                CompositionLocalProvider(LocalSchemes provides state.value) {
+                CompositionLocalProvider(LocalColorSchemes provides state.value) {
                     design.Decorate {
                         var text by remember {
                             creations++
@@ -184,10 +184,10 @@ class OreThemeTest {
                         session.frame(time)?.close()
                     }
                 }
-                val light = SchemeSettings().with(design.owner, SchemeSettings.Choice(scheme = "light"))
+                val light = ColorSchemeSettings().with(design.colorOwner, ColorSchemeSettings.Choice(scheme = "light"))
                 settle()
                 edit("unsaved draft")
-                state.value = Schemes(SchemeCatalog.Empty, light)
+                state.value = ColorSchemes(ColorSchemeCatalog.Empty, light)
                 settle()
                 val panel = OreColors.scheme("light")[OreColors.panel]
                 assertEquals(1, creations)
@@ -195,7 +195,7 @@ class OreThemeTest {
                 assertEquals(listOf(OreColors.scheme("light"), OreColors.defaults), observed)
                 assertEquals(panel, dialogColor)
                 assertEquals(panel, popupColor)
-                state.value = Schemes(SchemeCatalog.Empty, light)
+                state.value = ColorSchemes(ColorSchemeCatalog.Empty, light)
                 assertNull(session.frame(time + 20_000_000L), "Equal schemes must retain the recorded frame")
             }
     }

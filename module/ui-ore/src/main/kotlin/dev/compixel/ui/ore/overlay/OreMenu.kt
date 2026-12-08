@@ -64,13 +64,15 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.scroll.OreScrollbar
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -89,6 +91,7 @@ data class OreMenuItem(
     val shortcut: String? = null,
     val destructive: Boolean = false,
     val dividerBefore: Boolean = false,
+    val sound: SoundSpec? = null,
     val onClick: () -> Unit,
 )
 
@@ -111,6 +114,7 @@ fun OreMenu(
     modifier: Modifier = Modifier,
     offset: DpOffset? = null,
     initialIndex: Int = -1,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.menu],
 ) {
     require(items.map { it.id }.toSet().size == items.size) { "Menu item ids must be unique" }
     if (!expanded) return
@@ -130,7 +134,7 @@ fun OreMenu(
     val gap = with(density) { 2.dp.roundToPx() }
     val shadowPadPx = with(density) { shadowPad.roundToPx() }
     val position = remember(point, gap, shadowPadPx) { OrePopupPosition(point, gap, shadowPadPx) }
-    val feedback = LocalUiFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
     val focus = remember { FocusRequester() }
     val list = rememberLazyListState()
     val showScrollbar by remember { derivedStateOf { list.canScrollForward || list.canScrollBackward } }
@@ -176,7 +180,7 @@ fun OreMenu(
         val item = items.getOrNull(index)?.takeIf { it.enabled } ?: return
         onDismissRequest()
         item.onClick()
-        if (keyboard) feedback.activate()
+        if (keyboard) soundPlayer.play(item.sound ?: sound)
     }
 
     Popup(position, onDismissRequest, properties = PopupProperties(focusable = true)) {
@@ -270,6 +274,7 @@ fun OreMenu(
                                     activeId = if (item.enabled) item.id else null
                                 },
                                 onPointerExit = { if (!keyboardDriven && activeId == item.id) activeId = null },
+                                sound = item.sound ?: sound,
                                 onClick = { activate(index) },
                             )
                         }
@@ -300,10 +305,11 @@ private fun OreMenuRow(
     captionStyle: TextStyle,
     onPointerEnter: () -> Unit,
     onPointerExit: () -> Unit,
+    sound: SoundSpec,
     onClick: () -> Unit,
 ) {
     val colors = OreTheme.colors
-    val feedback = LocalUiFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
     val interactions = remember { MutableInteractionSource() }
     val pressed by interactions.collectIsPressedAsState()
 
@@ -388,7 +394,7 @@ private fun OreMenuRow(
             .semantics { semanticsSelected = active }
             .clickable(interactions, indication = null, enabled = item.enabled, role = Role.Button) {
                 onClick()
-                feedback.activate()
+                soundPlayer.play(sound)
             }
             .padding(horizontal = 6.dp, vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,

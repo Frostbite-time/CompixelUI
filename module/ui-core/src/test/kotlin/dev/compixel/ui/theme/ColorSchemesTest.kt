@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.lerp
 import kotlin.test.*
 import org.junit.jupiter.api.Test
 
-class SchemesTest {
+class ColorSchemesTest {
     private object Colors : ColorSchema("test") {
         val panel = color("panel", "surfaces", Color(0xFF202020))
         val accent = color("accent", "accent", Color(0xFF3C8527))
@@ -15,8 +15,8 @@ class SchemesTest {
 
         override val builtIn =
             listOf(
-                BuiltInScheme("default", "test.default"),
-                BuiltInScheme("light", "test.light", mapOf(panel to Color.White, hover to Color(0xFF00FF00))),
+                BuiltInColorScheme("default", "test.default"),
+                BuiltInColorScheme("light", "test.light", mapOf(panel to Color.White, hover to Color(0xFF00FF00))),
             )
     }
 
@@ -24,7 +24,7 @@ class SchemesTest {
         val panel = color("panel", "surfaces", Color(0xFF101010))
     }
 
-    private val owner = SchemeOwner("mod", Colors)
+    private val owner = ColorSchemeOwner("mod", Colors)
 
     private fun file(vararg fields: Pair<String, Any?>, source: String = "pack") =
         SchemeFile(source, mapOf("format" to 1, *fields))
@@ -35,7 +35,7 @@ class SchemesTest {
         schemes: Map<String, List<SchemeFile>> = emptyMap(),
         index: List<SchemeFile> = emptyList(),
         warn: (String) -> Unit = {},
-    ) = SchemeCatalog.create(schemes.mapKeys { SchemeId("mod", it.key) }, mapOf("mod" to index), warn)
+    ) = ColorSchemeCatalog.create(schemes.mapKeys { SchemeId("mod", it.key) }, mapOf("mod" to index), warn)
 
     @Test
     fun `derived colors keep their default until something changes what they follow`() {
@@ -62,11 +62,11 @@ class SchemesTest {
                         listOf(file(colors("panel" to "#EEEEEE")), file(colors("accent" to "#0000FF"), source = "top"))
                 )
             )
-        val light = Schemes(catalog, SchemeSettings()).colors(owner, "light")
+        val light = ColorSchemes(catalog, ColorSchemeSettings()).colors(owner, "light")
         assertEquals(Color(0xFFEEEEEE), light[Colors.panel])
         // The built-in light scheme sets hover, but the top pack changed the accent it follows.
         assertEquals(lerp(Color.Blue, Color.Black, .5f), light[Colors.hover])
-        val untouched = Schemes(catalog(), SchemeSettings()).colors(owner, "light")
+        val untouched = ColorSchemes(catalog(), ColorSchemeSettings()).colors(owner, "light")
         assertEquals(Color(0xFF00FF00), untouched[Colors.hover])
         assertEquals(Color.White, untouched[Colors.panel])
     }
@@ -81,15 +81,17 @@ class SchemesTest {
         assertEquals(listOf("zinc", "default", "light", "amber"), catalog.paths(owner))
         assertEquals("amber", catalog.default(owner))
         assertEquals("default", catalog().default(owner))
-        val schemes = Schemes(catalog, SchemeSettings().with(owner, SchemeSettings.Choice(scheme = "zinc")))
+        val schemes =
+            ColorSchemes(catalog, ColorSchemeSettings().with(owner, ColorSchemeSettings.Choice(scheme = "zinc")))
         assertEquals("zinc", schemes.selected(owner))
-        val gone = Schemes(catalog(), SchemeSettings().with(owner, SchemeSettings.Choice(scheme = "zinc")))
+        val gone =
+            ColorSchemes(catalog(), ColorSchemeSettings().with(owner, ColorSchemeSettings.Choice(scheme = "zinc")))
         assertEquals("default", gone.selected(owner))
         assertEquals("test.light", catalog.name(owner, "light"))
         // A schema without built-in schemes or files still offers the owner's default, with the schema's colors.
-        val plain = SchemeOwner("plain", Plain, default = "standard")
+        val plain = ColorSchemeOwner("plain", Plain, default = "standard")
         assertEquals(listOf("standard"), catalog.paths(plain))
-        assertEquals(Plain.defaults, Schemes(catalog, SchemeSettings()).colors(plain))
+        assertEquals(Plain.defaults, ColorSchemes(catalog, ColorSchemeSettings()).colors(plain))
     }
 
     @Test
@@ -105,7 +107,7 @@ class SchemesTest {
                         ),
                 )
             )
-        val child = Schemes(catalog, SchemeSettings()).colors(owner, "child")
+        val child = ColorSchemes(catalog, ColorSchemeSettings()).colors(owner, "child")
         assertEquals(Color(0xFF444444), child[Colors.panel])
         assertEquals(Color(0xFF222222), child[Colors.accent])
         assertEquals("Child", catalog.name(owner, "child"))
@@ -126,12 +128,12 @@ class SchemesTest {
                 ),
                 warn = warnings::add,
             )
-        val schemes = Schemes(catalog, SchemeSettings())
+        val schemes = ColorSchemes(catalog, ColorSchemeSettings())
         val broken = schemes.colors(owner, "broken")
         assertEquals(Color(0xFF123456), broken[Colors.panel])
         assertEquals(Colors.defaults[Colors.accent], broken[Colors.accent])
         schemes.colors(owner, "loop")
-        Schemes(catalog, SchemeSettings()).colors(owner, "broken")
+        ColorSchemes(catalog, ColorSchemeSettings()).colors(owner, "broken")
         assertEquals(5, warnings.size, warnings.joinToString("\n"))
         assertTrue(warnings.any { "typo" in it } && warnings.any { "extra" in it } && warnings.any { "old" in it })
         assertTrue(warnings.any { "accent" in it } && warnings.any { "extends itself" in it })
@@ -140,31 +142,32 @@ class SchemesTest {
     @Test
     fun `the player's colors go on top and their settings survive a round trip`() {
         val settings =
-            SchemeSettings()
+            ColorSchemeSettings()
                 .with(
                     owner,
-                    SchemeSettings.Choice(
+                    ColorSchemeSettings.Choice(
                         scheme = "light",
                         edits = mapOf("light" to mapOf("accent" to Color(0x80FF0000), "removed" to Color.Black)),
                     ),
                 )
-        val schemes = Schemes(catalog(), settings)
+        val schemes = ColorSchemes(catalog(), settings)
         val light = schemes.colors(owner)
         assertEquals(Color(0x80FF0000), light[Colors.accent])
         assertTrue(light.follows(Colors.hover))
         assertEquals(mapOf(Colors.accent to Color(0x80FF0000)), schemes.edits(owner, "light"))
         val warnings = mutableListOf<String>()
-        assertEquals(settings, SchemeSettings.decode(settings.encode(), warnings::add))
+        assertEquals(settings, ColorSchemeSettings.decode(settings.encode(), warnings::add))
         assertTrue(warnings.isEmpty())
-        assertEquals(SchemeSettings(), SchemeSettings.decode(mapOf("format" to 9), warnings::add))
+        assertEquals(ColorSchemeSettings(), ColorSchemeSettings.decode(mapOf("format" to 9), warnings::add))
         assertEquals(1, warnings.size)
     }
 
     @Test
     fun `export writes the player's colors as an override or as a new scheme`() {
         val settings =
-            SchemeSettings().with(owner, SchemeSettings.Choice(edits = mapOf("light" to mapOf("accent" to Color.Red))))
-        val schemes = Schemes(catalog(), settings)
+            ColorSchemeSettings()
+                .with(owner, ColorSchemeSettings.Choice(edits = mapOf("light" to mapOf("accent" to Color.Red))))
+        val schemes = ColorSchemes(catalog(), settings)
         assertEquals(
             mapOf(
                 "assets/mod/compixel/schemes/light.json" to
@@ -186,11 +189,11 @@ class SchemesTest {
         // An exported scheme reads back as the colors the player saw.
         val pack = created.map { (path, document) -> path to SchemeFile("export", document) }.toMap()
         val installed =
-            SchemeCatalog.create(
+            ColorSchemeCatalog.create(
                 mapOf(SchemeId("mod", "pack") to listOf(pack.getValue("assets/mod/compixel/schemes/pack.json"))),
                 mapOf("mod" to listOf(pack.getValue("assets/mod/compixel/schemes.json"))),
             )
-        val shared = Schemes(installed, SchemeSettings())
+        val shared = ColorSchemes(installed, ColorSchemeSettings())
         assertEquals("pack", shared.selected(owner))
         assertEquals(schemes.colors(owner, "light"), shared.colors(owner))
     }
@@ -205,7 +208,10 @@ class SchemesTest {
         val colors = mutableMapOf("panel" to "#123456")
         val catalog = catalog(mapOf("default" to listOf(file("colors" to colors))))
         colors["panel"] = "#FFFFFF"
-        assertEquals(Color(0xFF123456), Schemes(catalog, SchemeSettings()).colors(owner, "default")[Colors.panel])
+        assertEquals(
+            Color(0xFF123456),
+            ColorSchemes(catalog, ColorSchemeSettings()).colors(owner, "default")[Colors.panel],
+        )
     }
 
     @Test
@@ -213,6 +219,6 @@ class SchemesTest {
         for (path in listOf("", "../x", "/x", "a//b", "a/./b", "A")) {
             assertFailsWith<IllegalArgumentException> { SchemeId("a", path) }
         }
-        assertFailsWith<IllegalArgumentException> { SchemeOwner("Bad Mod", Colors) }
+        assertFailsWith<IllegalArgumentException> { ColorSchemeOwner("Bad Mod", Colors) }
     }
 }

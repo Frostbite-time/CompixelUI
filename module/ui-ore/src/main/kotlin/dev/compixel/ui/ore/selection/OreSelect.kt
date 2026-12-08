@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.button.OreButton
 import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.display.OreGlyph
@@ -32,6 +33,7 @@ import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.overlay.OreMenu
 import dev.compixel.ui.ore.overlay.OreMenuItem
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
 
 /** Controlled, select-only dropdown. Option values and labels are supplied without Minecraft types. */
@@ -45,6 +47,7 @@ fun <T> OreSelect(
     placeholder: String = "Select…",
     optionLabel: (T) -> String = { it.toString() },
     optionEnabled: (T) -> Boolean = { true },
+    sound: SoundSpec = OreTheme.sounds[OreSounds.menu],
 ) {
     var expanded by remember { mutableStateOf(false) }
     var anchorWidth by remember { mutableIntStateOf(0) }
@@ -72,6 +75,7 @@ fun <T> OreSelect(
             enabled = enabled && options.isNotEmpty(),
             style = OreButtonStyle.Secondary,
             contentPadding = PaddingValues(horizontal = 6.dp, vertical = 3.dp),
+            sound = sound,
         ) {
             val labelText = selected?.let(optionLabel) ?: placeholder
             val textColor =
@@ -109,6 +113,7 @@ fun <T> OreSelect(
                 },
             modifier = Modifier.width(with(density) { anchorWidth.toDp() }),
             initialIndex = -1,
+            sound = sound,
         )
     }
 }

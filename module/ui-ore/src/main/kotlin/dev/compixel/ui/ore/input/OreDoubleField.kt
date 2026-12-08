@@ -3,6 +3,9 @@ package dev.compixel.ui.ore.input
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import dev.compixel.platform.SoundSpec
+import dev.compixel.ui.ore.theme.OreSounds
+import dev.compixel.ui.ore.theme.OreTheme
 import java.math.BigDecimal
 
 /** Finite double editor. Decimal stepping avoids accumulated binary rounding in ordinary decimal inputs. */
@@ -19,6 +22,7 @@ fun OreDoubleField(
     controlStep: Double = 100.0,
     decreaseLabel: String = "Decrease",
     increaseLabel: String = "Increase",
+    sound: SoundSpec = OreTheme.sounds[OreSounds.step],
 ) {
     require(
         range.start.isFinite() &&
@@ -61,6 +65,7 @@ fun OreDoubleField(
         keyboardType = KeyboardType.Decimal,
         decreaseLabel = decreaseLabel,
         increaseLabel = increaseLabel,
+        sound = sound,
     )
 }
 

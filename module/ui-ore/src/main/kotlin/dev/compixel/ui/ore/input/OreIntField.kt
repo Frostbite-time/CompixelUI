@@ -3,6 +3,9 @@ package dev.compixel.ui.ore.input
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import dev.compixel.platform.SoundSpec
+import dev.compixel.ui.ore.theme.OreSounds
+import dev.compixel.ui.ore.theme.OreTheme
 
 /** Bounded integer editor. Typing commits on Enter/focus loss; buttons, arrows and wheel commit immediately. */
 @Composable
@@ -18,6 +21,7 @@ fun OreIntField(
     controlStep: Int = 100,
     decreaseLabel: String = "Decrease",
     increaseLabel: String = "Increase",
+    sound: SoundSpec = OreTheme.sounds[OreSounds.step],
 ) {
     require(!range.isEmpty() && value in range && step > 0 && shiftStep > 0 && controlStep > 0)
     OreNumberEditor(
@@ -47,5 +51,6 @@ fun OreIntField(
         keyboardType = KeyboardType.Number,
         decreaseLabel = decreaseLabel,
         increaseLabel = increaseLabel,
+        sound = sound,
     )
 }

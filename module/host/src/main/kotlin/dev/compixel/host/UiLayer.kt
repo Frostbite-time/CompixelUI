@@ -9,8 +9,10 @@ import dev.compixel.platform.Modifiers
 import dev.compixel.platform.MouseButton
 import dev.compixel.platform.PointerAction
 import dev.compixel.platform.PointerInput
+import dev.compixel.platform.SoundSpec
 import dev.compixel.platform.UiKey
 import dev.compixel.platform.UiThread
+import dev.compixel.platform.UriPort
 import dev.compixel.render.CpuDetail
 import dev.compixel.render.CpuPhase
 import dev.compixel.render.FrameRenderer
@@ -19,12 +21,14 @@ import dev.compixel.render.RendererStatistics
 import dev.compixel.render.UiFrameProfiler
 import dev.compixel.render.measureCpu
 import dev.compixel.render.measureDetail
-import dev.compixel.ui.LocalUiFeedback
 import dev.compixel.ui.UiDesign
-import dev.compixel.ui.UiFeedback
+import dev.compixel.ui.theme.ColorSchemes
 import dev.compixel.ui.theme.LocalColorEditor
-import dev.compixel.ui.theme.LocalSchemes
-import dev.compixel.ui.theme.Schemes
+import dev.compixel.ui.theme.LocalColorSchemes
+import dev.compixel.ui.theme.LocalSoundPlayer
+import dev.compixel.ui.theme.LocalSoundSchemes
+import dev.compixel.ui.theme.SoundSchemes
+import dev.compixel.ui.theme.UiSoundPlayer
 import java.util.EnumSet
 
 /** Native images that a [UiLayer] prepares before each frame, such as item icons the game draws. */
@@ -57,10 +61,10 @@ class UiLayerSurface<D>(
  * Each session starts on [open] with fresh [contentState] subscriptions and ends on [close]. While another screen
  * covers its host, [suspend] keeps the session for [open] to show again; when its host closes for good, [exit] lets a
  * [ScreenTransition] in the content finish before the layer closes. Its content is wrapped in the host's [design],
- * inside [LocalUiFeedback], [LocalSchemes] and [LocalColorEditor]. [prepare] composes, lays out and renders a frame, so
- * the host can read its layout before drawing beneath Compose, and [render] presents it. Animation time starts with the
- * first frame that [render] presents: the frames prepared before it share one frame time. The input methods forward
- * events to Compose; [handled] then runs what the content asked for during the event.
+ * inside [LocalSoundPlayer], [LocalSoundSchemes], [LocalColorSchemes] and [LocalColorEditor]. [prepare] composes, lays
+ * out and renders a frame, so the host can read its layout before drawing beneath Compose, and [render] presents it.
+ * Animation time starts with the first frame that [render] presents: the frames prepared before it share one frame
+ * time. The input methods forward events to Compose; [handled] then runs what the content asked for during the event.
  *
  * [G] is the platform's graphics context for drawing and [D] its renderer's presentation destination.
  */
@@ -100,14 +104,20 @@ abstract class UiLayer<G, D>(
     private val heldKeys = EnumSet.noneOf(UiKey::class.java)
     private var closeRequested = false
     private var editorRequested = false
+    private var pendingUri: String? = null
+    private val uri = UriPort { pendingUri = it }
     private val requestColorEditor: (() -> Unit)? = openColorEditor?.let { { editorRequested = true } }
-    private var pendingFeedback = false
-    private val feedback = UiFeedback { pendingFeedback = true }
+    private val pendingSounds = ArrayList<SoundSpec>()
+    private val soundPlayer = UiSoundPlayer { sound ->
+        if (!sound.isSilent && pendingSounds.lastOrNull() != sound) pendingSounds += sound
+    }
     // Whether this session already warned that its content queued more tasks than the host can hold.
     private var rejectionsReported = false
     private var seenResourceEpoch = 0L
-    private var shownSchemes: Schemes? = null
-    private val schemesState = mutableStateOf(Schemes.Empty)
+    private var shownColorSchemes: ColorSchemes? = null
+    private val colorSchemesState = mutableStateOf(ColorSchemes.Empty)
+    private var shownSoundSchemes: SoundSchemes? = null
+    private val soundSchemesState = mutableStateOf(SoundSchemes.Empty)
     private var metrics: ScreenMetrics? = null
     /** Set by [prepare] for the [render] call that presents the frame. */
     private var prepared: ScreenMetrics? = null
@@ -164,8 +174,11 @@ abstract class UiLayer<G, D>(
     /** The system clipboard's text. */
     protected abstract var systemClipboard: String
 
-    /** Gives the native feedback for an activated control, such as the click sound of a vanilla button. */
-    protected abstract fun playFeedback()
+    /** Plays a UI [sound] on the host, such as through Minecraft's SoundManager. */
+    protected abstract fun playSound(sound: SoundSpec)
+
+    /** Opens an external [uri] requested via Compose's `LocalUriHandler`, after input handling finishes. */
+    protected open fun openUri(uri: String) {}
 
     /** The modifier keys held now, which pointer events carry. */
     protected abstract fun pointerModifiers(): Modifiers
@@ -173,8 +186,12 @@ abstract class UiLayer<G, D>(
     /** Changes whenever the platform reset its GPU resources, for example after a resource reload. */
     protected abstract val resourceEpoch: Long
 
-    /** The scheme files of the current resources and the player's choices: a new value when either changes. */
-    protected abstract val schemes: Schemes
+    /** The color scheme files of the current resources and the player's choices: a new value when either changes. */
+    protected abstract val colorSchemes: ColorSchemes
+
+    /** The sound scheme files of the current resources: a new value after resource reloads. */
+    protected open val soundSchemes: SoundSchemes
+        get() = SoundSchemes.Empty
 
     /** Reports a problem of the content, for example tasks the host refused. */
     protected abstract fun warn(message: String)
@@ -235,10 +252,11 @@ abstract class UiLayer<G, D>(
             val shown = ScreenPresence()
             try {
                 session =
-                    UiSession(current.viewport, clipboard, thread = thread) {
+                    UiSession(current.viewport, clipboard, uri = uri, thread = thread) {
                         CompositionLocalProvider(
-                            LocalUiFeedback provides feedback,
-                            LocalSchemes provides schemesState.value,
+                            LocalSoundPlayer provides soundPlayer,
+                            LocalSoundSchemes provides soundSchemesState.value,
+                            LocalColorSchemes provides colorSchemesState.value,
                             LocalColorEditor provides requestColorEditor,
                             LocalScreenPresence provides shown,
                             LocalGameThread provides contentState.gameThread,
@@ -441,10 +459,10 @@ abstract class UiLayer<G, D>(
         frameProfiler?.let(::profileResources)
     }
 
-    /** Follows the window focus and passes on the feedback; hosts call it every game tick. */
+    /** Follows the window focus and flushes queued sounds; hosts call it every game tick. */
     fun tick() {
         updateWindowFocus()
-        flushFeedback()
+        flushSounds()
         reportRejectedActions()
     }
 
@@ -499,7 +517,7 @@ abstract class UiLayer<G, D>(
             heldKeys.remove(input.key)
         }
         val consumed = session?.key(input) == true
-        flushFeedback()
+        flushSounds()
         return consumed
     }
 
@@ -532,6 +550,8 @@ abstract class UiLayer<G, D>(
         beforeClose()
         closeRequested = false // A request ends with the session that made it.
         editorRequested = false
+        pendingUri = null
+        pendingSounds.clear()
         suspended = false
         exiting = false
         presence = null
@@ -589,22 +609,38 @@ abstract class UiLayer<G, D>(
     private fun runRequests() {
         val close = closeRequested
         val editor = editorRequested
+        val uri = pendingUri
         closeRequested = false
         editorRequested = false
-        if (close) closeHost() else if (editor) openColorEditor?.invoke()
+        pendingUri = null
+        if (close) {
+            if (uri != null) openUri(uri)
+            closeHost()
+        } else if (editor) {
+            openColorEditor?.invoke()
+        } else if (uri != null) {
+            openUri(uri)
+        }
     }
 
     private fun refreshSchemes() {
-        val next = schemes
-        if (shownSchemes === next) return
-        shownSchemes = next
-        schemesState.value = next
+        val nextColors = colorSchemes
+        if (shownColorSchemes !== nextColors) {
+            shownColorSchemes = nextColors
+            colorSchemesState.value = nextColors
+        }
+        val nextSounds = soundSchemes
+        if (shownSoundSchemes !== nextSounds) {
+            shownSoundSchemes = nextSounds
+            soundSchemesState.value = nextSounds
+        }
     }
 
-    private fun flushFeedback() {
-        if (!pendingFeedback) return
-        pendingFeedback = false
-        playFeedback()
+    private fun flushSounds() {
+        if (pendingSounds.isEmpty()) return
+        val queued = pendingSounds.toList()
+        pendingSounds.clear()
+        queued.forEach(::playSound)
     }
 
     // A post() the queue refused loses its work. Say so once per session, without flooding the log.
@@ -647,7 +683,7 @@ abstract class UiLayer<G, D>(
             session?.pointer(
                 PointerInput(action, current.pixelX(x), current.pixelY(y), button, scrollX, scrollY, pointerModifiers())
             ) ?: false
-        flushFeedback()
+        flushSounds()
         return consumed
     }
 }

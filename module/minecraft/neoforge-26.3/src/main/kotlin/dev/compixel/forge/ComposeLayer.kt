@@ -24,7 +24,9 @@ import dev.compixel.forge.render.ScreenRenderDestination
 import dev.compixel.forge.render.configuredRenderBackend
 import dev.compixel.forge.render.createScreenRenderer
 import dev.compixel.forge.resources.MinecraftResources
-import dev.compixel.forge.theme.ColorSchemes
+import dev.compixel.forge.theme.MinecraftColorSchemes
+import dev.compixel.forge.theme.MinecraftSoundPlayer
+import dev.compixel.forge.theme.SoundSchemeReloadListener
 import dev.compixel.host.ScreenMetrics
 import dev.compixel.host.UiLayer
 import dev.compixel.host.UiLayerSurface
@@ -32,21 +34,21 @@ import dev.compixel.host.UiSession
 import dev.compixel.host.UiStateBinding
 import dev.compixel.platform.KeyInput
 import dev.compixel.platform.Modifiers
+import dev.compixel.platform.SoundSpec
 import dev.compixel.render.NativeImageStatistics
 import dev.compixel.render.RenderBackend
 import dev.compixel.render.UiFrameProfiler
 import dev.compixel.ui.UiDesign
 import dev.compixel.ui.ore.theme.OreDesign
 import dev.compixel.ui.resources.LocalResources
-import dev.compixel.ui.theme.Schemes
+import dev.compixel.ui.theme.ColorSchemes
+import dev.compixel.ui.theme.SoundSchemes
 import kotlin.math.roundToInt
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.PreeditEvent // IME
-import net.minecraft.client.resources.sounds.SimpleSoundInstance
-import net.minecraft.sounds.SoundEvents
 
 /**
  * The shared [UiLayer] on Minecraft: the window, clipboard, click sound, item icons, tooltips and native drawings, and
@@ -70,6 +72,8 @@ internal class ComposeLayer(
     closeHost: () -> Unit = {},
     /** Opens the color editor over the host; null where none can open, as in HUD layers. */
     openColorEditor: (() -> Unit)? = null,
+    /** Handles external URIs opened via Compose's `LocalUriHandler`. */
+    private val onOpenUri: (String) -> Unit = MinecraftUriHandler::openUri,
     content: @Composable () -> Unit,
 ) :
     UiLayer<GuiGraphicsExtractor, ScreenRenderDestination>(
@@ -132,9 +136,9 @@ internal class ComposeLayer(
             Minecraft.getInstance().keyboardHandler.clipboard = text
         }
 
-    override fun playFeedback() {
-        Minecraft.getInstance().soundManager.play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK, 1f))
-    }
+    override fun playSound(sound: SoundSpec) = MinecraftSoundPlayer.play(sound)
+
+    override fun openUri(uri: String) = onOpenUri(uri)
 
     // Physical keys, as key events report them, with Command (Super) as meta.
     override fun pointerModifiers() =
@@ -150,8 +154,11 @@ internal class ComposeLayer(
     override val resourceEpoch: Long
         get() = RendererResources.epoch
 
-    override val schemes: Schemes
-        get() = ColorSchemes.current
+    override val colorSchemes: ColorSchemes
+        get() = MinecraftColorSchemes.current
+
+    override val soundSchemes: SoundSchemes
+        get() = SoundSchemeReloadListener.schemes
 
     override fun warn(message: String) = logger.warn("{}", message)
 

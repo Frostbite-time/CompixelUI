@@ -21,6 +21,7 @@ enum class SessionState {
 class UiSession(
     viewport: Viewport,
     clipboard: ClipboardPort = MemoryClipboard(),
+    uri: UriPort = UriPort.None,
     private val commandCapacity: Int = 1024,
     private val commandsPerFrame: Int = 128,
     private val thread: UiThread = UiThread.current(),
@@ -31,7 +32,7 @@ class UiSession(
         ArrayDeque<Runnable>().also {
             require(commandCapacity in 1..65_536 && commandsPerFrame in 1..commandCapacity)
         }
-    private val bridge = SceneBridge(viewport, clipboard, thread)
+    private val bridge = SceneBridge(viewport, clipboard, thread, uri)
     var state: SessionState = SessionState.ACTIVE
         private set
 

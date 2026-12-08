@@ -14,12 +14,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 
 /**
  * Titled section for inspectors, sidebars, and settings pages. Supply [onExpandedChange] to make the header
@@ -33,11 +35,12 @@ fun OreSection(
     onExpandedChange: ((Boolean) -> Unit)? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     showDivider: Boolean = false,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.section],
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = OreTheme.colors
     val metrics = OreTheme.metrics
-    val feedback = LocalUiFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(metrics.spacingTight)) {
         Row(
             Modifier.fillMaxWidth()
@@ -45,7 +48,7 @@ fun OreSection(
                     if (onExpandedChange != null)
                         Modifier.clickable(indication = null, interactionSource = null) {
                             onExpandedChange(!expanded)
-                            feedback.activate()
+                            soundPlayer.play(sound)
                         }
                     else Modifier
                 )

@@ -240,11 +240,11 @@ object StorageColors : ColorSchema("examplemod") {
 val LocalStorageColors = staticCompositionLocalOf { StorageColors.defaults }
 
 object StorageDesign : UiDesign {
-    override val owner = SchemeOwner("examplemod", StorageColors)
+    override val colorOwner = ColorSchemeOwner("examplemod", StorageColors)
 
     @Composable
     override fun Decorate(content: @Composable () -> Unit) {
-        val colors = owner.colors()
+        val colors = colorOwner.colors()
         // 用到的 Ore 控件从你的颜色取色
         val ore =
             remember(colors) {
@@ -265,10 +265,17 @@ class StorageScreen :
 ```
 
 - 用 `LocalStorageColors.current[StorageColors.accent]` 读取颜色。
-- `owner` 指定设计的配色文件和玩家选择所在的命名空间。它的默认配色是 `default`，没有文件定义它时就是颜色表的默认值；`SchemeOwner("examplemod", StorageColors, default = "dark")` 则改从你的 `dark.json` 开始。
+- `colorOwner` 指定设计的配色文件和玩家选择所在的命名空间。它的默认配色是 `default`，没有文件定义它时就是颜色表的默认值；`ColorSchemeOwner("examplemod", StorageColors, default = "dark")` 则改从你的 `dark.json` 开始。
 - `preview()` 返回给编辑器的一小块界面样例。编辑器在游戏线程调用它，所以在这里用 `ItemIcon.snapshot` 取出物品。预览最好与一个窗口差不多大：Minecraft 自动界面缩放下，1080p 屏幕留给它的高度约 230 个单位，更高的预览会滚动。
 - `OreColors.values(...)` 精确设置 Ore 的颜色；其余的保持 Ore 的默认值，或跟随你设置的颜色。
 
-`OreTheme(OreColors.scheme("light")) { … }` 使用固定颜色。Minecraft 之外的宿主通过 `LocalSchemes` 以 `Schemes` 的形式提供配色文件和玩家的选择。
+`OreTheme(OreColors.scheme("light")) { … }` 使用固定颜色。Minecraft 之外的宿主通过 `LocalColorSchemes` 以 `ColorSchemes` 的形式提供配色文件和玩家选择（并通过 `LocalSoundSchemes` 以 `SoundSchemes` 的形式提供音效方案）。
 
-自己的控件被用户触发时（例如在 `onClick` 之后）调用 `LocalUiFeedback.current.activate()`，就能像 Ore 按钮一样发出原版的点击声；界面会在游戏线程播放它。
+## 音效主题
+
+界面音效采用与颜色系统对称的 `SoundSchema` / `OreSounds` / `SoundSchemeOwner` / `SoundSchemes` 策略（不提供游戏内编辑页面）：
+
+- Ore 全部音效角色（`click`、`button`、`toggle`、`tab`、`item`、`menu`、`section`、`step`）默认继承自 `click`，沿用 Minecraft 原版界面点击声（`minecraft:ui.button.click`，`volume = 0.25`、`pitch = 1.0`）。
+- 资源包可在 `assets/<namespace>/compixel/sounds/<name>.json` 中覆写或扩展音效方案，并通过 `assets/<namespace>/compixel/sounds.json` 指定默认方案。每项既可填写原版/模组声音事件 ID（如 `"minecraft:block.lever.click"`），也可直接指向资源包内的 `.ogg` / `.wav` 音频路径（如 `"example:sounds/ui/click.ogg"`），写 `null` 或 `"none"` 表示静音，或用 `{ "id": "...", "volume": 0.3, "pitch": 1.1 }` 精细调节。按 `F3+T` 重载资源包会原地生效。
+- 作用域内默认继承当前主题音效，可用 `OreTheme(sounds = OreTheme.sounds.with(OreSounds.click to customSound)) { … }` 或 `OreTheme(sounds = OreSounds.scheme("silent")) { … }` 局部覆写；单个控件也支持直接传 `sound = ...`（默认取当前 `OreTheme.sounds` 对应角色，传 `SoundSpec.None` 可单独静音）。
+- 自定义控件通过 `LocalSoundPlayer.current.play(sound)` 播放音效；外链跳转使用 Compose 标准的 `LocalUriHandler.current.openUri(url)`，Minecraft 适配器默认委托原版接口（1.20.1–26.2 为 `Util.getPlatform().openUri`，26.3+ 为 `Blaze3D.openUri`），并支持在界面（覆写 `openUri(uri: String)`）或子树（`CompositionLocalProvider(LocalUriHandler provides ...)`）自定义处理者。

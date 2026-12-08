@@ -25,7 +25,7 @@ import androidx.compose.ui.semantics.selected as semanticsSelected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
@@ -37,7 +37,9 @@ import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.LocalOreContentColor
 import dev.compixel.ui.ore.theme.LocalOreIconShadowColor
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 
 enum class OreButtonStyle {
@@ -69,6 +71,7 @@ fun OreButton(
     selected: Boolean = false,
     leadingIcon: OreGlyph? = null,
     trailingIcon: OreGlyph? = null,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.button],
 ) {
     val isInline = style == OreButtonStyle.InlinePrimary || style == OreButtonStyle.InlineTonal
     val iconSize = if (isInline) 8.dp else 10.dp
@@ -85,6 +88,7 @@ fun OreButton(
         enabled = enabled,
         style = style,
         selected = selected,
+        sound = sound,
     ) {
         if (leadingIcon != null) OreIcon(leadingIcon, Modifier.size(iconSize))
         OreText(text, style = baseTextStyle, shadow = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -101,6 +105,7 @@ fun OreButton(
     selected: Boolean = false,
     role: Role = Role.Button,
     contentPadding: PaddingValues? = null,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.button],
     content: @Composable RowScope.() -> Unit,
 ) {
     val interactions = remember { MutableInteractionSource() }
@@ -109,7 +114,7 @@ fun OreButton(
     val focusState = rememberOreFocusState(interactions)
     val colors = OreTheme.colors
     val metrics = OreTheme.metrics
-    val feedback = LocalUiFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
 
     val isInline = style == OreButtonStyle.InlinePrimary || style == OreButtonStyle.InlineTonal
     val hasLedge = style != OreButtonStyle.Outlined && style != OreButtonStyle.Ghost
@@ -151,7 +156,7 @@ fun OreButton(
                 )
                 .clickable(interactionSource = interactions, indication = null, enabled = enabled, role = role) {
                     onClick()
-                    feedback.activate()
+                    soundPlayer.play(sound)
                 }
                 .padding(
                     top = 1.dp + if (depressed) ledge else 0.dp,

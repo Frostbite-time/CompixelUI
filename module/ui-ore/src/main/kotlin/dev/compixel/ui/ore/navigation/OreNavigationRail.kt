@@ -32,7 +32,7 @@ import androidx.compose.ui.semantics.selected as semanticsSelected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.internal.oreDisabled
@@ -43,7 +43,9 @@ import dev.compixel.ui.ore.layout.OreVerticalDivider
 import dev.compixel.ui.ore.overlay.OreTooltip
 import dev.compixel.ui.ore.overlay.OreTooltipMode
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 
 /**
@@ -86,13 +88,14 @@ fun OreNavigationRailItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.tab],
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
     val focusState = rememberOreFocusState(interactions)
     val colors = OreTheme.colors
-    val feedback = LocalUiFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
 
     val ink =
         when {
@@ -132,7 +135,7 @@ fun OreNavigationRailItem(
                 }
                 .clickable(interactions, indication = null, enabled = enabled, role = Role.Tab) {
                     onClick()
-                    feedback.activate()
+                    soundPlayer.play(sound)
                 },
             contentAlignment = Alignment.Center,
         ) {

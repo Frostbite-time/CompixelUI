@@ -14,11 +14,15 @@ import dev.compixel.ui.UiDesign
 import dev.compixel.ui.ore.internal.CompixelFont
 import dev.compixel.ui.ore.overlay.OreTextContextMenu
 import dev.compixel.ui.resources.fontResource
+import dev.compixel.ui.theme.ColorSchemeOwner
 import dev.compixel.ui.theme.ColorValues
-import dev.compixel.ui.theme.SchemeOwner
+import dev.compixel.ui.theme.SoundSchemeOwner
+import dev.compixel.ui.theme.SoundValues
 import dev.compixel.ui.theme.colors
+import dev.compixel.ui.theme.sounds
 
 private val LocalOreColors = staticCompositionLocalOf { OreColors.defaults }
+private val LocalOreSounds = staticCompositionLocalOf { OreSounds.defaults }
 private val LocalOreTypography = staticCompositionLocalOf { OreTypography() }
 private val LocalOreMetrics = staticCompositionLocalOf { OreMetrics.Standard }
 private val LocalOreFontStyle = staticCompositionLocalOf { OreFontStyle.Pixel }
@@ -30,6 +34,10 @@ object OreTheme {
     /** The Ore colors of the surrounding [OreTheme], read with `colors[OreColors.panel]`. */
     val colors: ColorValues
         @Composable get() = LocalOreColors.current
+
+    /** The Ore sounds of the surrounding [OreTheme], read with `sounds[OreSounds.button]`. */
+    val sounds: SoundValues
+        @Composable get() = LocalOreSounds.current
 
     val metrics: OreMetrics
         @Composable get() = LocalOreMetrics.current
@@ -76,22 +84,25 @@ object OreTheme {
 }
 
 /**
- * Gives [content] Ore's [colors], [typography], [metrics], and [fontStyle]: its controls, text selection and text-field
- * menus. By default [fontStyle] is [OreFontStyle.Pixel] (Compixel); wrap specific modern sections with
+ * Gives [content] Ore's [colors], [sounds], [typography], [metrics], and [fontStyle]: its controls, text selection and
+ * text-field menus. By default [fontStyle] is [OreFontStyle.Pixel] (Compixel); wrap specific modern sections with
  * `OreTheme(fontStyle = OreFontStyle.Modern)` or read `OreTheme.fonts.modern` directly.
  */
 @Composable
 fun OreTheme(
     colors: ColorValues = OreTheme.colors,
+    sounds: SoundValues = OreTheme.sounds,
     typography: OreTypography = LocalOreTypography.current,
     metrics: OreMetrics = LocalOreMetrics.current,
     fontStyle: OreFontStyle = LocalOreFontStyle.current,
     content: @Composable () -> Unit,
 ) {
     require(colors.schema === OreColors) { "OreTheme needs Ore colors, not ${colors.schema}" }
+    require(sounds.schema === OreSounds) { "OreTheme needs Ore sounds, not ${sounds.schema}" }
     val selection = remember(colors) { TextSelectionColors(colors[OreColors.accent], colors[OreColors.selection]) }
     CompositionLocalProvider(
         LocalOreColors provides colors,
+        LocalOreSounds provides sounds,
         LocalOreTypography provides typography,
         LocalOreMetrics provides metrics,
         LocalOreFontStyle provides fontStyle,
@@ -104,16 +115,17 @@ fun OreTheme(
 }
 
 /**
- * Ore as a host's design: its content gets the Ore scheme that [owner]'s player chose. Screens use CompixelUI's own
- * schemes by default; a mod that styles its screens with Ore can name itself, `OreDesign("examplemod")`, to offer
- * schemes of its own.
+ * Ore as a host's design: its content gets the Ore color and sound schemes for [namespace]. Screens use CompixelUI's
+ * own schemes by default; a mod that styles its screens with Ore can name itself, `OreDesign("examplemod")`, to offer
+ * color and sound schemes of its own.
  */
 class OreDesign(namespace: String = "compixel") : UiDesign {
-    override val owner = SchemeOwner(namespace, OreColors)
+    override val colorOwner = ColorSchemeOwner(namespace, OreColors)
+    override val soundOwner = SoundSchemeOwner(namespace, OreSounds)
 
     @Composable
     override fun Decorate(content: @Composable () -> Unit) {
-        OreTheme(owner.colors(), content = content)
+        OreTheme(colors = colorOwner.colors(), sounds = soundOwner.sounds(), content = content)
     }
 
     override fun preview(): @Composable () -> Unit = { OrePreview() }

@@ -19,7 +19,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected as semanticsSelected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.internal.oreButtonContentColor
@@ -31,7 +31,9 @@ import dev.compixel.ui.ore.overlay.OreTooltip
 import dev.compixel.ui.ore.overlay.OreTooltipMode
 import dev.compixel.ui.ore.theme.LocalOreContentColor
 import dev.compixel.ui.ore.theme.LocalOreIconShadowColor
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 
 /**
  * Convenience overload for bundled SVG glyphs: `12dp` inside Standard `18×20dp` buttons (`16×16dp` content area), and
@@ -47,10 +49,11 @@ fun OreIconButton(
     enabled: Boolean = true,
     style: OreButtonStyle = OreButtonStyle.Secondary,
     selected: Boolean = false,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.button],
 ) {
     val isInline = style == OreButtonStyle.InlinePrimary || style == OreButtonStyle.InlineTonal
     val glyphSize = if (isInline) 8.dp else 12.dp
-    OreIconButton(contentDescription, onClick, modifier, enabled, style, selected) { contentColor ->
+    OreIconButton(contentDescription, onClick, modifier, enabled, style, selected, sound) { contentColor ->
         OreIcon(glyph, Modifier.size(glyphSize), color = contentColor)
     }
 }
@@ -67,6 +70,7 @@ fun OreIconButton(
     enabled: Boolean = true,
     style: OreButtonStyle = OreButtonStyle.Secondary,
     selected: Boolean = false,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.button],
     icon: @Composable (contentColor: Color) -> Unit,
 ) {
     OreTooltip(contentDescription, enabled = enabled, mode = OreTooltipMode.Immediate) {
@@ -76,7 +80,7 @@ fun OreIconButton(
         val focusState = rememberOreFocusState(interactions)
         val colors = OreTheme.colors
         val metrics = OreTheme.metrics
-        val feedback = LocalUiFeedback.current
+        val soundPlayer = LocalSoundPlayer.current
         val depressed = pressed && enabled
         val isInline = style == OreButtonStyle.InlinePrimary || style == OreButtonStyle.InlineTonal
         val hasLedge = style != OreButtonStyle.Outlined && style != OreButtonStyle.Ghost
@@ -116,7 +120,7 @@ fun OreIconButton(
                 )
                 .clickable(interactions, indication = null, enabled = enabled, role = Role.Button) {
                     onClick()
-                    feedback.activate()
+                    soundPlayer.play(sound)
                 }
                 .padding(
                     start = 1.dp,

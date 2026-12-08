@@ -21,7 +21,7 @@ Ore UI 是 CompixelUI 的 Minecraft 风格组件集：像素字体、立体按�
 | `scroll` | `OreScrollbar`、`OreScrollbarStyle`、`OreScrollTrack` |
 | `overlay` | `OreMenu`、`OreContextMenuArea`、`OreTextContextMenu`、`OreTooltip`、`OreDialog`、`OreWindow` |
 | `inventory` | `OreSlot`、`OreSlotGroup`、`OreSlotAmount` |
-| `theme` | `OreTheme`、`OreColors`、`OreTypography`、`OreFonts`、`OreFontStyle`、`OreMetrics`、`OreDesign` |
+| `theme` | `OreTheme`、`OreColors`、`OreSounds`、`OreTypography`、`OreFonts`、`OreFontStyle`、`OreMetrics`、`OreDesign` |
 | `editor` | `OreColorEditor` |
 
 ## 屏幕与标题栏

@@ -53,7 +53,7 @@ import androidx.compose.ui.semantics.selected as semanticsSelected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreOutline
@@ -63,7 +63,9 @@ import dev.compixel.ui.ore.scroll.OreScrollbar
 import dev.compixel.ui.ore.scroll.OreScrollbarStyle
 import dev.compixel.ui.ore.theme.LocalOreContentColor
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
@@ -98,6 +100,7 @@ fun OreTreeView(
     enabled: Boolean = true,
     striped: Boolean = false,
     scrollbarStyle: OreScrollbarStyle = OreScrollbarStyle.Minimal,
+    sound: SoundSpec = OreTheme.sounds[OreSounds.item],
     nodeContent: (@Composable RowScope.(OreTreeNode) -> Unit)? = null,
 ) {
     remember(nodes) {
@@ -134,7 +137,7 @@ fun OreTreeView(
     var focusedId by remember { mutableStateOf(selectedId) }
     var hasFocus by remember { mutableStateOf(false) }
     var pointerDriven by remember { mutableStateOf(false) }
-    val feedback = LocalUiFeedback.current
+    val soundPlayer = LocalSoundPlayer.current
     val colors = OreTheme.colors
     val rowHeight = OreTheme.metrics.menuItemMinHeight + 2.dp
     val restingInk = lerp(colors[OreColors.text], colors[OreColors.mutedText], 0.22f)
@@ -208,7 +211,7 @@ fun OreTreeView(
                             row?.takeIf { it.node.enabled }
                                 ?.let {
                                     onSelectionChange(it.node.id)
-                                    feedback.activate()
+                                    soundPlayer.play(sound)
                                 }
                             true
                         }
@@ -285,7 +288,7 @@ fun OreTreeView(
                                 focus.requestFocus()
                                 focusedId = node.id
                                 onSelectionChange(node.id)
-                                feedback.activate()
+                                soundPlayer.play(sound)
                             }
                             .padding(
                                 start = (6 + visibleDepth * 12).dp,
@@ -309,7 +312,7 @@ fun OreTreeView(
                                         focus.requestFocus()
                                         focusedId = node.id
                                         onExpandedChange(node.id, !isExpanded)
-                                        feedback.activate()
+                                        soundPlayer.play(sound)
                                     }
                                     .drawBehind {
                                         val px = 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()

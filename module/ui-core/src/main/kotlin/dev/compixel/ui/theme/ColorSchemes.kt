@@ -8,44 +8,23 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import java.util.concurrent.ConcurrentHashMap
 
-/** A scheme file's name: `assets/<namespace>/compixel/schemes/<path>.json` in each resource pack. */
-@Immutable
-data class SchemeId(val namespace: String, val path: String) {
-    init {
-        require(namespace.matches(ColorSchema.NAME)) { "Invalid scheme namespace: $namespace" }
-        require(validPath(path)) { "Invalid scheme path: $path" }
-    }
-
-    override fun toString(): String = "$namespace:$path"
-
-    internal companion object {
-        private val PATH = Regex("[a-z0-9_./-]+")
-
-        fun validPath(path: String): Boolean =
-            path.matches(PATH) && path.split('/').none { it.isEmpty() || it == "." || it == ".." }
-    }
-}
-
 /**
- * Who chooses a scheme, usually one mod: its screens share [schema] and one list of schemes, the schema's built-in
- * schemes and the files in `assets/<namespace>/compixel/schemes/`. [default] is used until a resource pack or the
- * player chooses another.
+ * Who owns a color scheme list, usually one mod: its screens share [schema] and one list of schemes, the schema's
+ * built-in schemes and the files in `assets/<namespace>/compixel/schemes/`. [default] is used until a resource pack or
+ * the player chooses another.
  */
 @Immutable
-data class SchemeOwner(val namespace: String, val schema: ColorSchema, val default: String = "default") {
+data class ColorSchemeOwner(val namespace: String, val schema: ColorSchema, val default: String = "default") {
     init {
-        require(namespace.matches(ColorSchema.NAME)) { "Invalid scheme namespace: $namespace" }
-        require(SchemeId.validPath(default)) { "Invalid scheme path: $default" }
+        require(SchemeId.validNamespace(namespace)) { "Invalid color scheme namespace: $namespace" }
+        require(SchemeId.validPath(default)) { "Invalid color scheme path: $default" }
     }
 }
 
-/** A scheme file or an owner's index from one resource pack: its decoded JSON object and, for messages, its source. */
-@Immutable data class SchemeFile(val source: String, val document: Map<String, Any?>)
-
 /**
- * The scheme files of the current resources: each scheme `assets/<owner>/compixel/schemes/<path>.json` and each owner's
- * index `assets/<owner>/compixel/schemes.json`, with one file per resource pack, lowest priority first. A catalog never
- * changes; hosts build a new one after each resource reload.
+ * The color scheme files of the current resources: each scheme `assets/<owner>/compixel/schemes/<path>.json` and each
+ * owner's index `assets/<owner>/compixel/schemes.json`, with one file per resource pack, lowest priority first. A
+ * catalog never changes; hosts build a new one after each resource reload.
  *
  * A scheme starts from the scheme it `extends`, if any, then its built-in colors, then its files in priority order. In
  * an index, the highest file that sets `default` or `order` decides it. A file whose `format` is not [FORMAT] is
@@ -53,22 +32,22 @@ data class SchemeOwner(val namespace: String, val schema: ColorSchema, val defau
  * callback.
  */
 @Immutable
-class SchemeCatalog
+class ColorSchemeCatalog
 private constructor(
     private val schemes: Map<SchemeId, List<SchemeFile>>,
     private val indexes: Map<String, List<SchemeFile>>,
     private val warn: (String) -> Unit,
 ) {
     private val reported = ConcurrentHashMap.newKeySet<String>()
-    private val ordered = ConcurrentHashMap<SchemeOwner, List<String>>()
-    private val parsed = ConcurrentHashMap<Pair<SchemeOwner, String>, List<Map<ColorRole, Color>>>()
+    private val ordered = ConcurrentHashMap<ColorSchemeOwner, List<String>>()
+    private val parsed = ConcurrentHashMap<Pair<ColorSchemeOwner, String>, List<Map<ColorRole, Color>>>()
 
     /**
      * The owner's schemes as players see them: its index's `order`, then the owner's default, built-in schemes and the
      * rest by path. The owner's default always exists: without a built-in scheme or file of its own, it has the
      * schema's default colors.
      */
-    fun paths(owner: SchemeOwner): List<String> =
+    fun paths(owner: ColorSchemeOwner): List<String> =
         ordered.getOrPut(owner) {
             val builtIn = owner.schema.builtIn.map { it.path }
             val files = schemes.keys.filter { it.namespace == owner.namespace }.map { it.path }.sorted()
@@ -80,23 +59,23 @@ private constructor(
         }
 
     /** The scheme used until the player chooses: the index's `default`, otherwise the owner's own. */
-    fun default(owner: SchemeOwner): String =
+    fun default(owner: ColorSchemeOwner): String =
         index(owner.namespace, "default") { it as? String }?.takeIf { it in paths(owner) } ?: owner.default
 
     /**
      * What players call the scheme: its highest file's `name`, or a built-in scheme's label; both may be translation
      * keys.
      */
-    fun name(owner: SchemeOwner, path: String): String? =
+    fun name(owner: ColorSchemeOwner, path: String): String? =
         schemes[SchemeId(owner.namespace, path)].orEmpty().asReversed().firstNotNullOfOrNull {
             it.document["name"] as? String
         } ?: owner.schema.builtIn.find { it.path == path }?.label
 
     /** The layers of [path], lowest first: what it extends, its built-in colors, then its files. */
-    internal fun layers(owner: SchemeOwner, path: String): List<Map<ColorRole, Color>> =
+    internal fun layers(owner: ColorSchemeOwner, path: String): List<Map<ColorRole, Color>> =
         parsed.getOrPut(owner to path) { layers(owner, path, emptySet()) }
 
-    private fun layers(owner: SchemeOwner, path: String, visiting: Set<String>): List<Map<ColorRole, Color>> {
+    private fun layers(owner: ColorSchemeOwner, path: String, visiting: Set<String>): List<Map<ColorRole, Color>> {
         val id = SchemeId(owner.namespace, path)
         val files = schemes[id].orEmpty()
         val base =
@@ -121,7 +100,7 @@ private constructor(
         return base + listOfNotNull(builtIn) + files.map { colors(owner, it) }
     }
 
-    private fun colors(owner: SchemeOwner, file: SchemeFile): Map<ColorRole, Color> {
+    private fun colors(owner: ColorSchemeOwner, file: SchemeFile): Map<ColorRole, Color> {
         val section = file.document["colors"] ?: return emptyMap()
         if (section !is Map<*, *>) {
             report("Ignoring colors of ${file.source}: expected an object")
@@ -156,16 +135,16 @@ private constructor(
     }
 
     override fun equals(other: Any?): Boolean =
-        other is SchemeCatalog && schemes == other.schemes && indexes == other.indexes
+        other is ColorSchemeCatalog && schemes == other.schemes && indexes == other.indexes
 
     override fun hashCode(): Int = 31 * schemes.hashCode() + indexes.hashCode()
 
     companion object {
-        /** The format of scheme files and indexes, which each states in its `format` field. */
+        /** The format of color scheme files and indexes, which each states in its `format` field. */
         const val FORMAT = 1
 
         /** No scheme files: every owner offers its schema's built-in schemes. */
-        val Empty = SchemeCatalog(emptyMap(), emptyMap()) {}
+        val Empty = ColorSchemeCatalog(emptyMap(), emptyMap()) {}
 
         private val SCHEME_FIELDS = setOf("format", "name", "extends", "colors")
         private val INDEX_FIELDS = setOf("format", "default", "order")
@@ -179,7 +158,7 @@ private constructor(
             schemes: Map<SchemeId, List<SchemeFile>>,
             indexes: Map<String, List<SchemeFile>>,
             warn: (String) -> Unit = {},
-        ): SchemeCatalog {
+        ): ColorSchemeCatalog {
             fun accept(files: List<SchemeFile>, fields: Set<String>): List<SchemeFile> = files.mapNotNull { file ->
                 val format = file.document["format"]
                 if (!(format is Number && format.toDouble() == FORMAT.toDouble())) {
@@ -189,7 +168,7 @@ private constructor(
                 for (field in file.document.keys - fields) warn("Ignoring $field of ${file.source}: unknown field")
                 @Suppress("UNCHECKED_CAST") file.copy(document = copyOf(file.document) as Map<String, Any?>)
             }
-            return SchemeCatalog(
+            return ColorSchemeCatalog(
                 schemes.mapValues { accept(it.value, SCHEME_FIELDS) }.filterValues { it.isNotEmpty() },
                 indexes.mapValues { accept(it.value, INDEX_FIELDS) }.filterValues { it.isNotEmpty() },
                 warn,
@@ -207,16 +186,16 @@ private constructor(
 }
 
 /**
- * The player's choices: for each owner namespace, the chosen scheme, or null for the default, and the colors changed in
- * each scheme, by scheme path and color key.
+ * The player's color choices: for each owner namespace, the chosen scheme, or null for the default, and the colors
+ * changed in each scheme, by scheme path and color key.
  */
 @Immutable
-data class SchemeSettings(val owners: Map<String, Choice> = emptyMap()) {
+data class ColorSchemeSettings(val owners: Map<String, Choice> = emptyMap()) {
     @Immutable data class Choice(val scheme: String? = null, val edits: Map<String, Map<String, Color>> = emptyMap())
 
-    fun choice(owner: SchemeOwner): Choice = owners[owner.namespace] ?: Choice()
+    fun choice(owner: ColorSchemeOwner): Choice = owners[owner.namespace] ?: Choice()
 
-    fun with(owner: SchemeOwner, choice: Choice): SchemeSettings =
+    fun with(owner: ColorSchemeOwner, choice: Choice): ColorSchemeSettings =
         copy(owners = if (choice == Choice()) owners - owner.namespace else owners + (owner.namespace to choice))
 
     /** The settings as their file stores them. */
@@ -239,11 +218,11 @@ data class SchemeSettings(val owners: Map<String, Choice> = emptyMap()) {
         const val FORMAT = 1
 
         /** Reads settings that [encode] wrote. A part that cannot be read is reported through [warn] and left out. */
-        fun decode(document: Map<String, Any?>, warn: (String) -> Unit): SchemeSettings {
+        fun decode(document: Map<String, Any?>, warn: (String) -> Unit): ColorSchemeSettings {
             val format = document["format"]
             if (!(format is Number && format.toDouble() == FORMAT.toDouble())) {
                 warn("Ignoring color settings: format: expected $FORMAT")
-                return SchemeSettings()
+                return ColorSchemeSettings()
             }
             val owners = LinkedHashMap<String, Choice>()
             for ((namespace, value) in document["owners"] as? Map<*, *> ?: emptyMap<Any?, Any?>()) {
@@ -265,28 +244,28 @@ data class SchemeSettings(val owners: Map<String, Choice> = emptyMap()) {
                 }
                 owners[namespace] = Choice(scheme, edits)
             }
-            return SchemeSettings(owners)
+            return ColorSchemeSettings(owners)
         }
     }
 }
 
-/** What screens color themselves with: the scheme files of the current resources and the player's choices. */
+/** What screens color themselves with: the color scheme files of the current resources and the player's choices. */
 @Immutable
-class Schemes(val catalog: SchemeCatalog, val settings: SchemeSettings) {
-    private val resolved = ConcurrentHashMap<Pair<SchemeOwner, String>, ColorValues>()
+class ColorSchemes(val catalog: ColorSchemeCatalog, val settings: ColorSchemeSettings) {
+    private val resolved = ConcurrentHashMap<Pair<ColorSchemeOwner, String>, ColorValues>()
 
-    fun paths(owner: SchemeOwner): List<String> = catalog.paths(owner)
+    fun paths(owner: ColorSchemeOwner): List<String> = catalog.paths(owner)
 
-    fun default(owner: SchemeOwner): String = catalog.default(owner)
+    fun default(owner: ColorSchemeOwner): String = catalog.default(owner)
 
     /** The player's scheme, or the default when the player chose none or chose one that no longer exists. */
-    fun selected(owner: SchemeOwner): String =
+    fun selected(owner: ColorSchemeOwner): String =
         settings.choice(owner).scheme?.takeIf { it in paths(owner) } ?: default(owner)
 
-    fun name(owner: SchemeOwner, path: String): String? = catalog.name(owner, path)
+    fun name(owner: ColorSchemeOwner, path: String): String? = catalog.name(owner, path)
 
     /** The colors the player changed in [path]. */
-    fun edits(owner: SchemeOwner, path: String): Map<ColorRole, Color> =
+    fun edits(owner: ColorSchemeOwner, path: String): Map<ColorRole, Color> =
         settings
             .choice(owner)
             .edits[path]
@@ -298,7 +277,7 @@ class Schemes(val catalog: SchemeCatalog, val settings: SchemeSettings) {
             .toMap()
 
     /** The colors of [path] with the player's changes on top. */
-    fun colors(owner: SchemeOwner, path: String = selected(owner)): ColorValues =
+    fun colors(owner: ColorSchemeOwner, path: String = selected(owner)): ColorValues =
         resolved.getOrPut(owner to path) {
             owner.schema.resolve(catalog.layers(owner, path) + listOf(edits(owner, path)))
         }
@@ -309,18 +288,18 @@ class Schemes(val catalog: SchemeCatalog, val settings: SchemeSettings) {
      * owner's default. The host adds the pack's own metadata.
      */
     fun export(
-        owner: SchemeOwner,
+        owner: ColorSchemeOwner,
         path: String,
         newPath: String? = null,
         name: String? = null,
         makeDefault: Boolean = false,
     ): Map<String, Map<String, Any?>> {
-        require(newPath == null || SchemeId.validPath(newPath)) { "Invalid scheme path: $newPath" }
+        require(newPath == null || SchemeId.validPath(newPath)) { "Invalid color scheme path: $newPath" }
         val target = newPath ?: path
         val directory = "assets/${owner.namespace}/compixel"
         val colors = settings.choice(owner).edits[path].orEmpty().mapValues { ColorHex.format(it.value) }
         val scheme = buildMap {
-            put("format", SchemeCatalog.FORMAT)
+            put("format", ColorSchemeCatalog.FORMAT)
             if (newPath != null) {
                 name?.let { put("name", it) }
                 put("extends", path)
@@ -330,39 +309,42 @@ class Schemes(val catalog: SchemeCatalog, val settings: SchemeSettings) {
         return buildMap {
             put("$directory/schemes/$target.json", scheme)
             if (makeDefault)
-                put("$directory/schemes.json", mapOf("format" to SchemeCatalog.FORMAT, "default" to target))
+                put("$directory/schemes.json", mapOf("format" to ColorSchemeCatalog.FORMAT, "default" to target))
         }
     }
 
     override fun equals(other: Any?): Boolean =
-        other is Schemes && catalog == other.catalog && settings == other.settings
+        other is ColorSchemes && catalog == other.catalog && settings == other.settings
 
     override fun hashCode(): Int = 31 * catalog.hashCode() + settings.hashCode()
 
     companion object {
-        val Empty = Schemes(SchemeCatalog.Empty, SchemeSettings())
+        val Empty = ColorSchemes(ColorSchemeCatalog.Empty, ColorSchemeSettings())
     }
 }
 
 /**
- * The scheme files of the current resources and the player's choices. Hosts provide a new value when either changes,
- * which recomposes only the content that reads it and keeps everything it remembers.
+ * The color scheme files of the current resources and the player's choices. Hosts provide a new value when either
+ * changes, which recomposes only the content that reads it and keeps everything it remembers.
  */
-val LocalSchemes = compositionLocalOf { Schemes.Empty }
+val LocalColorSchemes = compositionLocalOf { ColorSchemes.Empty }
 
 /** The owner's colors in the scheme the player chose. */
-@Composable @ReadOnlyComposable fun SchemeOwner.colors(): ColorValues = LocalSchemes.current.colors(this)
+@Composable @ReadOnlyComposable fun ColorSchemeOwner.colors(): ColorValues = LocalColorSchemes.current.colors(this)
 
-/** Changes the player's choices, as the color editor does. Any thread; screens show a change from their next frame. */
-interface SchemeEditing {
+/**
+ * Changes the player's color choices, as the color editor does. Any thread; screens show a change from their next
+ * frame.
+ */
+interface ColorSchemeEditing {
     /** Chooses [path] for [owner]; null follows the default again. */
-    fun select(owner: SchemeOwner, path: String?)
+    fun select(owner: ColorSchemeOwner, path: String?)
 
     /** Sets [role] in [path] to [color], or with null restores the scheme's own color. */
-    fun edit(owner: SchemeOwner, path: String, role: ColorRole, color: Color?)
+    fun edit(owner: ColorSchemeOwner, path: String, role: ColorRole, color: Color?)
 
     /** Restores every color the player changed in [path]. */
-    fun restore(owner: SchemeOwner, path: String)
+    fun restore(owner: ColorSchemeOwner, path: String)
 }
 
 /** Opens the color editor for the host's design, over the host; null where none can open, such as in HUD layers. */
