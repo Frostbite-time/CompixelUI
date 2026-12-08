@@ -34,24 +34,32 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.compixel.ui.ore.button.OreButton
 import dev.compixel.ui.ore.button.OreButtonStyle
+import dev.compixel.ui.ore.display.OreBadge
+import dev.compixel.ui.ore.display.OreCallout
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreProgressBar
 import dev.compixel.ui.ore.display.OreText
+import dev.compixel.ui.ore.display.OreTone
 import dev.compixel.ui.ore.input.OreIntField
 import dev.compixel.ui.ore.input.OreSlider
 import dev.compixel.ui.ore.input.OreTextField
 import dev.compixel.ui.ore.inventory.OreSlot
+import dev.compixel.ui.ore.inventory.OreSlotGroup
+import dev.compixel.ui.ore.layout.OreCard
 import dev.compixel.ui.ore.layout.OreDivider
 import dev.compixel.ui.ore.layout.OrePanel
 import dev.compixel.ui.ore.navigation.OreListItem
 import dev.compixel.ui.ore.navigation.OreTab
+import dev.compixel.ui.ore.navigation.OreTabRow
 import dev.compixel.ui.ore.overlay.OreDialog
 import dev.compixel.ui.ore.overlay.OreMenu
 import dev.compixel.ui.ore.overlay.OreMenuItem
 import dev.compixel.ui.ore.overlay.OreTooltip
 import dev.compixel.ui.ore.scroll.OreScrollbar
 import dev.compixel.ui.ore.selection.OreCheckbox
+import dev.compixel.ui.ore.selection.OreChip
+import dev.compixel.ui.ore.selection.OreSegmentedButton
 import dev.compixel.ui.ore.selection.OreSwitch
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
@@ -72,12 +80,11 @@ fun OreWarmUpContent() {
     val list = rememberLazyListState()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         OrePanel("CompixelUI", Modifier.size(maxWidth, maxHeight), onClose = {}) {
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            OreTabRow {
                 repeat(3) { OreTab("Tab $it", tab == it, { tab = it }) }
             }
             Row(Modifier.weight(1f)) {
                 Column(Modifier.weight(1f).verticalScroll(scroll), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    // Every text style, with the scripts the Compixel font covers beyond Latin
                     OreText("Ore 0123456789 中文 日本語 한국어", style = OreTheme.typography.title)
                     OreText("Body", maxLines = 1, overflow = TextOverflow.Ellipsis)
                     OreText("Caption", style = OreTheme.typography.caption)
@@ -87,16 +94,24 @@ fun OreWarmUpContent() {
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         OreTooltip("Tooltip") { OreButton("Button", {}) }
-                        OreButton("Quiet", {}, style = OreButtonStyle.Quiet)
+                        OreButton("Ghost", {}, style = OreButtonStyle.Ghost)
                         OreSwitch(checked, { checked = it })
                         OreCheckbox(checked, { checked = it }, label = "Check")
+                        OreChip("Chip", checked, { checked = !checked })
+                        OreBadge("OK", tone = OreTone.Primary)
                     }
+                    OreSegmentedButton(listOf("A", "B"), tab % 2, { tab = it })
                     OreSlider(level, { level = it }, Modifier.fillMaxWidth())
-                    OreIntField(count, { count = it }, Modifier.width(80.dp), range = 0..64)
-                    Row { repeat(9) { OreSlot(marked = it == 0) { OreIcon(OreGlyph.Plus, Modifier.fillMaxSize()) } } }
+                    OreIntField(count, { count = it }, Modifier.width(96.dp), range = 0..64)
+                    OreSlotGroup {
+                        Row {
+                            repeat(9) { OreSlot(marked = it == 0) { OreIcon(OreGlyph.Plus, Modifier.fillMaxSize()) } }
+                        }
+                    }
                     OreProgressBar(0.5f, Modifier.fillMaxWidth())
+                    OreCallout("Ready", tone = OreTone.Primary)
+                    OreCard { OreText("Card") }
                     OreDivider()
-                    // A custom layout, a position callback, a shaped border and a gradient
                     val colors = OreTheme.colors
                     Box(
                         Modifier.fillMaxWidth()
@@ -106,7 +121,7 @@ fun OreWarmUpContent() {
                                 layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                             }
                             .onGloballyPositioned {}
-                            .border(1.dp, colors[OreColors.edge], CutCornerShape(2.dp))
+                            .border(1.dp, colors[OreColors.border], CutCornerShape(2.dp))
                             .background(
                                 Brush.horizontalGradient(listOf(colors[OreColors.raised], colors[OreColors.highlight]))
                             )
@@ -119,7 +134,6 @@ fun OreWarmUpContent() {
                 OreScrollbar(list, Modifier.fillMaxHeight())
             }
         }
-        // Menus and dialogs draw in layers of their own.
         OreMenu(true, {}, listOf(OreMenuItem("a", "Item") {}, OreMenuItem("b", "Other", checked = true) {}))
         OreDialog("Dialog", {}, buttons = { OreButton("OK", {}) }) { OreText("Text") }
     }

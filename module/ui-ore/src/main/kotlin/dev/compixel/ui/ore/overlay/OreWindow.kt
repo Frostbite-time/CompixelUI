@@ -2,7 +2,6 @@
 
 package dev.compixel.ui.ore.overlay
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -40,17 +39,17 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.button.OreIconButton
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.layout.OreDivider
 import dev.compixel.ui.ore.layout.OreSurface
-import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.layout.OreSurfaceStyle
 import dev.compixel.ui.ore.theme.OreTheme
 
 @Stable
@@ -66,9 +65,8 @@ fun rememberOreWindowState(position: DpOffset = DpOffset(20.dp, 20.dp), size: Dp
     }
 
 /**
- * In-scene, non-modal floating window. Place after the page in a bounded Box to overlay it. Only its frame receives
- * pointer input; the surrounding page remains interactive. The caller retains state and controls visibility and
- * ordering of multiple windows.
+ * In-scene, non-modal floating window using the unified [OreSurfaceStyle.Shell] with an integrated draggable titlebar
+ * and hairline divider. Place after the page in a bounded Box to overlay it.
  */
 @Composable
 fun OreWindow(
@@ -97,7 +95,7 @@ fun OreWindow(
         state.size.width > 0.dp && state.size.height > 0.dp && minimumSize.width > 0.dp && minimumSize.height > 0.dp
     )
     val density = LocalDensity.current
-    val colors = OreTheme.colors
+    val metrics = OreTheme.metrics
     BoxWithConstraints(modifier.fillMaxSize()) {
         require(constraints.hasBoundedWidth && constraints.hasBoundedHeight) { "OreWindow needs a bounded parent Box" }
         if (maxWidth <= 0.dp || maxHeight <= 0.dp) return@BoxWithConstraints
@@ -133,15 +131,12 @@ fun OreWindow(
                 .onPointerEvent(PointerEventType.Press) { event -> event.changes.forEach { it.consume() } }
                 .onPointerEvent(PointerEventType.Scroll) { event -> event.changes.forEach { it.consume() } }
         ) {
-            OreSurface(Modifier.fillMaxSize(), bottomLedge = 2.dp, ledgeColor = colors[OreColors.ledge]) {
+            OreSurface(Modifier.fillMaxSize(), style = OreSurfaceStyle.Shell, bottomLedge = 2.dp) {
                 Column(Modifier.fillMaxSize()) {
-                    Row(
-                        Modifier.fillMaxWidth().background(colors[OreColors.raised]),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Box(
                             Modifier.weight(1f)
-                                .heightIn(min = 24.dp)
+                                .heightIn(min = 20.dp)
                                 .semantics { contentDescription = moveLabel }
                                 .oreWindowDrag { delta ->
                                     state.position =
@@ -156,28 +151,32 @@ fun OreWindow(
                                             ),
                                         )
                                 }
-                                .padding(horizontal = 8.dp, vertical = 5.dp),
-                            contentAlignment = Alignment.Center,
+                                .padding(horizontal = 7.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.CenterStart,
                         ) {
                             OreText(
                                 title,
-                                textAlign = TextAlign.Center,
                                 style = OreTheme.typography.title,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
-                        OreIconButton(OreGlyph.Cross, closeLabel, onClose, Modifier.padding(end = 4.dp))
+                        OreIconButton(
+                            OreGlyph.Cross,
+                            closeLabel,
+                            onClose,
+                            Modifier.padding(end = 3.dp),
+                            style = OreButtonStyle.Ghost,
+                        )
                     }
                     OreDivider()
                     Column(
-                        Modifier.weight(1f).fillMaxWidth().clipToBounds().padding(7.dp),
-                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                        Modifier.weight(1f).fillMaxWidth().clipToBounds().padding(metrics.panelPadding),
+                        verticalArrangement = Arrangement.spacedBy(metrics.spacing),
                         content = content,
                     )
                 }
             }
-            // Thin edge handles and larger corner handles; each preserves the opposite edge.
             Box(
                 Modifier.align(Alignment.CenterStart)
                     .width(4.dp)

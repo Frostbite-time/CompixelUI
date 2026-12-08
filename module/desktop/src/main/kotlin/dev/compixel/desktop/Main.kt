@@ -6,6 +6,7 @@ import dev.compixel.demo.preview.Fixture
 import dev.compixel.demo.preview.OreDemoScreen as DemoScreen
 import dev.compixel.host.UiSession
 import dev.compixel.platform.*
+import dev.compixel.ui.ore.theme.OreFontStyle
 import java.awt.*
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
@@ -76,52 +77,112 @@ private fun smoke(directory: File) {
                         },
                     ),
                 ) +
-                    (listOf(DemoPage.Buttons) + dev.compixel.testing.ui.oreComponentPages).flatMap { page ->
-                        listOf(
-                            Triple(
-                                "ore-${page.name.lowercase()}-en",
-                                Viewport(1100, 840, 2f),
-                                {
-                                    model.page = page
-                                    model.locale = "en_us"
-                                    model.dialog = false
-                                },
-                            ),
-                            Triple(
-                                "ore-${page.name.lowercase()}-zh-compact",
-                                Viewport(360, 640),
-                                {
-                                    model.page = page
-                                    model.locale = "zh_cn"
-                                    model.dialog = false
-                                },
-                            ),
-                            Triple(
-                                "ore-${page.name.lowercase()}-zh-150",
-                                Viewport(825, 630, 1.5f),
-                                {
-                                    model.page = page
-                                    model.locale = "zh_cn"
-                                    model.dialog = false
-                                },
-                            ),
-                        )
-                    } +
-                    listOf("light", "twilight").flatMap { name ->
-                        (listOf(DemoPage.Settings, DemoPage.Buttons) + dev.compixel.testing.ui.oreComponentPages).map {
-                            page ->
-                            Triple(
-                                "ore-$name-${page.name.lowercase()}",
-                                Viewport(1100, 840, 2f),
-                                {
-                                    model.scheme = name
-                                    model.page = page
-                                    model.locale = "en_us"
-                                    model.dialog = false
-                                },
+                    (listOf(
+                            DemoPage.Overview,
+                            DemoPage.Buttons,
+                            DemoPage.Icons,
+                            DemoPage.Toggles,
+                            DemoPage.Sliders,
+                            DemoPage.Lists,
+                            DemoPage.UiShell,
+                            DemoPage.Notifications,
+                            DemoPage.Progress,
+                            DemoPage.Accordion,
+                            DemoPage.Tabs,
+                            DemoPage.Modal,
+                            DemoPage.Placeholder,
+                        ) + dev.compixel.testing.ui.oreComponentPages)
+                        .flatMap { page ->
+                            listOf(
+                                Triple(
+                                    "ore-${page.name.lowercase()}-en",
+                                    Viewport(1280, 920, 2f),
+                                    {
+                                        model.page = page
+                                        model.locale = "en_us"
+                                        model.dialog = false
+                                    },
+                                ),
+                                Triple(
+                                    "ore-${page.name.lowercase()}-zh-compact",
+                                    Viewport(360, 640),
+                                    {
+                                        model.page = page
+                                        model.locale = "zh_cn"
+                                        model.dialog = false
+                                    },
+                                ),
+                                Triple(
+                                    "ore-${page.name.lowercase()}-zh-150",
+                                    Viewport(960, 690, 1.5f),
+                                    {
+                                        model.page = page
+                                        model.locale = "zh_cn"
+                                        model.dialog = false
+                                    },
+                                ),
                             )
-                        }
-                    }
+                        } +
+                    listOf("light").flatMap { name ->
+                        (listOf(
+                                DemoPage.Overview,
+                                DemoPage.Settings,
+                                DemoPage.Buttons,
+                                DemoPage.Icons,
+                                DemoPage.Toggles,
+                                DemoPage.Lists,
+                                DemoPage.UiShell,
+                                DemoPage.Notifications,
+                            ) + dev.compixel.testing.ui.oreComponentPages)
+                            .map { page ->
+                                Triple(
+                                    "ore-$name-${page.name.lowercase()}",
+                                    Viewport(1280, 920, 2f),
+                                    {
+                                        model.scheme = name
+                                        model.fontStyle = OreFontStyle.Pixel
+                                        model.page = page
+                                        model.locale = "en_us"
+                                        model.dialog = false
+                                    },
+                                )
+                            }
+                    } +
+                    listOf(
+                        Triple(
+                            "ore-overview-widescreen-en",
+                            Viewport(1280, 684, 2f),
+                            {
+                                model.scheme = "default"
+                                model.fontStyle = OreFontStyle.Pixel
+                                model.page = DemoPage.Overview
+                                model.locale = "en_us"
+                                model.dialog = false
+                            },
+                        ),
+                        Triple(
+                            "ore-modern-buttons-zh",
+                            Viewport(1100, 840, 2f),
+                            {
+                                model.scheme = "default"
+                                model.fontStyle = OreFontStyle.Modern
+                                model.page = DemoPage.Buttons
+                                model.locale = "zh_cn"
+                                model.dialog = false
+                            },
+                        ),
+                        Triple(
+                            "ore-modern-selection-zh",
+                            Viewport(1100, 840, 2f),
+                            {
+                                model.scheme = "default"
+                                model.fontStyle = OreFontStyle.Modern
+                                model.page = DemoPage.Selection
+                                model.locale = "zh_cn"
+                                model.dialog = false
+                            },
+                        ),
+                    )
             var time = 1_000_000_000L
             cases.forEach { (name, viewport, configure) ->
                 session.post(Runnable { configure() })
@@ -240,9 +301,15 @@ private fun openPreview() {
             override fun writeText(text: String) =
                 Toolkit.getDefaultToolkit().systemClipboard.setContents(StringSelection(text), null)
         }
-    val session = UiSession(Viewport(960, 640), clipboard, content = { DemoScreen(model) })
-    var surface = Surface.makeRasterN32Premul(960, 640)
-    var size = Dimension(960, 640)
+    fun desktopViewport(w: Int, h: Int): Viewport {
+        val density = dev.compixel.demo.preview.adaptiveGalleryGuiUnitsPerDp(w, h, 2) * 2f
+        return Viewport(w, h, density)
+    }
+    val initialSize = Dimension(1280, 920)
+    val session =
+        UiSession(desktopViewport(initialSize.width, initialSize.height), clipboard, content = { DemoScreen(model) })
+    var surface = Surface.makeRasterN32Premul(initialSize.width, initialSize.height)
+    var size = initialSize
     var bitmap: java.awt.image.BufferedImage? = null
     val panel =
         object : JPanel() {
@@ -314,7 +381,7 @@ private fun openPreview() {
             if (panel.width <= 0 || panel.height <= 0) return@Timer
             if (size != panel.size) {
                 size = panel.size
-                session.resize(Viewport(size.width, size.height))
+                session.resize(desktopViewport(size.width, size.height))
                 surface.close()
                 surface = Surface.makeRasterN32Premul(size.width, size.height)
             }

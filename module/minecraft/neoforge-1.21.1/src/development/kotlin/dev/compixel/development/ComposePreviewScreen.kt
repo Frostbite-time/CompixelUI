@@ -72,6 +72,10 @@ private constructor(
         previewIcons(),
     )
 
+    // Adaptive height scaling so the component gallery stays spacious across 720p/1080p/1440p GUI scales.
+    protected override fun guiUnitsPerDp(framebufferWidth: Int, framebufferHeight: Int, guiScale: Int): Float =
+        dev.compixel.demo.preview.adaptiveGalleryGuiUnitsPerDp(framebufferWidth, framebufferHeight, guiScale)
+
     // Suites drive hover and input through Screen callbacks with logical focus, never OS focus.
     protected override fun isUiWindowFocused(): Boolean = SuiteEnvironment.uiFocused(super.isUiWindowFocused())
 }

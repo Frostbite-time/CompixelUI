@@ -12,16 +12,16 @@ Ore UI 是 CompixelUI 的 Minecraft 风格组件集：像素字体、立体按�
 
 | 包 | 组件 |
 | --- | --- |
-| `layout` | `OreScreen`、`OrePanel`、`OreSurface`、`OreDivider` |
-| `display` | `OreText`、`OreIcon`、`OreGlyph`、`OreProgressBar` |
+| `layout` | `OreScreen`、`OrePanel`、`OreSurface`、`OreCard`、`OreToolbar`、`OreSection`、`OreDivider`、`OreVerticalDivider` |
+| `display` | `OreText`、`OreIcon`、`OreGlyph`、`OreBadge`、`OreCallout`、`OreProgressBar` |
 | `button` | `OreButton`、`OreIconButton` |
 | `input` | `OreTextField`、`OreIntField`、`OreLongField`、`OreDoubleField`、`OreSlider`、`OreColorPicker` |
-| `selection` | `OreCheckbox`、`OreSwitch`、`OreRadioButton`、`OreTabButton`、`OreSelect` |
-| `navigation` | `OreTab`、`OreListItem`、`OreTreeView` |
-| `scroll` | `OreScrollbar`、`OreScrollTrack` |
+| `selection` | `OreCheckbox`、`OreSwitch`、`OreRadioButton`、`OreSegmentedButton`、`OreSelect`、`OreChip`、`OreChipGroup` |
+| `navigation` | `OreTab`、`OreTabRow`、`OreNavigationRail`、`OreNavigationRailItem`、`OreListItem`、`OreTreeView` |
+| `scroll` | `OreScrollbar`、`OreScrollbarStyle`、`OreScrollTrack` |
 | `overlay` | `OreMenu`、`OreContextMenuArea`、`OreTextContextMenu`、`OreTooltip`、`OreDialog`、`OreWindow` |
-| `inventory` | `OreSlot` |
-| `theme` | `OreTheme`、`OreColors`、`OreTypography`、`OreDesign` |
+| `inventory` | `OreSlot`、`OreSlotGroup`、`OreSlotAmount` |
+| `theme` | `OreTheme`、`OreColors`、`OreTypography`、`OreFonts`、`OreFontStyle`、`OreMetrics`、`OreDesign` |
 | `editor` | `OreColorEditor` |
 
 ## 屏幕与标题栏
@@ -62,15 +62,16 @@ fun ControlsExample() {
             OreText("音乐")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OreButton("保存", onClick = {})
-            OreButton("取消", onClick = {}, style = OreButtonStyle.Secondary)
+            OreButton("保存", onClick = {}, style = OreButtonStyle.Primary)
+            OreButton("取消", onClick = {})
             OreIconButton(OreGlyph.Trash, "删除", onClick = {}, style = OreButtonStyle.Destructive)
         }
     }
 }
 ```
 
-- 按钮样式有 `Primary`、`Secondary`、`Destructive` 和 `Quiet`。
+- 按钮样式有 `Secondary`（默认）、`Primary`、`Warning`、`Outlined`、`Ghost`、`Destructive`、`InlinePrimary` 和 `InlineTonal`。主视觉操作样式（`Primary`、`Warning`、`Destructive`、`InlinePrimary`）会自动附加与底座同色系的 1 dp 硬投影。
+- `OreTextField` 提供基于 `TextFieldState` 的主重载（推荐在 Compose 1.13+ 中优先使用），同时保留受控 `value: String` 便捷重载。
 - `OreIntField`、`OreLongField` 和 `OreDoubleField` 把数值限制在范围内，可用方向键和鼠标滚轮步进，按住 Shift 或 Ctrl（macOS 上为 Cmd）步长更大。
 - `OreColorPicker` 编辑 `Color`：拖动色板和滑条，或直接输入十六进制颜色。
 - `OreGlyph` 提供常用图形：箭头、加号、叉号、对勾、放大镜、铅笔、垃圾桶、齿轮等。自定义图标可用 16 行 `#` 与 `.` 写成 `OrePixelArt`，再交给 `OreIcon` 绘制。
@@ -85,7 +86,7 @@ fun DifficultyOptions() {
     val options = listOf("和平", "简单", "普通", "困难")
     var selected by remember { mutableIntStateOf(2) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        OreTabButton(options, selected, { selected = it })
+        OreSegmentedButton(options, selected, { selected = it })
         OreSelect(options, options[selected], { selected = options.indexOf(it) })
         options.forEachIndexed { index, label ->
             OreRadioButton(selected == index, { selected = index }, label = label)
@@ -94,7 +95,7 @@ fun DifficultyOptions() {
 }
 ```
 
-`OreCheckbox` 也接受 `ToggleableState`，可以做出带"部分选中"状态的全选框。
+`OreChipGroup` 将多个多选 `OreChip` 组合在同一内凹槽与 1 px 细竖缝内（与 `OreSegmentedButton`、`OreIntField` 保持统一视觉语法）。`OreCheckbox` 也接受 `ToggleableState`，可以做出带"部分选中"状态的全选框。
 
 ## 菜单
 
@@ -107,10 +108,10 @@ fun ActionMenu() {
     Box {
         OreButton("操作", onClick = { expanded = true })
         OreMenu(expanded, { expanded = false }, listOf(
-            OreMenuItem("copy", "复制", shortcut = "Ctrl+C") {},
-            OreMenuItem("rename", "重命名") {},
+            OreMenuItem("copy", "复制", icon = OreGlyph.Copy, shortcut = "Ctrl+C") {},
+            OreMenuItem("rename", "重命名", icon = OreGlyph.Pencil) {},
             OreMenuItem("share", "分享", enabled = false) {},
-            OreMenuItem("remove", "删除", destructive = true) {},
+            OreMenuItem("remove", "删除", icon = OreGlyph.Trash, destructive = true, dividerBefore = true) {},
         ))
     }
 }
@@ -118,7 +119,7 @@ fun ActionMenu() {
 
 菜单和触发它的按钮放在同一个 `Box` 里。`OreContextMenuArea(items) { … }` 用右键打开同样的菜单。两者都支持方向键、回车和 Esc。快捷键文字只是显示用，按键绑定需要自己注册；Ctrl 类快捷键用 `isCtrlOrCmdPressed` 判断，macOS 上会换成 Cmd。
 
-菜单默认宽 136 dp，较长的文字会换行；选择框的下拉菜单与选择框同宽。
+菜单与 `OreTooltip` 共享轻盈扁平的临时弹出层视觉（2 dp 轻微圆角以区别于常驻方形界面、1 px 极细轮廓线、单层柔和底影、无斑马纹）。设置 `dividerBefore = true` 可用 1 px 分割线区分命令组，标记 `destructive = true` 的危险操作会在悬停/聚焦时切换为醒目的实心危险底色。菜单打开时默认不预高亮任何选项（`initialIndex = -1`），仅在悬停或方向键导航时高亮；选择框的下拉菜单会用对勾和左侧强调条标示当前已选项，并与选择框同宽。
 
 ## 提示
 
@@ -196,13 +197,13 @@ fun SettingsTree() {
 }
 ```
 
-树的行按需创建，上万个条目也能流畅滚动。普通列表可以把 `OreListItem` 放进 `LazyColumn`，再配一个 `OreScrollbar`。
+树的行按需创建，上万个条目也能流畅滚动；传入 `striped = true` 可开启柔和斑马纹。普通列表可以把 `OreListItem`（可选 `striped = index % 2 == 1`）放进 `LazyColumn`，再配一个 `OreScrollbar`（默认 `OreScrollbarStyle.Minimal` 为简约凹槽样式，也可切为经典倒角 Ore 风格的 `OreScrollbarStyle.Classic`）。
 
 ## 配色与文字
 
-- `OreTheme` 提供 Ore 的颜色和 `OreTypography`，控件用 `OreTheme.colors[OreColors.panel]` 读取颜色。颜色来自玩家选择的配色，传入 `design = OreDesign("yourmod")` 的界面有自己的配色；详见[配色](themes.md)。
-- 文字使用内置的 Compixel 字体：Monocraft 已有的字符用 Monocraft，Minecraft 各语言的其余字符（例如中文、日文和韩文）用 Minecraft 同样采用的 GNU Unifont，因此在每台电脑上显示一致。字号为 9 sp 时，Monocraft 的一个像素正好对应一个界面像素，Unifont 的一个像素对应半个，与 Minecraft 自己的文字相同。emoji、天城文、泰米尔文、卡纳达文、生僻汉字，以及 Minecraft 没有对应语言的文字，由系统字体显示：emoji 是彩色的，这些文字也能正确排版。
-- `OreSlot` 是 18 dp 的槽位框，内容区 16 dp；[容器界面](inventory.md)用它显示真实的菜单槽位。
+- `OreTheme` 提供 Ore 的颜色、`OreTypography` 以及两套内置字体（`OreTheme.fonts.pixel` 与 `OreTheme.fonts.modern`），控件用 `OreTheme.colors[OreColors.panel]` 读取颜色。颜色来自玩家选择的配色，传入 `design = OreDesign("yourmod")` 的界面有自己的配色；详见[配色](themes.md)。
+- 默认（`OreFontStyle.Pixel`）使用内置的 **Compixel** 像素字体（`compixel:font/compixel.ttf`，Monocraft + GNU Unifont），贴合 Minecraft Java 版原生像素观感。在需要展现现代化、硬朗方角风格的标题或页面中，可通过 `OreTheme(fontStyle = OreFontStyle.Modern)` 或单个文本的 `OreText(..., fontFamily = OreTheme.fonts.modern)` 按需切换为内置的 **Compixel Modern** 字体（`compixel:font/compixel_modern.ttf`，由 Chakra Petch Medium 与 IBM Plex Sans SC Medium 合并而成，SIL OFL-1.1 许可）。
+- `OreSlot` 是 18 dp 的槽位单元，内容区 16 dp；成片网格套入 `OreSlotGroup` 后自动呈现无多余黑框的内凹托盘，相邻槽位之间保持清晰的 2 dp（`1 dp + 1 dp`）槽缝并严格贴合原版 18 dp 步距。[容器界面](inventory.md)用它显示真实的菜单槽位。
 
 ## 在游戏中试用全部组件
 

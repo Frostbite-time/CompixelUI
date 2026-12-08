@@ -12,16 +12,16 @@ Each package below is under `dev.compixel.ui.ore`.
 
 | Package | Components |
 | --- | --- |
-| `layout` | `OreScreen`, `OrePanel`, `OreSurface`, `OreDivider` |
-| `display` | `OreText`, `OreIcon`, `OreGlyph`, `OreProgressBar` |
+| `layout` | `OreScreen`, `OrePanel`, `OreSurface`, `OreCard`, `OreToolbar`, `OreSection`, `OreDivider`, `OreVerticalDivider` |
+| `display` | `OreText`, `OreIcon`, `OreGlyph`, `OreBadge`, `OreCallout`, `OreProgressBar` |
 | `button` | `OreButton`, `OreIconButton` |
 | `input` | `OreTextField`, `OreIntField`, `OreLongField`, `OreDoubleField`, `OreSlider`, `OreColorPicker` |
-| `selection` | `OreCheckbox`, `OreSwitch`, `OreRadioButton`, `OreTabButton`, `OreSelect` |
-| `navigation` | `OreTab`, `OreListItem`, `OreTreeView` |
-| `scroll` | `OreScrollbar`, `OreScrollTrack` |
+| `selection` | `OreCheckbox`, `OreSwitch`, `OreRadioButton`, `OreSegmentedButton`, `OreSelect`, `OreChip`, `OreChipGroup` |
+| `navigation` | `OreTab`, `OreTabRow`, `OreNavigationRail`, `OreNavigationRailItem`, `OreListItem`, `OreTreeView` |
+| `scroll` | `OreScrollbar`, `OreScrollbarStyle`, `OreScrollTrack` |
 | `overlay` | `OreMenu`, `OreContextMenuArea`, `OreTextContextMenu`, `OreTooltip`, `OreDialog`, `OreWindow` |
-| `inventory` | `OreSlot` |
-| `theme` | `OreTheme`, `OreColors`, `OreTypography`, `OreDesign` |
+| `inventory` | `OreSlot`, `OreSlotGroup`, `OreSlotAmount` |
+| `theme` | `OreTheme`, `OreColors`, `OreTypography`, `OreFonts`, `OreFontStyle`, `OreMetrics`, `OreDesign` |
 | `editor` | `OreColorEditor` |
 
 ## Screens and title bars
@@ -62,15 +62,16 @@ fun ControlsExample() {
             OreText("Music")
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OreButton("Save", onClick = {})
-            OreButton("Cancel", onClick = {}, style = OreButtonStyle.Secondary)
+            OreButton("Save", onClick = {}, style = OreButtonStyle.Primary)
+            OreButton("Cancel", onClick = {})
             OreIconButton(OreGlyph.Trash, "Delete", onClick = {}, style = OreButtonStyle.Destructive)
         }
     }
 }
 ```
 
-- Button styles are `Primary`, `Secondary`, `Destructive` and `Quiet`.
+- Button styles are `Secondary` (default), `Primary`, `Warning`, `Outlined`, `Ghost`, `Destructive`, `InlinePrimary` and `InlineTonal`. Hero CTA styles (`Primary`, `Warning`, `Destructive`, `InlinePrimary`) automatically render a crisp 1 dp hard drop shadow matching their ledge color.
+- `OreTextField` offers a state-based `TextFieldState` primary overload (recommended for Compose 1.13+) alongside the controlled `value: String` convenience overload.
 - `OreIntField`, `OreLongField` and `OreDoubleField` keep a number inside its range. Arrow keys and the mouse wheel step it; Shift and Ctrl (Cmd on macOS) take bigger steps.
 - `OreColorPicker` edits a `Color`: drag its color plane and sliders, or type a hex code.
 - `OreGlyph` has the common shapes: arrows, plus, cross, checkmark, magnifying glass, pencil, trash, gear and more. For your own icons, write 16 rows of `#` and `.` as an `OrePixelArt` and draw it with `OreIcon`.
@@ -85,7 +86,7 @@ fun DifficultyOptions() {
     val options = listOf("Peaceful", "Easy", "Normal", "Hard")
     var selected by remember { mutableIntStateOf(2) }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        OreTabButton(options, selected, { selected = it })
+        OreSegmentedButton(options, selected, { selected = it })
         OreSelect(options, options[selected], { selected = options.indexOf(it) })
         options.forEachIndexed { index, label ->
             OreRadioButton(selected == index, { selected = index }, label = label)
@@ -94,7 +95,7 @@ fun DifficultyOptions() {
 }
 ```
 
-`OreCheckbox` also accepts a `ToggleableState`, for a "select all" box that shows a mixed state.
+`OreChipGroup` joins multi-select `OreChip` items inside a unified borderless recessed well with 1 px vertical seams (matching `OreSegmentedButton` and `OreIntField`). `OreCheckbox` also accepts a `ToggleableState`, for a "select all" box that shows a mixed state.
 
 ## Menus
 
@@ -107,10 +108,10 @@ fun ActionMenu() {
     Box {
         OreButton("Actions", onClick = { expanded = true })
         OreMenu(expanded, { expanded = false }, listOf(
-            OreMenuItem("copy", "Copy", shortcut = "Ctrl+C") {},
-            OreMenuItem("rename", "Rename") {},
+            OreMenuItem("copy", "Copy", icon = OreGlyph.Copy, shortcut = "Ctrl+C") {},
+            OreMenuItem("rename", "Rename", icon = OreGlyph.Pencil) {},
             OreMenuItem("share", "Share", enabled = false) {},
-            OreMenuItem("remove", "Remove", destructive = true) {},
+            OreMenuItem("remove", "Remove", icon = OreGlyph.Trash, destructive = true, dividerBefore = true) {},
         ))
     }
 }
@@ -118,7 +119,7 @@ fun ActionMenu() {
 
 Keep the menu and its button in the same `Box`. `OreContextMenuArea(items) { … }` opens the same kind of menu with a right click. Arrow keys, Enter and Escape work in both. The shortcut label is only text; register the key binding yourself, and check Ctrl-style shortcuts with `isCtrlOrCmdPressed` so that macOS gets Cmd.
 
-Menus are 136 dp wide by default and wrap longer labels; a select's dropdown takes the width of its field.
+Menus share `OreTooltip`'s lightweight flat floating card (subtle 2 dp rounding to mark temporary popups, 1 px hairline, single soft downward shadow, no zebra striping). Set `dividerBefore = true` to separate groups with a 1 px hairline, and mark dangerous commands with `destructive = true` for solid danger-fill hover feedback. Menus open with no pre-highlighted row (`initialIndex = -1` by default) and highlight on hover or arrow-key navigation; a select's dropdown marks its current choice with a checkmark and leading accent bar and takes the width of its field.
 
 ## Tooltips
 
@@ -196,13 +197,13 @@ fun SettingsTree() {
 }
 ```
 
-Tree rows are created lazily, so ten thousand entries scroll smoothly. For flat lists, put `OreListItem` rows in a `LazyColumn` and add an `OreScrollbar`.
+Tree rows are created lazily, so ten thousand entries scroll smoothly; pass `striped = true` to enable subtle zebra row striping. For flat lists, put `OreListItem` rows (with optional `striped = index % 2 == 1`) in a `LazyColumn` and add an `OreScrollbar` (pass `style = OreScrollbarStyle.Minimal` for the default quiet recessed bar, or `OreScrollbarStyle.Classic` for the beveled Ore keycap scrollbar).
 
 ## Colors and text
 
-- `OreTheme` supplies Ore's colors and `OreTypography`; controls read a color as `OreTheme.colors[OreColors.panel]`. The colors come from the player's scheme, and `design = OreDesign("yourmod")` gives a screen schemes of its own; see [Color schemes](themes.md).
-- Text uses the bundled Compixel font: Monocraft for the characters it has, and GNU Unifont, which Minecraft also uses, for the other characters of Minecraft's languages, such as Chinese, Japanese and Korean. Text therefore looks the same on every computer. At 9 sp, each Monocraft pixel covers one GUI pixel and each Unifont pixel half of one, as in Minecraft's own text. Emoji, Devanagari, Tamil, Kannada, rare Chinese characters and the scripts of languages Minecraft lacks come from the system fonts, which draw emoji in color and lay out these scripts correctly.
-- `OreSlot` is an 18 dp slot frame with a 16 dp content area; [container screens](inventory.md) use it for real menu slots.
+- `OreTheme` supplies Ore's colors, `OreTypography`, and both bundled fonts (`OreTheme.fonts.pixel` and `OreTheme.fonts.modern`); controls read a color as `OreTheme.colors[OreColors.panel]`. The colors come from the player's scheme, and `design = OreDesign("yourmod")` gives a screen schemes of its own; see [Color schemes](themes.md).
+- By default (`OreFontStyle.Pixel`), text uses the bundled **Compixel** font (`compixel:font/compixel.ttf`): Monocraft for the characters it has, and GNU Unifont for the other characters of Minecraft's languages, matching Java Edition's native pixel look. For headings, cards, or screens that call for a squared modern aesthetic, switch to the second built-in font **Compixel Modern** (`compixel:font/compixel_modern.ttf`, combining Chakra Petch Medium and IBM Plex Sans SC Medium under SIL OFL-1.1) locally with `OreTheme(fontStyle = OreFontStyle.Modern)` or per-text with `OreText(..., fontFamily = OreTheme.fonts.modern)`.
+- `OreSlot` is an 18 dp slot cell with a 16 dp content pocket; wrap contiguous grids in `OreSlotGroup` for a borderless carved bay with crisp 2 dp (`1 dp + 1 dp`) gridlines at exact 18 dp Minecraft slot pitch. [Container screens](inventory.md) use it for real menu slots.
 
 ## Try every component in game
 

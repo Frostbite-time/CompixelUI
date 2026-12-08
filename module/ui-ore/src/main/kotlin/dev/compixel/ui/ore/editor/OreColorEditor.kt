@@ -132,7 +132,7 @@ fun OreColorEditor(
                             Modifier.weight(1f),
                             optionLabel = { text.schemes[it] ?: it },
                         )
-                        OreButton(text.export, { exporting = true })
+                        OreButton(text.export, { exporting = true }, style = OreButtonStyle.Primary)
                     }
                     ColorList(owner, values, edited, role, { role = it }, text, Modifier.weight(1f).fillMaxWidth())
                     Row(
@@ -234,7 +234,9 @@ private fun ColorList(
                 color = OreTheme.colors[OreColors.mutedText],
                 style = OreTheme.typography.caption,
             )
-            for (role in members) ColorRow(role, values, role in edited, role == selected, text) { onSelect(role) }
+            members.forEachIndexed { idx, role ->
+                ColorRow(role, values, role in edited, role == selected, idx % 2 == 1, text) { onSelect(role) }
+            }
         }
     }
     Box(modifier) {
@@ -258,16 +260,17 @@ private fun ColorRow(
     values: ColorValues,
     edited: Boolean,
     selected: Boolean,
+    striped: Boolean,
     text: OreColorEditorText,
     onClick: () -> Unit,
 ) {
     val colors = OreTheme.colors
     val color = values[role]
-    OreListItem(selected, onClick, Modifier.fillMaxWidth(), true, 16.dp) {
+    OreListItem(selected, onClick, Modifier.fillMaxWidth(), true, 16.dp, striped = striped) {
         Swatch(color, Modifier.size(9.dp))
         OreText(text.colors[role.key] ?: role.key, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         // The player's own colors are marked; restoring one removes the mark.
-        if (edited) Box(Modifier.size(3.dp).background(colors[OreColors.primary]))
+        if (edited) Box(Modifier.size(3.dp).background(colors[OreColors.accent]))
         OreText(ColorHex.format(color), color = colors[OreColors.mutedText], style = OreTheme.typography.caption)
     }
 }
@@ -275,7 +278,7 @@ private fun ColorRow(
 /** A color over a checkerboard, so transparent colors read as such. */
 @Composable
 private fun Swatch(color: Color, modifier: Modifier) {
-    val edge = OreTheme.colors[OreColors.edge]
+    val edge = OreTheme.colors[OreColors.frameEdge]
     Canvas(modifier) {
         val half = Size(size.width / 2, size.height / 2)
         drawRect(Color.White)
@@ -305,15 +308,15 @@ private fun ExportDialog(
         onDismiss,
         closeLabel = text.close,
         buttons = {
-            if (result != null) OreButton(text.close, onDismiss, Modifier.fillMaxWidth())
+            if (result != null) OreButton(text.close, onDismiss, style = OreButtonStyle.Primary)
             else {
+                OreButton(text.cancel, onDismiss, style = OreButtonStyle.Secondary)
                 OreButton(
                     text.export,
                     { result = onExport(name.trim(), asNew, makeDefault) },
-                    Modifier.fillMaxWidth(),
-                    name.isNotBlank(),
+                    enabled = name.isNotBlank(),
+                    style = OreButtonStyle.Primary,
                 )
-                OreButton(text.cancel, onDismiss, Modifier.fillMaxWidth(), style = OreButtonStyle.Secondary)
             }
         },
     ) {

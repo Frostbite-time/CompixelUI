@@ -123,8 +123,8 @@ class OreControlsTest {
                 fixture.frame()
                 fixture.key(UiKey.DOWN, ctrlOrCmd)
                 assertEquals(Int.MIN_VALUE, value.intValue)
-                fixture.session.pointer(PointerInput(PointerAction.PRESS, p.x + 129, p.y, MouseButton.LEFT))
-                fixture.session.pointer(PointerInput(PointerAction.RELEASE, p.x + 129, p.y, MouseButton.LEFT))
+                fixture.session.pointer(PointerInput(PointerAction.PRESS, p.x + 143, p.y, MouseButton.LEFT))
+                fixture.session.pointer(PointerInput(PointerAction.RELEASE, p.x + 143, p.y, MouseButton.LEFT))
                 fixture.frame()
                 assertEquals(Int.MIN_VALUE + 1, value.intValue)
             }
@@ -359,6 +359,34 @@ class OreControlsTest {
                 fixture.frame()
                 fixture.click("slider")
                 assertEquals(1f, value.floatValue, .001f)
+            }
+    }
+
+    @Test
+    fun `discrete slider snaps to the nearest step on drag and release`() {
+        val value = mutableFloatStateOf(3f)
+        var finishedCount = 0
+        Fixture { bound ->
+            OreSlider(
+                value.floatValue,
+                { value.floatValue = it },
+                bound("discrete").width(300.dp),
+                valueRange = 0f..10f,
+                steps = 10,
+                onValueChangeFinished = { finishedCount++ },
+            )
+        }
+            .use { fixture ->
+                val bounds = fixture.bounds.getValue("discrete")
+                val y = bounds.center.y
+                // Drag near 6.6 -> snaps logically to 7f on release while remaining smooth during drag.
+                val x = bounds.left + bounds.width * 0.66f
+                fixture.session.pointer(PointerInput(PointerAction.PRESS, bounds.center.x, y, MouseButton.LEFT))
+                fixture.session.pointer(PointerInput(PointerAction.MOVE, x, y))
+                fixture.session.pointer(PointerInput(PointerAction.RELEASE, x, y, MouseButton.LEFT))
+                repeat(12) { fixture.frame() }
+                assertEquals(7f, value.floatValue, .001f)
+                assertEquals(1, finishedCount)
             }
     }
 }

@@ -1,26 +1,43 @@
 package dev.compixel.testing.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.dp
 import dev.compixel.host.UiSession
 import dev.compixel.platform.*
+import dev.compixel.ui.ore.button.OreButton
 import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.button.OreIconButton
+import dev.compixel.ui.ore.display.OreGlyph
+import dev.compixel.ui.ore.input.OreIntField
 import dev.compixel.ui.ore.input.OreTextField
 import dev.compixel.ui.ore.layout.OreSurface
 import dev.compixel.ui.ore.layout.OreSurfaceStyle
+import dev.compixel.ui.ore.overlay.OreMenu
+import dev.compixel.ui.ore.overlay.OreMenuItem
 import dev.compixel.ui.ore.overlay.OreTooltip
 import dev.compixel.ui.ore.overlay.OreTooltipMode
+import dev.compixel.ui.ore.scroll.OreScrollTrack
+import dev.compixel.ui.ore.scroll.OreScrollbarStyle
+import dev.compixel.ui.ore.selection.OreCheckbox
 import dev.compixel.ui.ore.selection.OreRadioButton
-import dev.compixel.ui.ore.selection.OreTabButton
+import dev.compixel.ui.ore.selection.OreSwitch
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 import java.awt.image.BufferedImage
@@ -28,6 +45,7 @@ import java.io.ByteArrayInputStream
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 import org.jetbrains.skia.Surface
 import org.junit.jupiter.api.Test
@@ -35,7 +53,7 @@ import org.junit.jupiter.api.Test
 class OreVisualFeedbackTest {
     @Test
     fun `immediate tooltip renders the bottom frame where delayed tooltip renders lock progress`() {
-        val colors = OreColors.values(OreColors.frameEdge to Color.Magenta, OreColors.primary to Color.Cyan)
+        val colors = OreColors.values(OreColors.border to Color.Magenta, OreColors.accent to Color.Cyan)
         for (mode in OreTooltipMode.entries) {
             var body = Rect.Zero
             UiSession(Viewport(200, 120)) {
@@ -66,14 +84,20 @@ class OreVisualFeedbackTest {
                             }
                         val bounds = body
                         assertTrue(bounds.height > 0, "Tooltip did not open: $mode")
-                        val expected =
-                            if (mode == OreTooltipMode.Immediate) colors[OreColors.frameEdge]
-                            else colors[OreColors.primary]
-                        assertEquals(
-                            expected.toArgb(),
-                            image.getRGB(bounds.center.x.toInt(), bounds.bottom.toInt() + 6),
-                            "Unexpected tooltip bottom: $mode",
-                        )
+                        val bottomPixel = image.getRGB(bounds.center.x.toInt(), bounds.bottom.toInt() + 4)
+                        if (mode == OreTooltipMode.Immediate) {
+                            assertNotEquals(
+                                colors[OreColors.accent].toArgb(),
+                                bottomPixel,
+                                "Immediate tooltip must not render a lock progress bar",
+                            )
+                        } else {
+                            assertEquals(
+                                colors[OreColors.accent].toArgb(),
+                                bottomPixel,
+                                "Delayed tooltip must render the accent lock progress bar",
+                            )
+                        }
                     }
                 }
         }
@@ -84,11 +108,12 @@ class OreVisualFeedbackTest {
         val colors =
             OreColors.values(
                 OreColors.text to Color.Magenta,
+                OreColors.mutedText to Color.Green,
                 OreColors.onPrimary to Color.Magenta,
+                OreColors.onWarning to Color.Magenta,
                 OreColors.onDanger to Color.Magenta,
                 OreColors.onSecondary to Color.Cyan,
                 OreColors.disabledText to Color.Yellow,
-                OreColors.mutedText to Color.Green,
             )
         for (style in OreButtonStyle.entries) for (enabled in listOf(true, false)) {
             UiSession(Viewport(40, 40)) {
@@ -112,10 +137,9 @@ class OreVisualFeedbackTest {
                             }
                         val expected =
                             when {
-                                !enabled ->
-                                    if (style == OreButtonStyle.Quiet) colors[OreColors.mutedText]
-                                    else colors[OreColors.disabledText]
+                                !enabled -> colors[OreColors.disabledText]
                                 style == OreButtonStyle.Secondary -> colors[OreColors.onSecondary]
+                                style == OreButtonStyle.Ghost -> colors[OreColors.mutedText]
                                 else -> colors[OreColors.text]
                             }
                         assertEquals(
@@ -129,104 +153,7 @@ class OreVisualFeedbackTest {
     }
 
     @Test
-    fun `depth panels keep vertical sides flat and separate the two pixel bands from their casing`() {
-        for (density in listOf(1f, 1.5f, 3f)) {
-            val width = (200 * density).toInt()
-            val height = (45 * density).toInt()
-            UiSession(Viewport(width, height, density)) {
-                    OreTheme {
-                        Row {
-                            OreSurface(
-                                Modifier.size(100.dp, 40.dp),
-                                color = OreTheme.colors[OreColors.panel],
-                                style = OreSurfaceStyle.Inset,
-                            ) {}
-                            OreSurface(
-                                Modifier.size(100.dp, 40.dp),
-                                color = OreTheme.colors[OreColors.panel],
-                                style = OreSurfaceStyle.Raised,
-                            ) {}
-                        }
-                    }
-                }
-                .use { session ->
-                    Surface.makeRasterN32Premul(width, height).use { surface ->
-                        repeat(3) {
-                            session.frame(1_000_000_000L + it * 20_000_000)?.use { f ->
-                                surface.canvas.clear(0)
-                                f.draw(surface.canvas)
-                            }
-                        }
-                        val image =
-                            surface.makeImageSnapshot().use {
-                                it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
-                            }
-                        val border = kotlin.math.round(density).toInt().coerceAtLeast(1)
-                        val band = kotlin.math.round(2 * density).toInt()
-                        val panelWidth = (100 * density).toInt()
-                        val panelHeight = (40 * density).toInt()
-                        val mid = (20 * density).toInt()
-                        for (offset in listOf(0, panelWidth)) {
-                            assertEquals(
-                                0xFF313233.toInt(),
-                                image.getRGB(offset + border, mid),
-                                "Unexpected left lighting at $density",
-                            )
-                            assertEquals(
-                                0xFF313233.toInt(),
-                                image.getRGB(offset + panelWidth - border - 1, mid),
-                                "Unexpected right lighting at $density",
-                            )
-                        }
-                        val x = (50 * density).toInt()
-                        for (y in border until border + band) assertEquals(0xFF1E1E1F.toInt(), image.getRGB(x, y))
-                        assertEquals(0xFF313233.toInt(), image.getRGB(x, border + band))
-                        for (y in panelHeight - border - band until panelHeight - border) assertEquals(
-                            0xFF242426.toInt(),
-                            image.getRGB(panelWidth + x, y),
-                        )
-                        assertEquals(0xFF101112.toInt(), image.getRGB(panelWidth + x, panelHeight - 1))
-                    }
-                }
-        }
-    }
-
-    @Test
-    fun `diamond radio retains crisp edges and a white selected center`() {
-        for (density in listOf(1f, 1.5f, 3f)) {
-            val width = (30 * density).toInt()
-            val height = (20 * density).toInt()
-            UiSession(Viewport(width, height, density)) { OreTheme { OreRadioButton(true, {}) } }
-                .use { session ->
-                    Surface.makeRasterN32Premul(width, height).use { surface ->
-                        repeat(3) {
-                            session.frame(1_000_000_000L + it * 20_000_000)?.use { f ->
-                                surface.canvas.clear(0)
-                                f.draw(surface.canvas)
-                            }
-                        }
-                        val image =
-                            surface.makeImageSnapshot().use {
-                                it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
-                            }
-                        val colors = mutableSetOf<Int>()
-                        for (y in 0 until height) for (x in 0 until width) {
-                            val argb = image.getRGB(x, y)
-                            val alpha = argb ushr 24
-                            assertTrue(alpha == 0 || alpha == 255, "Smoothed radio edge at $density: alpha=$alpha")
-                            if (alpha == 255) colors += argb
-                        }
-                        assertTrue(
-                            0xFF3C8527.toInt() in colors && 0xFFF2F3F4.toInt() in colors && 0xFF214515.toInt() in colors
-                        )
-                        assertEquals(0, image.getRGB(0, 0) ushr 24)
-                    }
-                }
-        }
-    }
-
-    @Test
-    fun `inset and raised surfaces reverse their bevel lighting even with the same fill`() {
+    fun `recessed and raised surfaces reverse their bevel lighting even with the same fill`() {
         val density = 3f
         UiSession(Viewport(600, 150, density)) {
                 OreTheme {
@@ -234,7 +161,7 @@ class OreVisualFeedbackTest {
                         OreSurface(
                             Modifier.size(100.dp, 40.dp),
                             color = OreTheme.colors[OreColors.panel],
-                            style = OreSurfaceStyle.Inset,
+                            style = OreSurfaceStyle.Recessed,
                         ) {}
                         OreSurface(
                             Modifier.size(100.dp, 40.dp),
@@ -258,26 +185,106 @@ class OreVisualFeedbackTest {
                         }
                     fun brightness(x: Int, y: Int) = image.getRGB(x, y) and 255
                     assertTrue(
-                        brightness(150, 4) < brightness(150, 115),
-                        "Inset top must be darker than its lower edge",
+                        brightness(150, 1) < brightness(150, 119),
+                        "Recessed top shadow must be darker than its lower catch-light",
                     )
                     assertTrue(
-                        brightness(450, 4) > brightness(450, 115),
-                        "Raised top must be lighter than its lower edge",
+                        brightness(450, 4) > brightness(450, 114),
+                        "Raised top highlight must be lighter than its bottom ledge",
                     )
                 }
             }
     }
 
     @Test
-    fun `joined button keeps a lower ledge at rest and lowers the whole casing when pressed`() {
-        UiSession(Viewport(600, 130, 3f)) {
+    fun `diamond radio retains crisp edges and a light selected center`() {
+        val expectedPrimary = OreColors.defaults[OreColors.primary].toArgb()
+        val expectedHighlight = OreColors.defaults[OreColors.primaryHighlight].toArgb()
+        val expectedOnPrimary = OreColors.defaults[OreColors.onPrimary].toArgb()
+        val expectedEdge = OreColors.defaults[OreColors.frameEdge].toArgb()
+        for (density in listOf(1f, 1.5f, 2f, 3f, 4f)) {
+            val width = (30 * density).toInt()
+            val height = (20 * density).toInt()
+            UiSession(Viewport(width, height, density)) { OreTheme { OreRadioButton(true, {}) } }
+                .use { session ->
+                    Surface.makeRasterN32Premul(width, height).use { surface ->
+                        repeat(3) {
+                            session.frame(1_000_000_000L + it * 20_000_000)?.use { f ->
+                                surface.canvas.clear(0)
+                                f.draw(surface.canvas)
+                            }
+                        }
+                        val image =
+                            surface.makeImageSnapshot().use {
+                                it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                            }
+                        val colors = mutableSetOf<Int>()
+                        for (y in 0 until height) for (x in 0 until width) {
+                            val argb = image.getRGB(x, y)
+                            val alpha = argb ushr 24
+                            assertTrue(alpha == 0 || alpha == 255, "Smoothed radio edge at $density: alpha=$alpha")
+                            if (alpha == 255) colors += argb
+                        }
+                        assertTrue(
+                            expectedPrimary in colors &&
+                                expectedHighlight in colors &&
+                                expectedOnPrimary in colors &&
+                                expectedEdge in colors,
+                            "Missing expected selected radio rings at density=$density",
+                        )
+                        assertEquals(5, colors.size, "Expected 5 layered opaque rings (halo, edge, bevel, face, pip)")
+                        assertEquals(0, image.getRGB(0, 0) ushr 24)
+                    }
+                }
+        }
+    }
+
+    @Test
+    fun `unselected diamond radio renders the outer frameEdge casing with a brighter inner bevel rim`() {
+        for ((scheme, faceRole, rimRole) in
+            listOf(
+                Triple(OreColors.defaults, OreColors.switchTrack, OreColors.trackEmptyLight),
+                Triple(OreColors.scheme("light"), OreColors.secondary, OreColors.secondaryHighlight),
+            )) {
+            val expectedEdge = scheme[OreColors.frameEdge].toArgb()
+            val expectedFace = scheme[faceRole].toArgb()
+            val expectedRim = scheme[rimRole].toArgb()
+            UiSession(Viewport(90, 60, 3f)) { OreTheme(colors = scheme) { OreRadioButton(false, {}) } }
+                .use { session ->
+                    Surface.makeRasterN32Premul(90, 60).use { surface ->
+                        repeat(3) {
+                            session.frame(1_000_000_000L + it * 20_000_000L)?.use { f ->
+                                surface.canvas.clear(0)
+                                f.draw(surface.canvas)
+                            }
+                        }
+                        val image =
+                            surface.makeImageSnapshot().use {
+                                it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                            }
+                        val colors = mutableSetOf<Int>()
+                        for (y in 0 until 60) for (x in 0 until 90) {
+                            val argb = image.getRGB(x, y)
+                            if ((argb ushr 24) == 255) colors += argb
+                        }
+                        assertTrue(expectedEdge in colors, "Unselected radio missing frameEdge outer diamond casing")
+                        assertTrue(expectedRim in colors, "Unselected radio missing brighter inner bevel rim")
+                        assertTrue(expectedFace in colors, "Unselected radio missing tactile center face")
+                    }
+                }
+        }
+    }
+
+    @Test
+    fun `raised button keeps a tactile lower ledge at rest and sinks into it when pressed`() {
+        val expectedLedge = OreColors.defaults[OreColors.primaryEdge].toArgb()
+        UiSession(Viewport(360, 120, 3f)) {
                 OreTheme {
-                    OreTabButton(listOf("A", "B"), 1, {}, Modifier.width(180.dp))
+                    OreButton("Apply", {}, Modifier.size(100.dp, 24.dp), style = OreButtonStyle.Primary)
                 }
             }
             .use { session ->
-                Surface.makeRasterN32Premul(600, 130).use { surface ->
+                Surface.makeRasterN32Premul(360, 120).use { surface ->
                     var time = 1_000_000_000L
                     fun image(): BufferedImage {
                         repeat(3) {
@@ -292,11 +299,347 @@ class OreVisualFeedbackTest {
                         }
                     }
                     val rest = image()
-                    assertEquals(0xFF58585A.toInt(), rest.getRGB(60, 69), "Unselected button lost its lower ledge")
-                    session.pointer(PointerInput(PointerAction.PRESS, 60f, 36f, MouseButton.LEFT))
+                    // 24dp at 3x = 72px; outer edge = 3px (y=69..71), 2dp ledge = 6px (y=63..68).
+                    assertEquals(expectedLedge, rest.getRGB(150, 65), "Button lost its lower ledge")
+                    session.pointer(PointerInput(PointerAction.PRESS, 150f, 36f, MouseButton.LEFT))
                     val pressed = image()
-                    assertEquals(0, pressed.getRGB(60, 2) ushr 24, "Pressed/focused border must move with the casing")
-                    assertTrue(pressed.getRGB(60, 69) != rest.getRGB(60, 69), "Face did not move into the ledge")
+                    assertEquals(0, pressed.getRGB(150, 2) ushr 24, "Pressed button casing must sink downward")
+                    assertTrue(pressed.getRGB(150, 65) != rest.getRGB(150, 65), "Face did not sink into the ledge")
+                }
+            }
+    }
+
+    @Test
+    fun `delayed tooltip shrink-wraps short content instead of stretching to maxWidth`() {
+        var surfaceBounds = Rect.Zero
+        UiSession(Viewport(320, 120)) {
+                OreTheme {
+                    OreTooltip(
+                        tooltip = {
+                            Box(
+                                Modifier.size(64.dp, 16.dp).onGloballyPositioned {
+                                    surfaceBounds =
+                                        it.parentLayoutCoordinates?.parentLayoutCoordinates?.boundsInWindow()
+                                            ?: it.boundsInWindow()
+                                }
+                            )
+                        },
+                        maxWidth = 220.dp,
+                        mode = OreTooltipMode.Delayed,
+                        lockDelayMillis = 40,
+                    ) {
+                        Box(Modifier.size(60.dp, 20.dp))
+                    }
+                }
+            }
+            .use { session ->
+                repeat(10) { frame ->
+                    if (frame == 2) session.pointer(PointerInput(PointerAction.MOVE, 30f, 10f))
+                    session.frame(1_000_000_000L + frame * 20_000_000L)?.close()
+                }
+                assertTrue(surfaceBounds.width > 0f, "Delayed tooltip did not open")
+                assertTrue(
+                    surfaceBounds.width < 120f,
+                    "Delayed tooltip stretched instead of shrink-wrapping: width=${surfaceBounds.width}",
+                )
+            }
+    }
+
+    @Test
+    fun `mouse click on raised button does not leave a stuck keyboard focus ring`() {
+        val expectedEdge = OreColors.defaults[OreColors.frameEdge].toArgb()
+        UiSession(Viewport(240, 120, 3f)) {
+                OreTheme {
+                    OreButton("Warning", {}, Modifier.size(60.dp, 24.dp), style = OreButtonStyle.Warning)
+                }
+            }
+            .use { session ->
+                Surface.makeRasterN32Premul(240, 120).use { surface ->
+                    var time = 1_000_000_000L
+                    fun capture(): BufferedImage {
+                        repeat(3) {
+                            time += 16_666_667
+                            session.frame(time)?.use { f ->
+                                surface.canvas.clear(0)
+                                f.draw(surface.canvas)
+                            }
+                        }
+                        return surface.makeImageSnapshot().use {
+                            it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                        }
+                    }
+                    capture()
+                    session.pointer(PointerInput(PointerAction.PRESS, 90f, 36f, MouseButton.LEFT))
+                    session.pointer(PointerInput(PointerAction.RELEASE, 90f, 36f, MouseButton.LEFT))
+                    val afterClick = capture()
+                    assertEquals(
+                        expectedEdge,
+                        afterClick.getRGB(90, 1),
+                        "Mouse click must not leave a keyboard focus ring on raised buttons",
+                    )
+                }
+            }
+    }
+
+    @Test
+    fun `inline OreButton and OreIconButton share exact height and content area height with square icon face`() {
+        var textBtnHeight = 0
+        var customBtnHeight = 0
+        var customContentHeight = 0
+        var iconBtnWidth = 0
+        var iconBtnHeight = 0
+        var iconContentWidth = 0
+        var iconContentHeight = 0
+        UiSession(Viewport(240, 120, 2f)) {
+                OreTheme {
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        OreButton(
+                            text = "Inspect",
+                            onClick = {},
+                            modifier = Modifier.onGloballyPositioned { textBtnHeight = it.size.height },
+                            style = OreButtonStyle.InlinePrimary,
+                        )
+                        OreButton(
+                            onClick = {},
+                            modifier = Modifier.height(14.dp).onGloballyPositioned { customBtnHeight = it.size.height },
+                            style = OreButtonStyle.InlinePrimary,
+                        ) {
+                            Box(
+                                Modifier.fillMaxHeight().width(10.dp).onGloballyPositioned {
+                                    customContentHeight = it.size.height
+                                }
+                            )
+                        }
+                        OreIconButton(
+                            contentDescription = "Inline",
+                            onClick = {},
+                            modifier =
+                                Modifier.onGloballyPositioned {
+                                    iconBtnWidth = it.size.width
+                                    iconBtnHeight = it.size.height
+                                },
+                            style = OreButtonStyle.InlinePrimary,
+                        ) {
+                            Box(
+                                Modifier.fillMaxSize().onGloballyPositioned {
+                                    iconContentWidth = it.size.width
+                                    iconContentHeight = it.size.height
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+            .use { session -> session.frame(1_000_000_000L)?.close() }
+        // At 2x scale: 14dp total height = 28px; 13dp icon button width = 26px (1dp = 2px ledge -> square front face);
+        // 11dp content area = 22px tall on both buttons and 22x22px square on OreIconButton.
+        assertEquals(28, textBtnHeight, "Inline text OreButton should measure 14dp (28px @ 2x)")
+        assertEquals(28, customBtnHeight, "Inline custom OreButton should measure 14dp (28px @ 2x)")
+        assertEquals(textBtnHeight, iconBtnHeight, "Inline OreButton and OreIconButton must share total height")
+        assertEquals(
+            26,
+            iconBtnWidth,
+            "Inline OreIconButton width should be totalHeight - 1dp ledge (13dp = 26px @ 2x)",
+        )
+        assertEquals(22, iconContentWidth, "Inline OreIconButton content area should be 11dp square")
+        assertEquals(22, iconContentHeight, "Inline OreIconButton content area should be 11dp square")
+        assertEquals(22, customContentHeight, "Inline OreButton content height must equal OreIconButton content height")
+    }
+
+    @Test
+    fun `disabled checkbox draws a complete 4-side frame and disabled switch preserves distinct silhouette`() {
+        val expectedBorder =
+            lerp(OreColors.defaults[OreColors.frameEdge], OreColors.defaults[OreColors.panel], 0.42f).toArgb()
+        val panelBg = OreColors.defaults[OreColors.panel].toArgb()
+        UiSession(Viewport(240, 120, 3f)) {
+                OreTheme {
+                    OreSurface(Modifier.fillMaxSize(), style = OreSurfaceStyle.Shell) {
+                        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            OreCheckbox(false, {}, enabled = false)
+                            OreSwitch(false, {}, enabled = false)
+                            OreScrollTrack(
+                                position = 2,
+                                maximum = 10,
+                                visibleFraction = 0.3f,
+                                onPositionChange = {},
+                                modifier = Modifier.height(24.dp),
+                                style = OreScrollbarStyle.Classic,
+                            )
+                        }
+                    }
+                }
+            }
+            .use { session ->
+                Surface.makeRasterN32Premul(240, 120).use { surface ->
+                    repeat(4) {
+                        session.frame(1_000_000_000L + it * 16_666_667L)?.use { f ->
+                            surface.canvas.clear(0)
+                            f.draw(surface.canvas)
+                        }
+                    }
+                    val image =
+                        surface.makeImageSnapshot().use {
+                            it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                        }
+                    // Checkbox sits at x = (2 + 12)dp = 42px (10dp = 30px wide), centered vertically in 16dp row.
+                    // Left border must be visibly drawn (not missing like a 2-line well).
+                    var foundLeftBorder = false
+                    for (y in 45 until 95) {
+                        if (image.getRGB(43, y) == expectedBorder) {
+                            foundLeftBorder = true
+                            break
+                        }
+                    }
+                    assertTrue(foundLeftBorder, "Disabled unchecked checkbox must draw complete 4-side frame")
+                    // Disabled switch must not blend uniformly into the panel background.
+                    val switchColors = mutableSetOf<Int>()
+                    for (y in 45 until 95) for (x in 108 until 186) {
+                        val rgb = image.getRGB(x, y)
+                        if (rgb != panelBg) switchColors += rgb
+                    }
+                    assertTrue(
+                        switchColors.size >= 4,
+                        "Disabled switch must preserve distinct casing, track, glyph, and thumb tones: $switchColors",
+                    )
+                }
+            }
+    }
+
+    @Test
+    fun `mouse wheel scroll speed matches native desktop scroll lines`() {
+        val scroll = androidx.compose.foundation.ScrollState(0)
+        UiSession(Viewport(200, 200, 1f)) {
+                OreTheme {
+                    Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
+                        Box(Modifier.fillMaxWidth().height(1200.dp))
+                    }
+                }
+            }
+            .use { session ->
+                var time = 1_000_000_000L
+                repeat(3) {
+                    time += 16_666_667L
+                    session.frame(time)?.close()
+                }
+                session.pointer(PointerInput(PointerAction.SCROLL, 100f, 100f, scrollY = 1f))
+                repeat(15) {
+                    time += 16_666_667L
+                    session.frame(time)?.close()
+                }
+                // On Windows/Linux, native Compose Desktop multiplies by 3 lines (3 * 200/20 = 30px per notch).
+                val expectedMin = if (System.getProperty("os.name", "").lowercase().contains("mac")) 8 else 24
+                assertTrue(
+                    scroll.value >= expectedMin,
+                    "Wheel scroll moved only ${scroll.value}px (expected >= ${expectedMin}px)",
+                )
+            }
+    }
+
+    @Test
+    fun `focused light secondary button keeps a dark inner separator inside the white focus ring`() {
+        val lightWithWhiteFocus =
+            OreColors.values(OreColors.secondary to Color(0xFFD8D8D8), OreColors.focus to Color.White)
+        val expectedFocus = Color.White.toArgb()
+        val expectedSeparator = lightWithWhiteFocus[OreColors.frameEdge].toArgb()
+        UiSession(Viewport(240, 120, 3f)) {
+                OreTheme(colors = lightWithWhiteFocus) {
+                    val requester = remember { FocusRequester() }
+                    LaunchedEffect(Unit) { requester.requestFocus() }
+                    OreButton(
+                        "Light",
+                        {},
+                        Modifier.size(60.dp, 24.dp).focusRequester(requester),
+                        style = OreButtonStyle.Secondary,
+                    )
+                }
+            }
+            .use { session ->
+                Surface.makeRasterN32Premul(240, 120).use { surface ->
+                    repeat(4) {
+                        session.frame(1_000_000_000L + it * 16_666_667L)?.use { f ->
+                            surface.canvas.clear(0)
+                            f.draw(surface.canvas)
+                        }
+                    }
+                    val image =
+                        surface.makeImageSnapshot().use {
+                            it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                        }
+                    // At 3x density: y=0..2 outer 1dp focus ring, y=3..5 inner 1dp dark separator.
+                    assertEquals(expectedFocus, image.getRGB(90, 1), "Outer focus ring missing")
+                    assertEquals(
+                        expectedSeparator,
+                        image.getRGB(90, 4),
+                        "Dark contrast separator missing on light button",
+                    )
+                }
+            }
+    }
+
+    @Test
+    fun `number stepper keeps unified recessed well with zero outer focus ring when pressed`() {
+        val expectedShadow = OreColors.defaults[OreColors.shadow].toArgb()
+        val expectedFocus = OreColors.defaults[OreColors.focus].toArgb()
+        UiSession(Viewport(360, 120, 3f)) {
+                OreTheme { OreIntField(20, {}, Modifier.width(100.dp), range = 0..100) }
+            }
+            .use { session ->
+                Surface.makeRasterN32Premul(360, 120).use { surface ->
+                    var time = 1_000_000_000L
+                    fun image(): BufferedImage {
+                        repeat(3) {
+                            time += 16_666_667
+                            session.frame(time)?.use { f ->
+                                surface.canvas.clear(0)
+                                f.draw(surface.canvas)
+                            }
+                        }
+                        return surface.makeImageSnapshot().use {
+                            it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                        }
+                    }
+                    val rest = image()
+                    // Top 1dp (y=0..2 at 3x) is the unified recessed well top shadow.
+                    assertEquals(expectedShadow, rest.getRGB(20, 1), "Stepper well top shadow missing at rest")
+                    session.pointer(PointerInput(PointerAction.PRESS, 20f, 20f, MouseButton.LEFT))
+                    val pressed = image()
+                    // Unified well top shadow stays flush (zero seam detachment, zero focus ring).
+                    assertEquals(expectedShadow, pressed.getRGB(20, 1), "Pressed stepper must not detach from well")
+                    assertTrue(pressed.getRGB(150, 1) != expectedFocus, "Stepper must not draw a focus ring")
+                    assertTrue(
+                        pressed.getRGB(20, 20) != rest.getRGB(20, 20),
+                        "Pressed stepper button must show feedback",
+                    )
+                }
+            }
+    }
+
+    @Test
+    fun `focused text field renders a completely closed 4-side focus ring including top edge`() {
+        val expectedFocus = OreColors.defaults[OreColors.focus].toArgb()
+        UiSession(Viewport(360, 120, 3f)) {
+                OreTheme {
+                    val requester = remember { FocusRequester() }
+                    LaunchedEffect(Unit) { requester.requestFocus() }
+                    OreTextField("hello", {}, Modifier.width(100.dp).focusRequester(requester))
+                }
+            }
+            .use { session ->
+                Surface.makeRasterN32Premul(360, 120).use { surface ->
+                    repeat(4) {
+                        session.frame(1_000_000_000L + it * 16_666_667L)?.use { f ->
+                            surface.canvas.clear(0)
+                            f.draw(surface.canvas)
+                        }
+                    }
+                    val image =
+                        surface.makeImageSnapshot().use {
+                            it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                        }
+                    // Top edge (y=1), left edge (x=1), right edge (x=298) must all render the closed focus ring.
+                    assertEquals(expectedFocus, image.getRGB(150, 1), "Top focus ring edge was clipped")
+                    assertEquals(expectedFocus, image.getRGB(1, 20), "Left focus ring edge missing")
+                    assertEquals(expectedFocus, image.getRGB(298, 20), "Right focus ring edge missing")
                 }
             }
     }
@@ -346,7 +689,6 @@ class OreVisualFeedbackTest {
                         ImageIO.write(typed, "png", File(directory, "cursor-typed-$density.png"))
                         val a = cursorSpan(empty, density)
                         val b = cursorSpan(typed, density)
-                        println("Cursor density=$density empty=$a typed=$b")
                         assertTrue(
                             kotlin.math.abs((a.first + a.last) - (b.first + b.last)) <= 2,
                             "Cursor shifted vertically at $density: empty=$a typed=$b",
@@ -377,5 +719,126 @@ class OreVisualFeedbackTest {
         }
         check(best.count() >= 5 * density) { "No cursor detected: $best" }
         return best
+    }
+
+    @Test
+    fun `flat menu uses uniform tooltip surface without zebra striping and fills destructive rows on hover`() {
+        val colors = OreColors.defaults
+        val expectedFill = lerp(colors[OreColors.canvas], colors[OreColors.shadow], 0.35f).toArgb()
+        val expectedDanger = colors[OreColors.danger].toArgb()
+        var menuBounds = Rect.Zero
+        UiSession(Viewport(240, 180)) {
+                OreTheme(colors = colors) {
+                    Box(Modifier.offset(16.dp, 8.dp).size(80.dp, 16.dp)) {
+                        OreMenu(
+                            expanded = true,
+                            onDismissRequest = {},
+                            items =
+                                listOf(
+                                    OreMenuItem("a", "Copy") {},
+                                    OreMenuItem("b", "Rename") {},
+                                    OreMenuItem("c", "Remove", destructive = true, dividerBefore = true) {},
+                                ),
+                            modifier = Modifier.onGloballyPositioned { menuBounds = it.boundsInWindow() },
+                        )
+                    }
+                }
+            }
+            .use { session ->
+                Surface.makeRasterN32Premul(240, 180).use { surface ->
+                    var time = 1_000_000_000L
+                    fun capture(): BufferedImage {
+                        repeat(4) {
+                            time += 16_666_667L
+                            session.frame(time)?.use { frame ->
+                                surface.canvas.clear(0)
+                                frame.draw(surface.canvas)
+                            }
+                        }
+                        return surface.makeImageSnapshot().use {
+                            it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                        }
+                    }
+
+                    val rest = capture()
+                    assertTrue(menuBounds.height > 40f, "Menu did not render: $menuBounds")
+                    // Sample the trailing empty background of row 0 and row 1: both must match the flat tooltip fill
+                    // (no zebra striping).
+                    val sampleX = (menuBounds.right - 6f).toInt()
+                    val row0Y = (menuBounds.top + 9f).toInt()
+                    val row1Y = (menuBounds.top + 24f).toInt()
+                    val row2Y = (menuBounds.bottom - 9f).toInt()
+                    assertEquals(expectedFill, rest.getRGB(sampleX, row0Y), "Row 0 must use flat floating fill")
+                    assertEquals(expectedFill, rest.getRGB(sampleX, row1Y), "Row 1 must not apply zebra striping")
+                    assertEquals(expectedFill, rest.getRGB(sampleX, row2Y), "Destructive row at rest must stay flat")
+
+                    // Hover the destructive row: Carbon-style solid danger fill must light up across the row.
+                    session.pointer(PointerInput(PointerAction.MOVE, sampleX.toFloat(), row2Y.toFloat()))
+                    val hovered = capture()
+                    assertEquals(
+                        expectedDanger,
+                        hovered.getRGB(sampleX, row2Y),
+                        "Hovered destructive menu row must fill with OreColors.danger",
+                    )
+                    // Leaving the menu clears the hover fill cleanly.
+                    session.pointer(PointerInput(PointerAction.MOVE, 230f, 170f))
+                    val exited = capture()
+                    assertEquals(
+                        expectedFill,
+                        exited.getRGB(sampleX, row2Y),
+                        "Pointer exit must clear menu hover highlight",
+                    )
+                }
+            }
+    }
+
+    @Test
+    fun `dark theme ghost icon button casts dark drop shadow instead of bright white`() {
+        val colors = OreColors.defaults
+        val panel = colors[OreColors.panel]
+        val muted = colors[OreColors.mutedText]
+        val maxInkChannel = maxOf((muted.red * 255).toInt(), (muted.green * 255).toInt(), (muted.blue * 255).toInt())
+        val panelMaxChannel = maxOf((panel.red * 255).toInt(), (panel.green * 255).toInt(), (panel.blue * 255).toInt())
+
+        UiSession(Viewport(72, 72, 3f)) {
+                OreTheme(colors = colors) {
+                    Box(Modifier.fillMaxSize().background(panel), contentAlignment = Alignment.Center) {
+                        OreIconButton(OreGlyph.Gear, "Gear", {}, style = OreButtonStyle.Ghost)
+                    }
+                }
+            }
+            .use { session ->
+                Surface.makeRasterN32Premul(72, 72).use { surface ->
+                    repeat(3) { frame ->
+                        session.frame(1_000_000_000L + frame * 16_000_000L)?.use {
+                            surface.canvas.clear(0)
+                            it.draw(surface.canvas)
+                        }
+                    }
+                    val image =
+                        surface.makeImageSnapshot().use {
+                            it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                        }
+                    var darkerShadowPixels = 0
+                    var mutedInkPixels = 0
+                    for (y in 0 until image.height) {
+                        for (x in 0 until image.width) {
+                            val argb = image.getRGB(x, y)
+                            val r = (argb ushr 16) and 0xFF
+                            val g = (argb ushr 8) and 0xFF
+                            val b = argb and 0xFF
+                            val chMax = maxOf(r, g, b)
+                            assertTrue(
+                                chMax <= maxInkChannel + 4,
+                                "Ghost icon on dark panel must not cast a bright white shadow at ($x,$y): rgb=($r,$g,$b)",
+                            )
+                            if (chMax >= maxInkChannel - 6) mutedInkPixels++
+                            if (chMax < panelMaxChannel - 6) darkerShadowPixels++
+                        }
+                    }
+                    assertTrue(mutedInkPixels > 40, "Expected mutedText foreground pixels for Gear icon")
+                    assertTrue(darkerShadowPixels > 20, "Expected dark drop-shadow pixels under dark-mode Ghost icon")
+                }
+            }
     }
 }

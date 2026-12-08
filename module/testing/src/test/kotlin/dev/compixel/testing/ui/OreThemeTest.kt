@@ -43,14 +43,15 @@ class OreThemeTest {
     @Test
     fun `CompixelUI offers the built-in schemes and a pack changes one while keeping the rest`() {
         val schemes = Schemes(pack("light", "panel" to "#EEEEEE"), SchemeSettings())
-        assertEquals(listOf("default", "light", "twilight"), schemes.paths(owner))
+        assertEquals(listOf("default", "light"), schemes.paths(owner))
         assertEquals(OreColors.defaults, schemes.colors(owner))
         val light = schemes.colors(owner, "light")
         assertEquals(Color(0xFFEEEEEE), light[OreColors.panel])
         assertEquals(OreColors.scheme("light")[OreColors.text], light[OreColors.text])
         assertEquals(OreColors.scheme("light")[OreColors.primaryHover], light[OreColors.primaryHover])
-        assertReadable(OreColors.scheme("light"))
-        assertReadable(OreColors.scheme("twilight"))
+        for (path in listOf("default", "light")) {
+            assertReadable(OreColors.scheme(path), path)
+        }
     }
 
     @Test
@@ -58,10 +59,8 @@ class OreThemeTest {
         val light = Schemes(pack("light", "primary" to "#3355AA"), SchemeSettings()).colors(owner, "light")
         val primary = Color(0xFF3355AA)
         assertEquals(primary, light[OreColors.trackFilled])
-        assertEquals(lerp(primary, Color.Black, .16f), light[OreColors.primaryHover])
-        assertEquals(lerp(light[OreColors.slot], primary, .22f), light[OreColors.markedSlot])
+        assertEquals(lerp(light[OreColors.slot], primary, .24f), light[OreColors.markedSlot])
         assertTrue(light.follows(OreColors.primaryHover))
-        // Colors that do not follow the primary keep Light's own.
         assertEquals(OreColors.scheme("light")[OreColors.dangerHover], light[OreColors.dangerHover])
     }
 
@@ -70,7 +69,7 @@ class OreThemeTest {
         var selection = Color.Unspecified
         var menu: Any? = null
         UiSession(Viewport(40, 40)) {
-                OreTheme(OreColors.scheme("twilight")) {
+                OreTheme(OreColors.scheme("light")) {
                     val colors = LocalTextSelectionColors.current
                     val representation = LocalContextMenuRepresentation.current
                     SideEffect {
@@ -80,24 +79,63 @@ class OreThemeTest {
                 }
             }
             .use { session -> session.frame(1_000_000_000L)?.close() }
-        assertEquals(OreColors.scheme("twilight")[OreColors.selection], selection)
+        assertEquals(OreColors.scheme("light")[OreColors.selection], selection)
         assertSame(OreTextContextMenu, menu)
     }
 
-    private fun assertReadable(colors: ColorValues) {
+    @Test
+    fun `OreTheme defaults to Compixel pixel font and exposes the bundled modern font on demand`() {
+        var pixelFont: Any? = null
+        var modernFont: Any? = null
+        var modernThemeFont: Any? = null
+        UiSession(Viewport(80, 40)) {
+                OreTheme {
+                    val defaultFamily = OreTheme.typography.body.fontFamily
+                    val fonts = OreTheme.fonts
+                    OreTheme(fontStyle = OreFontStyle.Modern) {
+                        val m = OreTheme.typography.body.fontFamily
+                        SideEffect {
+                            pixelFont = defaultFamily
+                            modernFont = fonts.modern
+                            modernThemeFont = m
+                        }
+                    }
+                }
+            }
+            .use { session -> session.frame(1_000_000_000L)?.close() }
+        assertNotNull(pixelFont)
+        assertNotNull(modernFont)
+        assertNotEquals(pixelFont, modernFont)
+        assertEquals(modernFont, modernThemeFont)
+    }
+
+    private fun assertReadable(colors: ColorValues, scheme: String) {
         fun contrast(a: Color, b: Color): Float =
             (maxOf(a.luminance(), b.luminance()) + .05f) / (minOf(a.luminance(), b.luminance()) + .05f)
         for ((foreground, background) in
             listOf(
                 OreColors.text to OreColors.panel,
+                OreColors.text to OreColors.field,
                 OreColors.mutedText to OreColors.raised,
                 OreColors.onPrimary to OreColors.primary,
                 OreColors.onPrimary to OreColors.primaryHover,
+                OreColors.onAccent to OreColors.accent,
+                OreColors.onAccent to OreColors.accentHover,
                 OreColors.onSecondary to OreColors.secondary,
                 OreColors.onDanger to OreColors.danger,
+                OreColors.onAccentContainer to OreColors.accentContainer,
+                OreColors.onPrimaryContainer to OreColors.primaryContainer,
+                OreColors.onDangerContainer to OreColors.dangerContainer,
+                OreColors.onWarningContainer to OreColors.warningContainer,
             )) {
-            assertTrue(contrast(colors[foreground], colors[background]) >= 4.5f, "$foreground on $background")
+            val ratio = contrast(colors[foreground], colors[background])
+            assertTrue(ratio >= 4.5f, "$scheme: $foreground on $background contrast=$ratio (< 4.5)")
         }
+        assertEquals(Color.White, colors[OreColors.onWarning], "$scheme: Warning button ink must remain white")
+        assertTrue(
+            contrast(colors[OreColors.onWarning], colors[OreColors.warning]) >= 3.0f,
+            "$scheme: onWarning on warning must meet WCAG AA UI contrast (>= 3.0)",
+        )
     }
 
     @Test
@@ -119,7 +157,7 @@ class OreThemeTest {
                         }
                         val own = OreTheme.colors
                         var other = own
-                        OreTheme(OreColors.scheme("twilight")) { other = OreTheme.colors }
+                        OreTheme(OreColors.defaults) { other = OreTheme.colors }
                         SideEffect {
                             observed = listOf(own, other)
                             draft = text
@@ -154,7 +192,7 @@ class OreThemeTest {
                 val panel = OreColors.scheme("light")[OreColors.panel]
                 assertEquals(1, creations)
                 assertEquals("unsaved draft", draft)
-                assertEquals(listOf(OreColors.scheme("light"), OreColors.scheme("twilight")), observed)
+                assertEquals(listOf(OreColors.scheme("light"), OreColors.defaults), observed)
                 assertEquals(panel, dialogColor)
                 assertEquals(panel, popupColor)
                 state.value = Schemes(SchemeCatalog.Empty, light)

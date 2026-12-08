@@ -67,11 +67,14 @@ Minecraft 选择优先级最高的资源。资源包提供相同的 `assets/<命
 
 ## 替换 Ore 字体
 
-Ore 自动读取 `compixel:font/compixel.ttf`。资源包提供以下文件即可替换自带字体：
+Ore 内置两套字体，均通过 Minecraft 资源管理器自动读取：
 
 ```text
 assets/compixel/font/compixel.ttf
+assets/compixel/font/compixel_modern.ttf
 ```
+
+`compixel.ttf` 为默认的 Java 版像素字体（`OreFontStyle.Pixel`），`compixel_modern.ttf` 为按需启用的方角现代字体（`OreFontStyle.Modern` / `OreTheme.fonts.modern`）。资源包可以分别覆盖其中任意一个文件。
 
 自带字体在模组发布包中仍以 XZ 压缩保存。启动时 CompixelUI 将它解压到一个必需、隐藏且位于 MC 资源包栈底部的内置资源包中。MC 资源管理器对外提供普通 TTF 路径，并统一处理资源包优先级和重载。
 

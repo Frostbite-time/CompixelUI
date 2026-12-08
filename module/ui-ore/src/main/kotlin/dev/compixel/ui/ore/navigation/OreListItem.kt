@@ -2,15 +2,16 @@ package dev.compixel.ui.ore.navigation
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -18,28 +19,86 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.selected as semanticsSelected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.compixel.ui.LocalUiFeedback
-import dev.compixel.ui.ore.internal.oreFrame
+import dev.compixel.ui.ore.display.OreText
+import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreOutline
+import dev.compixel.ui.ore.internal.oreTrackPointerFocus
+import dev.compixel.ui.ore.internal.rememberOreFocusState
+import dev.compixel.ui.ore.theme.LocalOreContentColor
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
+import kotlin.math.roundToInt
 
+/**
+ * OreUI v2 borderless zebra list row (`Selected > Hovered > Zebra > Transparent`). Zero nested row borders: alternating
+ * rows pass `striped = index % 2 == 1`, hovered rows brighten calmly with [OreColors.rowHover], and selected rows use
+ * [OreColors.rowSelected] plus a crisp leading [OreColors.accent] bar.
+ */
+@Composable
+fun OreListItem(
+    headline: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    supportingText: String? = null,
+    leading: (@Composable RowScope.() -> Unit)? = null,
+    trailing: (@Composable RowScope.() -> Unit)? = null,
+    striped: Boolean = false,
+) {
+    val colors = OreTheme.colors
+    OreListItem(selected, onClick, modifier, enabled, striped = striped) {
+        if (leading != null) leading()
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            OreText(headline, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (supportingText != null) {
+                OreText(
+                    supportingText,
+                    style = OreTheme.typography.caption,
+                    color = if (enabled) colors[OreColors.mutedText] else colors[OreColors.disabledText],
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        if (trailing != null) trailing()
+    }
+}
+
+/** Custom-content borderless zebra OreUI list row. */
 @Composable
 fun OreListItem(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    striped: Boolean = false,
     content: @Composable RowScope.() -> Unit,
-) = OreListItem(selected, onClick, modifier, enabled, 28.dp, content)
+) =
+    OreListItem(
+        selected = selected,
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        minimumHeight = OreTheme.metrics.listItemMinHeight,
+        framed = true,
+        striped = striped,
+        leadingIndicator = selected,
+        content = content,
+    )
 
-/** Menus use a shorter row while keeping the same selection, focus and activation behavior. */
+/**
+ * Internal overload shared by lists, menus, and editors. [framed] controls standard vs compact padding; visual styling
+ * is always borderless zebra (`Selected > Hovered > Zebra > Transparent`).
+ */
 @Composable
 internal fun OreListItem(
     selected: Boolean,
@@ -47,42 +106,62 @@ internal fun OreListItem(
     modifier: Modifier,
     enabled: Boolean,
     minimumHeight: Dp,
+    framed: Boolean = false,
+    striped: Boolean = false,
+    leadingIndicator: Boolean = selected,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
-    val focused by interactions.collectIsFocusedAsState()
+    val focusState = rememberOreFocusState(interactions)
     val pressed by interactions.collectIsPressedAsState()
     val colors = OreTheme.colors
     val feedback = LocalUiFeedback.current
-    Row(
-        modifier
-            .heightIn(min = minimumHeight)
-            .oreFrame(
-                if (enabled && pressed) colors[OreColors.panel]
-                else if (enabled && hovered) colors[OreColors.hovered]
-                else if (selected) lerp(colors[OreColors.raised], colors[OreColors.primary], .18f)
-                else colors[OreColors.raised],
-                colors[OreColors.edge],
-                colors[OreColors.highlight],
-            )
-            .oreOutline(if (focused && enabled) colors[OreColors.focus] else null)
-            .drawBehind {
-                if (selected)
-                    drawRect(
-                        colors[OreColors.primaryHover],
-                        Offset(1.dp.roundToPx().toFloat(), 1.dp.roundToPx().toFloat()),
-                        Size(1.5.dp.roundToPx().toFloat(), (size.height - 2.dp.roundToPx()).coerceAtLeast(0f)),
-                    )
-            }
-            .semantics { this.selected = selected }
-            .clickable(interactions, indication = null, enabled = enabled, role = Role.Button) {
-                onClick()
-                feedback.activate()
-            }
-            .padding(horizontal = 6.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        content = content,
-    )
+
+    val fill =
+        when {
+            !enabled && selected -> colors[OreColors.rowSelected].copy(alpha = 0.55f)
+            !enabled -> if (striped) colors[OreColors.rowZebra] else Color.Transparent
+            selected -> colors[OreColors.rowSelected]
+            pressed -> colors[OreColors.rowSelected]
+            hovered -> colors[OreColors.rowHover]
+            striped -> colors[OreColors.rowZebra]
+            else -> Color.Transparent
+        }
+    val indicatorColor =
+        if (!leadingIndicator) null
+        else if (!enabled) colors[OreColors.accent].oreDisabled(colors[OreColors.panel], 0.68f)
+        else colors[OreColors.accent]
+
+    val ink = if (!enabled) colors[OreColors.disabledText] else colors[OreColors.text]
+
+    CompositionLocalProvider(LocalOreContentColor provides ink) {
+        Row(
+            modifier
+                .heightIn(min = minimumHeight)
+                .oreTrackPointerFocus(focusState)
+                .drawBehind {
+                    if (fill.alpha > 0f) drawRect(fill)
+                    if (indicatorColor != null) {
+                        val barW = (1.5.dp.toPx()).roundToInt().coerceAtLeast(1).toFloat()
+                        drawRect(indicatorColor, Offset.Zero, Size(barW, size.height))
+                    }
+                }
+                .oreOutline(if (focusState.visible && enabled) colors[OreColors.focus] else null)
+                .semantics { semanticsSelected = selected }
+                .clickable(interactions, indication = null, enabled = enabled, role = Role.Button) {
+                    onClick()
+                    feedback.activate()
+                }
+                .padding(
+                    start = if (framed) 6.dp else 5.dp,
+                    end = if (framed) 6.dp else 5.dp,
+                    top = if (framed) 3.dp else 2.dp,
+                    bottom = if (framed) 3.dp else 2.dp,
+                ),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(if (framed) 5.dp else 4.dp),
+            content = content,
+        )
+    }
 }

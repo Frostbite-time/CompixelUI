@@ -1,19 +1,17 @@
 package dev.compixel.ui.ore.selection
 
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
@@ -22,10 +20,20 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import dev.compixel.ui.LocalUiFeedback
+import dev.compixel.ui.ore.internal.drawBeveledFace
+import dev.compixel.ui.ore.internal.drawKeycapBlock
+import dev.compixel.ui.ore.internal.oreTrackPointerFocus
+import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 import kotlin.math.roundToInt
 
+/**
+ * Mojang OreUI pixel-exact mechanical switch (28×15dp):
+ * - Square raised keycap thumb (15×15dp) overhanging 2dp above a 13dp framed track.
+ * - Complete 4-side 1dp inner rim around the exposed track half (matching Bedrock OreUI / 0.2 geometry).
+ * - Dead-centered integer-pixel state icons (`1×6` vertical bar for ON, `6×6` chamfered ring for OFF).
+ */
 @Composable
 fun OreSwitch(
     checked: Boolean,
@@ -36,104 +44,120 @@ fun OreSwitch(
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
+    val focusState = rememberOreFocusState(interactions)
     val colors = OreTheme.colors
+    val metrics = OreTheme.metrics
     val feedback = LocalUiFeedback.current
-    val edge = if (enabled) colors[OreColors.edge] else colors[OreColors.disabledEdge]
-    val thumbOffset by
-        animateDpAsState(
-            targetValue = if (checked) 13.dp else 0.dp,
-            animationSpec = spring(dampingRatio = .78f, stiffness = Spring.StiffnessMedium),
-            label = "OreSwitchThumbPosition",
+    val progress by
+        animateFloatAsState(
+            targetValue = if (checked) 1f else 0f,
+            animationSpec = spring(dampingRatio = .82f, stiffness = Spring.StiffnessMediumLow),
+            label = "OreSwitchThumbProgress",
         )
-    val trackFill =
-        if (!enabled) colors[OreColors.secondary]
-        else if (checked) colors[OreColors.primary] else colors[OreColors.switchTrack]
-    val trackHighlight = lerp(trackFill, colors[OreColors.bevelLight], .20f)
-    val thumbFill =
-        when {
-            !enabled -> colors[OreColors.secondary]
-            pressed -> colors[OreColors.secondaryPressed]
-            hovered -> colors[OreColors.secondaryHover]
-            else -> colors[OreColors.secondary]
-        }
-    val thumbHighlight = lerp(thumbFill, colors[OreColors.bevelLight], if (hovered) .80f else .40f)
-    val thumbShadow = if (!enabled) colors[OreColors.secondaryPressed] else colors[OreColors.secondaryEdge]
+
     Box(
-        modifier.size(28.dp, 15.dp).toggleable(
-            checked,
-            interactions,
-            indication = null,
-            enabled = enabled,
-            role = Role.Switch,
-        ) {
-            onCheckedChange(it)
-            feedback.activate()
-        }
-    ) {
-        // The recessed 13px track meets the 15px thumb edge-to-edge. It changes sides
-        // immediately with the state while the thumb travels over it.
-        Box(
-            Modifier.align(Alignment.BottomStart).offset(x = if (checked) 0.dp else 15.dp).size(13.dp).drawBehind {
-                // OreUI's switch uses a one-GUI-pixel unit for both the recessed track and its glyphs.
-                // Keeping this separate from the generic 1px pixel helper gives the control
-                // the heavier profile of the original rather than a thin checkbox outline.
-                val unit = 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()
-                drawRect(edge)
-                drawRect(
-                    trackHighlight,
-                    Offset(unit, unit),
-                    Size((size.width - 2 * unit).coerceAtLeast(0f), (size.height - 2 * unit).coerceAtLeast(0f)),
-                )
-                drawRect(
-                    trackFill,
-                    Offset(2 * unit, 2 * unit),
-                    Size((size.width - 4 * unit).coerceAtLeast(0f), (size.height - 4 * unit).coerceAtLeast(0f)),
-                )
-                val ink =
-                    if (!enabled) colors[OreColors.disabledText]
-                    else if (checked) colors[OreColors.onPrimary] else colors[OreColors.onSecondary]
-                val left = (size.width / 2).roundToInt().toFloat() - 4 * unit
-                val top = (size.height / 2).roundToInt().toFloat() - 4 * unit
-                if (checked) {
-                    drawRect(ink, Offset(left + 3.5f * unit, top + unit), Size(unit, 6 * unit))
-                } else {
-                    // The same crisp 8x8 icon geometry as OreUI's off glyph, not a generic
-                    // stroked rectangle whose corners look oversized at Minecraft scales.
-                    drawRect(ink, Offset(left + 2 * unit, top + unit), Size(4 * unit, unit))
-                    drawRect(ink, Offset(left + 6 * unit, top + 2 * unit), Size(unit, 4 * unit))
-                    drawRect(ink, Offset(left + unit, top + 2 * unit), Size(unit, 4 * unit))
-                    drawRect(ink, Offset(left + 2 * unit, top + 6 * unit), Size(4 * unit, unit))
+        modifier
+            .size(metrics.switchWidth, metrics.switchHeight)
+            .oreTrackPointerFocus(focusState)
+            .toggleable(
+                checked,
+                interactions,
+                indication = null,
+                enabled = enabled,
+                role = Role.Switch,
+            ) {
+                onCheckedChange(it)
+                feedback.activate()
+            }
+            .drawBehind {
+                val px = 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()
+                val ledge = metrics.buttonLedge.toPx().roundToInt().coerceAtLeast(1).toFloat()
+                // Disabled switch keeps a visibly darker outer casing so track, thumb, and rim never melt together.
+                val edge =
+                    if (enabled) colors[OreColors.frameEdge]
+                    else lerp(colors[OreColors.frameEdge], colors[OreColors.panel], 0.42f)
+
+                val thumbW = size.height.roundToInt().toFloat().coerceAtMost(size.width * 0.6f)
+                val exposedSpan = (size.width - thumbW).coerceAtLeast(0f)
+                val thumbX = (exposedSpan * progress).roundToInt().toFloat()
+
+                // Track sits flush at bottom, 2dp shorter than the square raised thumb cap
+                val trackTop = (2 * px).coerceAtMost((size.height - 6 * px).coerceAtLeast(0f))
+                val trackH = (size.height - trackTop).coerceAtLeast(0f)
+                val isOn = progress >= 0.5f
+                val trackFill =
+                    when {
+                        !enabled && isOn -> lerp(colors[OreColors.panel], colors[OreColors.primary], 0.22f)
+                        !enabled -> lerp(colors[OreColors.canvas], colors[OreColors.panel], 0.35f)
+                        isOn -> colors[OreColors.primary]
+                        else -> colors[OreColors.switchTrack]
+                    }
+                val trackRim =
+                    when {
+                        !enabled -> lerp(trackFill, colors[OreColors.border], 0.28f)
+                        isOn -> colors[OreColors.primaryHighlight]
+                        else -> colors[OreColors.trackEmptyLight]
+                    }
+
+                // Full framed track with uniform 1dp inner face rim (no extra vertical seam against the thumb)
+                drawRect(edge, Offset(0f, trackTop), Size(size.width, trackH))
+                val innerW = (size.width - 2 * px).coerceAtLeast(0f)
+                val innerH = (trackH - 2 * px).coerceAtLeast(0f)
+                if (innerW > 0f && innerH > 0f) {
+                    drawBeveledFace(px, trackTop + px, innerW, innerH, px, trackFill, trackRim)
                 }
-            }
-        )
-        // This is the same two-step face and lower shadow used by the button, scaled to the
-        // switch's 15px thumb. There is intentionally no post-click focus outline.
-        Box(
-            Modifier.align(Alignment.TopStart).offset(x = thumbOffset).size(15.dp).drawBehind {
-                val p = 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()
-                val frame = p
-                val shadow = 2.dp.roundToPx().toFloat()
-                val highlightSize =
-                    Size(
-                        (size.width - 2 * frame).coerceAtLeast(0f),
-                        (size.height - 2 * frame - shadow).coerceAtLeast(0f),
-                    )
-                drawRect(edge)
-                drawRect(thumbHighlight, Offset(frame, frame), highlightSize)
-                drawRect(
-                    thumbShadow,
-                    Offset(frame, size.height - frame - shadow),
-                    Size((size.width - 2 * frame).coerceAtLeast(0f), shadow),
+
+                // Pixel-exact state icons centered strictly inside each exposed half's inner cavity:
+                // Left cavity: [2*px, exposedSpan]; Right cavity: [thumbW, size.width - 2*px].
+                val cavityTop = trackTop + 2 * px
+                val cavityH = (trackH - 4 * px).coerceAtLeast(0f)
+                val cavityW = (exposedSpan - 2 * px).coerceAtLeast(0f)
+                if (cavityW >= 6 * px && cavityH >= 6 * px) {
+                    val onInk =
+                        if (enabled) colors[OreColors.onPrimary] else colors[OreColors.disabledText].copy(alpha = 0.80f)
+                    val offInk =
+                        if (enabled) colors[OreColors.switchOffGlyph]
+                        else colors[OreColors.disabledText].copy(alpha = 0.80f)
+                    val glyphY = (cavityTop + (cavityH - 6 * px) * 0.5f).roundToInt().toFloat()
+                    if (thumbX >= exposedSpan * 0.6f) {
+                        val ix = (2 * px + (cavityW - px) * 0.5f).roundToInt().toFloat()
+                        drawRect(onInk, Offset(ix, glyphY), Size(px, 6 * px))
+                    }
+                    if (size.width - (thumbX + thumbW) >= exposedSpan * 0.6f) {
+                        val ox = (thumbW + (cavityW - 6 * px) * 0.5f).roundToInt().toFloat()
+                        drawRect(offInk, Offset(ox + px, glyphY), Size(4 * px, px))
+                        drawRect(offInk, Offset(ox + px, glyphY + 5 * px), Size(4 * px, px))
+                        drawRect(offInk, Offset(ox, glyphY + px), Size(px, 4 * px))
+                        drawRect(offInk, Offset(ox + 5 * px, glyphY + px), Size(px, 4 * px))
+                    }
+                }
+
+                // Flush overhanging keycap thumb (drops 1dp when pressed)
+                val tFill =
+                    when {
+                        !enabled -> lerp(colors[OreColors.panel], colors[OreColors.thumbOn], 0.45f)
+                        hovered -> colors[OreColors.thumbOnHover]
+                        else -> colors[OreColors.thumbOn]
+                    }
+                val tRim =
+                    if (enabled) colors[OreColors.thumbOnHighlight] else lerp(tFill, colors[OreColors.highlight], 0.25f)
+                val tLedge =
+                    if (enabled) colors[OreColors.thumbOnLedge] else lerp(tFill, colors[OreColors.shadow], 0.55f)
+                val pressDrop = if (pressed && enabled) px else 0f
+
+                drawKeycapBlock(
+                    x = thumbX,
+                    y = pressDrop,
+                    width = thumbW,
+                    height = (size.height - pressDrop).coerceAtLeast(0f),
+                    px = px,
+                    ledge = (ledge - pressDrop).coerceAtLeast(px),
+                    outerEdge = if (focusState.visible && enabled) colors[OreColors.focus] else edge,
+                    fill = tFill,
+                    rim = tRim,
+                    ledgeColor = tLedge,
+                    depressed = false,
                 )
-                drawRect(
-                    thumbFill,
-                    Offset(2 * frame, 2 * frame),
-                    Size(
-                        (size.width - 4 * frame).coerceAtLeast(0f),
-                        (size.height - 4 * frame - shadow).coerceAtLeast(0f),
-                    ),
-                )
             }
-        )
-    }
+    )
 }

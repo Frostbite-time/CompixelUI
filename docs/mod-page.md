@@ -12,7 +12,7 @@ In mods built with CompixelUI:
 - **Real items**: icons with their animations and enchantment glint, and the same tooltips as in your inventory.
 - **Inventories that work as usual**: clicking, dragging and shift-clicking behave like vanilla, and recipe viewers and other inventory mods keep working.
 - **Proper typing**: text fields follow your keyboard layout and support selection, copy and paste, and input methods for languages such as Chinese and Japanese.
-- **Colors you can change**: switch color schemes and change any color in game, or recolor screens with resource packs; Light and Twilight schemes are built in.
+- **Colors you can change**: switch color schemes and change any color in game, or recolor screens with resource packs; Dark and Light schemes are built in.
 - **Smooth rendering**: screens are drawn on the GPU through the same graphics API as the game, including Vulkan on Minecraft 26.2 and 26.3.
 
 | Controls | Items and tooltips |
@@ -29,18 +29,18 @@ Download the file for your Minecraft version and put it in your `mods` folder, a
 
 Each mod's screens have their own color schemes. In the color editor you can switch schemes, change any color including its opacity, and export your colors as a resource pack. Mods choose where to open it; CompixelUI's own schemes open from its Config button in the mod list.
 
-Resource packs can also add or change schemes. For example, a resource pack with this file at `assets/compixel/compixel/schemes.json` makes the built-in Twilight scheme the default for screens in CompixelUI's own Ore style:
+Resource packs can also add or change schemes. For example, a resource pack with this file at `assets/compixel/compixel/schemes.json` makes the built-in Light scheme the default for screens in CompixelUI's own Ore style:
 
 ```json
 {
   "format": 1,
-  "default": "twilight"
+  "default": "light"
 }
 ```
 
 Enable the pack, or press F3+T to reload if it's already on. The [color scheme guide](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/themes.md) covers scheme files, per-mod schemes and every color name.
 
-![CompixelUI controls in the Twilight scheme](https://raw.githubusercontent.com/Frostbite-time/CompixelUI/main/docs/assets/ore-twilight.png)
+![CompixelUI controls in the Light scheme](https://raw.githubusercontent.com/Frostbite-time/CompixelUI/main/docs/assets/ore-light.png)
 
 ## Troubleshooting
 
@@ -80,6 +80,6 @@ It also covers container screens with real slots and menu synchronization betwee
 
 ## License
 
-CompixelUI is released under the [MIT License](https://github.com/Frostbite-time/CompixelUI/blob/main/LICENSE). Bundled libraries keep their own licenses; see the [third-party notices](https://github.com/Frostbite-time/CompixelUI/blob/main/THIRD-PARTY-NOTICES.md). Text uses the bundled Compixel font, which combines [Monocraft](https://github.com/IdreesInc/Monocraft) by Idrees Hassan with [GNU Unifont](https://unifoundry.com/unifont/), under the [SIL Open Font License 1.1](https://github.com/Frostbite-time/CompixelUI/blob/main/module/ui-ore/src/main/resources/dev/compixel/ui/ore/Compixel-OFL.txt).
+CompixelUI is released under the [MIT License](https://github.com/Frostbite-time/CompixelUI/blob/main/LICENSE). Bundled libraries keep their own licenses; see the [third-party notices](https://github.com/Frostbite-time/CompixelUI/blob/main/THIRD-PARTY-NOTICES.md). Default text uses the bundled **Compixel** font ([Monocraft](https://github.com/IdreesInc/Monocraft) + [GNU Unifont](https://unifoundry.com/unifont/), [Compixel-OFL.txt](https://github.com/Frostbite-time/CompixelUI/blob/main/module/ui-ore/src/main/resources/dev/compixel/ui/ore/Compixel-OFL.txt)), and an optional squared modern font **Compixel Modern** ([Chakra Petch](https://github.com/cadsondemak/chakra-petch) + [IBM Plex Sans SC](https://github.com/IBM/plex), [CompixelModern-OFL.txt](https://github.com/Frostbite-time/CompixelUI/blob/main/module/ui-ore/src/main/resources/dev/compixel/ui/ore/CompixelModern-OFL.txt)) is also bundled under the SIL Open Font License 1.1.
 
 CompixelUI is not an official Minecraft product and is not associated with Mojang or Microsoft.

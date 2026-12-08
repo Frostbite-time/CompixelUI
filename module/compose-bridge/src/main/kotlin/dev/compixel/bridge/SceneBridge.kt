@@ -298,10 +298,11 @@ class SceneBridge(viewport: Viewport, clipboard: ClipboardPort, private val thre
                 PointerAction.SCROLL -> PointerEventType.Scroll
                 PointerAction.EXIT -> PointerEventType.Exit
             }
+        val scrollScale = if (event.action == PointerAction.SCROLL) WHEEL_SCROLL_LINES else 1f
         scene.sendPointerEvent(
             eventType = type,
             position = Offset(event.x, event.y),
-            scrollDelta = Offset(event.scrollX, event.scrollY),
+            scrollDelta = Offset(event.scrollX * scrollScale, event.scrollY * scrollScale),
             timeMillis = event.timeMillis,
             buttons =
                 PointerButtons(
@@ -425,6 +426,9 @@ class SceneBridge(viewport: Viewport, clipboard: ClipboardPort, private val thre
 
     private companion object {
         const val HOTSWAP_GENERATION_PROPERTY = "compixel.hotswap.generation"
+        // Native Compose Desktop reads AWT MouseWheelEvent.scrollAmount (default 3 lines on Windows/Linux, 1 on macOS).
+        // Without a native AWT event, DesktopScrollable falls back to 1f, making wheel scroll 3x slower on Win/Linux.
+        val WHEEL_SCROLL_LINES: Float = if (System.getProperty("os.name", "").lowercase().contains("mac")) 1f else 3f
     }
 }
 

@@ -8,8 +8,10 @@ import com.mojang.logging.LogUtils
 import dev.compixel.forge.ClientThread
 import dev.compixel.platform.ResourceSource
 import dev.compixel.ui.resources.UiResources
+import dev.compixel.ui.resources.VectorIcon
 import dev.compixel.ui.resources.fontResource as uiFontResource
 import dev.compixel.ui.resources.painterResource as uiPainterResource
+import dev.compixel.ui.resources.vectorIconResource as uiVectorIconResource
 import net.minecraft.client.Minecraft
 import net.minecraft.resources.ResourceLocation
 
@@ -36,6 +38,21 @@ fun fontResource(path: String, fallback: FontFamily = FontFamily.Default): FontF
 @Composable
 fun fontResource(location: ResourceLocation, fallback: FontFamily = FontFamily.Default): FontFamily =
     uiFontResource(location.toString(), fallback)
+
+/** An SVG vector icon from Minecraft's active resource packs, updated automatically after resource reloads. */
+@Composable
+fun vectorIconResource(path: String, fallback: VectorIcon): VectorIcon = vectorIconResource(resourceId(path), fallback)
+
+/** An SVG vector icon at [location] in Minecraft's active resource packs. Missing or invalid SVGs use [fallback]. */
+@Composable
+fun vectorIconResource(location: ResourceLocation, fallback: VectorIcon): VectorIcon =
+    uiVectorIconResource(location.toString(), fallback)
+
+/** An optional SVG vector icon from Minecraft's active resource packs, returning `null` if unavailable or invalid. */
+@Composable fun vectorIconResource(path: String): VectorIcon? = vectorIconResource(resourceId(path))
+
+/** An optional SVG vector icon at [location] in Minecraft's active resource packs. */
+@Composable fun vectorIconResource(location: ResourceLocation): VectorIcon? = uiVectorIconResource(location.toString())
 
 private fun resourceId(value: String): ResourceLocation {
     val separator = value.indexOf(':')

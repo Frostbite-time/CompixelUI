@@ -8,19 +8,16 @@ Each mod owns its colors: all screens of one mod share one list of schemes. Scre
 
 ## Built-in schemes
 
-Ore comes with three schemes:
+Ore comes with two built-in schemes:
 
 | Scheme | Look |
 | --- | --- |
-| Default | The original Ore style: dark gray panels, light text, green accents |
-| Light | Light gray metal panels, dark text, violet accents |
-| Twilight | Deep navy panels, pale text, teal accents |
+| Default (Dark) | Cool charcoal-indigo stone panels (`#2D2F3C`), deep borderless carved wells (`#242631`), subdued slate secondary keycaps, and Certus Blue primary CTA |
+| Light | Authentic Minecraft `#C6C6C6` panels, `#B0B0B0` recessed wells, `#8B8B8B` item slots, emerald primary CTA, and clean neutral selected rows |
 
 ![Ore controls in the Light scheme](../assets/ore-light.png)
 
-![Ore controls in the Twilight scheme](../assets/ore-twilight.png)
-
-A mod that styles its screens with Ore under its own name offers these three next to its own schemes.
+A mod that styles its screens with Ore under its own name offers these two next to its own schemes.
 
 ## Change colors in game
 
@@ -98,7 +95,7 @@ Some colors follow others through a rule: when a file changes `primary`, the hov
 {
   "format": 1,
   "default": "ocean",
-  "order": ["ocean", "default", "light", "twilight"]
+  "order": ["ocean", "default", "light"]
 }
 ```
 
@@ -126,58 +123,61 @@ Each file changes only the colors it contains. `name`, `extends` and each field 
 | --- | --- |
 | `backdrop` | The dimming layer over the game behind a screen |
 | `scrim` | The dimming layer behind dialogs |
-| `panel` | Main panels, text fields and similar backgrounds |
-| `raised` | Raised surfaces, title bars and some tooltips |
-| `hovered` | Hovered list rows, icon buttons and similar |
-| `edge` | Dark control edges and dividers |
-| `highlight` | Light edges of panels, slots and similar |
-| `frameEdge` | The outer frame of windows |
-| `ledge` | The strip under a window or panel that gives it depth |
-| `bevelLight` | The color mixed into generated highlights, normally white |
+| `canvas` | Deep recessed wells, canvases, and rails |
+| `field` | Text field and input background |
+| `panel` | Main panels and window surfaces |
+| `raised` | Cards, toolbars, and elevated surfaces |
+| `hovered` | Hovered controls and surfaces |
+| `pressed` | Pressed surfaces |
+| `border` | 1 dp hairline structural borders and dividers |
+| `frameEdge` | Outer 1 dp casing of shells, buttons, and inputs |
+| `panelRim` | Soft 1 dp inner rim of outer panel shells |
+| `panelLedge` | Tactile bottom ledge beneath outer panel shells and raised cards |
+| `highlight` | 90° top-down catch highlight on shells and raised surfaces |
+| `shadow` | Top inner cast shadow on recessed wells and dark etched seams |
+| `wellLight` | Subtle bottom catch-light beneath recessed wells |
+| `disabledEdge` | Border of disabled controls |
+| `focus` | Focus ring |
+| `rowZebra` | Subtle alternating zebra tint for list, tree, and menu rows |
+| `rowHover` | Hover highlight for borderless list, tree, and sidebar rows |
+| `rowSelected` | Calm selected fill for list, tree, menu, chip, and sidebar rows |
 | `text` | Body text and typed text |
-| `mutedText` | Secondary text and placeholders |
+| `mutedText` | Secondary text, labels, and placeholders |
 | `disabledText` | Text on disabled controls |
-| `disabledEdge` | Edges of disabled controls |
-| `ink` | A dark text color for mods to use |
-| `focus` | The outline around the focused control |
-| `slot` | Item slot background |
-| `slotEdge` | Item slot dark edge |
+| `accent` | Selection indicator bars, focus rings, active tabs, and info accents |
+| `primary` | Primary call-to-action buttons, active switches, sliders, and segmented choices |
+| `secondary` | Subdued tactile secondary button keycaps |
+| `danger` | Destructive buttons and error borders |
+| `warning` | Warning actions, badges, and callouts |
+| `inlineBg` / `inlineHover` / `inlineEdge` / `inlineBorder` / `inlineRim` | Quiet tonal inline list-row action button states |
+| `slot` | Item slot well background |
+| `slotGrid` | 2 dp (`1 dp + 1 dp`) gridline divider inside `OreSlotGroup` |
+| `slotEdge` | Slot bay top cast shadow |
+| `slotRim` | Slot bay bottom catch-light |
 | `slotAmount` | Amounts on item slots |
-| `slotAmountShadow` | The one-pixel shadow under slot amounts |
-| `primary` | Primary buttons and selected states |
-| `secondary` | Secondary buttons and similar |
-| `buttonBorder` | Button frames, and scrollbar thumb frames |
-| `danger` | Destructive buttons, and input errors |
-| `switchTrack` | Unchecked switch tracks, and unselected radio buttons |
-| `trackEmpty` | The empty part of a slider |
-| `trackEmptyLight` | The light edge of the empty part, and scrollbar rails |
+| `slotAmountShadow` | One-pixel shadow under slot amounts |
+| `scrollTrack` | Borderless recessed scrollbar channel |
+| `scrollThumb` | Scrollbar thumb |
+| `switchTrack` / `switchOffGlyph` | Off-state switch track fill and pixel `O` icon |
+| `thumbOn` | Switch and slider thumb face |
 
 These follow other colors until a file or the player sets them:
 
 | Name | Where it appears | Follows |
 | --- | --- | --- |
-| `selection` | Selected text in text fields | `primary` |
-| `markedSlot` | Marked item slot background | `slot`, `primary` |
-| `slotHover` | Color blended into a hovered slot | `slot`, `primary` |
-| `slotHoverEdge` | Outline of hovered and marked slots | `primary`, `bevelLight` |
-| `primaryHover` | Hovered primary buttons | `primary` |
-| `primaryPressed` | Pressed primary buttons and similar | `primary` |
-| `primaryEdge` | Dark and bottom edge of primary controls | `primary` |
-| `onPrimary` | Text, icons and checkmarks on primary colors | `primary` |
-| `trackFilled` | The filled part of a slider | `primary` |
-| `trackFilledLight` | The light edge of the filled part | `primary`, `bevelLight` |
-| `secondaryHover` | Hover color of some secondary controls; secondary buttons use `secondaryButtonActive` | `secondary` |
-| `secondaryPressed` | Pressed color of some secondary controls; secondary buttons use `secondaryButtonActive` | `secondary` |
-| `secondaryEdge` | Dark and bottom edge of secondary controls | `secondary` |
-| `onSecondary` | Text and icons on secondary colors | `secondary` |
-| `secondaryButtonActive` | Secondary button face while hovered or pressed | `secondary` |
-| `secondaryButtonLightEdge` | Top and left bevel of secondary buttons | `secondary`, `bevelLight` |
-| `secondaryButtonDarkEdge` | Bottom and right bevel of secondary buttons | `secondary`, `bevelLight` |
-| `secondaryButtonCorner` | Corner pixels between the two bevels | `secondary`, `bevelLight` |
-| `dangerHover` | Hovered destructive buttons | `danger` |
-| `dangerPressed` | Pressed destructive buttons | `danger` |
-| `dangerEdge` | Dark and bottom edge of destructive buttons | `danger` |
-| `onDanger` | Text and icons on destructive buttons | `danger` |
+| `selection` | Selected text in text fields | `accent` |
+| `accentHover` / `accentPressed` / `accentEdge` / `accentHighlight` / `onAccent` | Accent button states, ledge, highlight, and foreground | `accent` |
+| `accentContainer` / `onAccentContainer` | Soft tinted containers (selected rows, chips, badges) and their text | `panel`, `accent`, `text` |
+| `primaryHover` / `primaryPressed` / `primaryEdge` / `primaryHighlight` / `onPrimary` | Primary button states, ledge, highlight, and foreground | `primary` |
+| `primaryContainer` / `onPrimaryContainer` | Soft positive containers and their text | `panel`, `primary`, `text` |
+| `secondaryHover` / `secondaryPressed` / `secondaryEdge` / `secondaryHighlight` / `onSecondary` | Secondary button states, ledge, highlight, and foreground | `secondary` |
+| `dangerHover` / `dangerPressed` / `dangerEdge` / `dangerHighlight` / `onDanger` | Destructive button states, ledge, highlight, and foreground | `danger` |
+| `dangerContainer` / `onDangerContainer` | Soft error containers and high-contrast error text | `panel`, `danger`, `text` |
+| `warningHover` / `warningPressed` / `warningEdge` / `warningHighlight` / `onWarning` | Warning button states, ledge, highlight, and crisp white foreground | `warning` |
+| `warningContainer` / `onWarningContainer` | Soft warning containers and warning text | `panel`, `warning`, `text` |
+| `markedSlot` / `slotHover` / `slotHoverEdge` | Marked and hovered item slot states | `slot`, `accent`, `focus` |
+| `trackEmpty` / `trackFilled` | Slider and progress bar tracks | `canvas`, `accent` |
+| `thumbOnHighlight` / `thumbOnLedge` | Active switch and slider thumb highlight and ledge | `thumbOn` |
 
 ## Try it in game
 

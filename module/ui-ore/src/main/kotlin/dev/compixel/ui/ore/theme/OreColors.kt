@@ -8,78 +8,204 @@ import dev.compixel.ui.theme.ColorRole
 import dev.compixel.ui.theme.ColorSchema
 
 /**
- * Ore's colors, inspired by Minecraft's Ore UI. Base colors give a scheme its look; derived colors, such as a button's
- * hover, pressed and edge shades or a slot's marked and hovered fills, follow their base color unless a scheme sets
- * them. The defaults are the original dark look; [builtIn] adds Light, with neutral metal panels and violet accents,
- * and Twilight, with deep navy panels and teal accents.
+ * OreUI v2 color system (HTML 2px ≡ Compixel 1dp): strict 90° top-down lighting, single outer casing, borderless zebra
+ * striping, and pixel-sampled palettes.
+ *
+ * Built-in schemes:
+ * - `default`: AE2 Dark — cool charcoal-indigo panel (`#2D2F3C`), deep carved wells (`#242631`), subdued slate
+ *   secondary buttons (`#42434B`), and WCAG-AA Certus Blue primary CTA (`#3B76BA`).
+ * - `light`: Vanilla Light — authentic Minecraft `#C6C6C6` panel, `#B0B0B0` recessed wells, `#8B8B8B` item slots,
+ *   emerald primary CTA (`#3A8026`), and clean neutral selected rows (`#E2E2E2`).
  */
 object OreColors : ColorSchema("ore") {
-    val backdrop = color("backdrop", "surfaces", Color(0xD9141516))
+    // --- Surfaces ---
+    val backdrop = color("backdrop", "surfaces", Color(0xD914151D))
     val scrim = color("scrim", "surfaces", Color(0x99000000))
-    val panel = color("panel", "surfaces", Color(0xFF313233))
-    val raised = color("raised", "surfaces", Color(0xFF48494A))
-    val hovered = color("hovered", "surfaces", Color(0xFF58595A))
-    val edge = color("edge", "surfaces", Color(0xFF1E1E1F))
-    // The light edge of panels, slots and similar.
-    val highlight = color("highlight", "surfaces", Color(0xFF6D6E70))
-    // A window's outer frame: darker than the generic control edge for contrast.
-    val frameEdge = color("frameEdge", "surfaces", Color(0xFF101112))
-    // The strip beneath a window or panel, as Ore UI shades its neutral bevel.
-    val ledge = color("ledge", "surfaces", Color(0xFF242426))
-    val bevelLight = color("bevelLight", "surfaces", Color.White)
-    val text = color("text", "text", Color(0xFFF2F3F4))
-    val mutedText = color("mutedText", "text", Color(0xFFB8BABD))
-    val disabledText = color("disabledText", "text", Color(0xFF77797D))
-    val disabledEdge = color("disabledEdge", "text", Color(0xFF8E9094))
-    // A dark text color for mods to use; it doesn't change onSecondary.
-    val ink = color("ink", "text", Color(0xFF242426))
-    val focus = color("focus", "text", Color.White)
-    val slot = color("slot", "slots", Color(0xFF252627))
-    val slotEdge = color("slotEdge", "slots", Color(0xFF101112))
-    // A slot's amount and its one-pixel shadow: white over blue-gray, legible over any item in every scheme.
+    val canvas = color("canvas", "surfaces", Color(0xFF242631))
+    val field = color("field", "surfaces", Color(0xFF242631))
+    val panel = color("panel", "surfaces", Color(0xFF2D2F3C))
+    val raised = color("raised", "surfaces", Color(0xFF42434B))
+    val hovered = color("hovered", "surfaces", Color(0xFF4E505B))
+    val pressed = color("pressed", "surfaces", Color(0xFF353743))
+
+    // --- Borders, Seams & 90° Top-Down Lighting ---
+    /** Etched light seam and tree guide line. */
+    val border = color("border", "borders", Color(0xFF4C4F5D))
+    /** Outermost window shell, tactile button, and elevated card casing. */
+    val frameEdge = color("frameEdge", "borders", Color(0xFF0A090E))
+    /** Soft side/bottom face inner edge inside the outermost shell. */
+    val panelRim = color("panelRim", "borders", Color(0x1AFFFFFF))
+    /** 2dp vertical bottom ledge under the outermost shell. */
+    val panelLedge = color("panelLedge", "borders", Color(0xFF14151D))
+    /** 1dp strict 90° top-down catch highlight along the top edge of shells and raised surfaces. */
+    val highlight = color("highlight", "borders", Color(0xFF6D6D72))
+    /** Recessed well top cast shadow and etched dark seam. */
+    val shadow = color("shadow", "borders", Color(0xFF14151D))
+    /** Subtle 0.5–1dp bottom catch-light rim beneath recessed wells. */
+    val wellLight = color("wellLight", "borders", Color(0xFF525461))
+    val disabledEdge = color("disabledEdge", "borders", Color(0xFF4C4F5D))
+    val focus = color("focus", "borders", Color(0xFF6EA9EE))
+
+    // --- Borderless Zebra Rows ---
+    val rowZebra = color("rowZebra", "rows", Color(0x09FFFFFF))
+    val rowHover = color("rowHover", "rows", Color(0x18FFFFFF))
+    val rowSelected = color("rowSelected", "rows", Color(0xFF383B4D))
+
+    // --- Text ---
+    val text = color("text", "text", Color(0xFFECEEF5))
+    val mutedText = color("mutedText", "text", Color(0xFFB0B4C6))
+    val disabledText = color("disabledText", "text", Color(0xFF75798C))
+
+    // --- Semantic Accents ---
+    /** Primary call-to-action and active switch/slider/segment fill (Certus Blue in dark, MC Emerald in light). */
+    val primary = color("primary", "primary", Color(0xFF3368A6))
+
+    /** Active indicator bars, tabs, tree selection ticks, focus rings, and info accents. */
+    val accent = color("accent", "accent", Color(0xFF6EA9EE))
+
+    /** Subdued tactile secondary button keycap surface (dark slate in AE2 Dark, light stone in Vanilla Light). */
+    val secondary = color("secondary", "secondary", Color(0xFF42434B))
+
+    /** Destructive actions and error states. */
+    val danger = color("danger", "status", Color(0xFFB84248))
+
+    /**
+     * Warning / caution actions and advisory status (rich amber-gold supporting crisp white ink + deep ledge shadow).
+     */
+    val warning = color("warning", "status", Color(0xFFB47E14))
+
+    // --- Inline Row Actions (Quiet Tonal Micro-Buttons) ---
+    val inlineBg = color("inlineBg", "inline", Color(0xFF363846))
+    val inlineHover = color("inlineHover", "inline", Color(0xFF454759))
+    val inlineEdge = color("inlineEdge", "inline", Color(0xFF1D2029))
+    val inlineBorder = color("inlineBorder", "inline", Color(0xFF14151D))
+    val inlineRim = color("inlineRim", "inline", Color(0x24FFFFFF))
+
+    // --- Inventory Slots (16dp well + 2dp grid divider = 18dp pitch) ---
+    val slot = color("slot", "slots", Color(0xFF242631))
+    val slotGrid = color("slotGrid", "slots", Color(0xFF171922))
+    val slotEdge = color("slotEdge", "slots", Color(0xFF14151D))
+    val slotRim = color("slotRim", "slots", Color(0xFF525461))
     val slotAmount = color("slotAmount", "slots", Color.White)
     val slotAmountShadow = color("slotAmountShadow", "slots", Color(0xFF413F54))
-    val primary = color("primary", "primary", Color(0xFF3C8527))
-    val secondary = color("secondary", "secondary", Color(0xFFD0D1D4))
-    // The secondary button has a fixed pixel-art face; its border is a color of its own.
-    val buttonBorder = color("buttonBorder", "secondary", Color(0xFF1E1E1F))
-    val danger = color("danger", "danger", Color(0xFFAD3238))
-    // A slider track mirrors the switch: a plain outer edge, a light inner ring and the fill.
-    val switchTrack = color("switchTrack", "controls", Color(0xFF8C8D90))
-    val trackEmpty = color("trackEmpty", "controls", Color(0xFF8C8D90))
-    val trackEmptyLight = color("trackEmptyLight", "controls", Color(0xFFA3A4A6))
 
-    val selection = derived("selection", "text", primary) { it[primary].copy(alpha = .4f) }
-    val markedSlot =
-        derived("markedSlot", "slots", slot, primary, default = Color(0xFF2C3C2C)) { lerp(it[slot], it[primary], .22f) }
-    val slotHover =
-        derived("slotHover", "slots", slot, primary, default = Color(0xFF3A403C)) { lerp(it[slot], it[primary], .32f) }
-    val slotHoverEdge =
-        derived("slotHoverEdge", "slots", primary, bevelLight, default = Color(0xFF9EAA9E)) {
-            lerp(it[primary], it[bevelLight], .45f)
+    // --- Controls ---
+    val scrollTrack = color("scrollTrack", "controls", Color(0xFF1C1E28))
+    val scrollThumb = color("scrollThumb", "controls", Color(0xFF4D5061))
+    val switchTrack = color("switchTrack", "controls", Color(0xFF3D404F))
+    val switchOffGlyph = color("switchOffGlyph", "controls", Color(0xFFA8ADBF))
+    val thumbOn = color("thumbOn", "controls", Color(0xFF595C6B))
+
+    // --- Derived Roles ---
+    val selection = derived("selection", "text", primary) { it[primary].copy(alpha = .40f) }
+
+    val primaryHover = liftOrShade("primaryHover", "primary", primary, Color(0xFF3C76BA))
+    val primaryPressed = shade("primaryPressed", "primary", primary, PRESSED, Color(0xFF285385))
+    val primaryEdge = shade("primaryEdge", "primary", primary, LEDGE, Color(0xFF1E4069))
+    val primaryHighlight =
+        derived("primaryHighlight", "primary", primary, default = Color(0xFF5D8AC1)) {
+            lerp(it[primary], Color.White, .20f)
         }
-    val primaryHover = shade("primaryHover", "primary", primary, HOVER, Color(0xFF2F6B20))
-    val primaryPressed = shade("primaryPressed", "primary", primary, PRESSED, Color(0xFF2B611C))
-    val primaryEdge = shade("primaryEdge", "primary", primary, EDGE, Color(0xFF214515))
-    val onPrimary = derived("onPrimary", "primary", primary, default = Color(0xFFF2F3F4)) { foreground(it[primary]) }
-    val trackFilled = derived("trackFilled", "primary", primary, default = Color(0xFF3C8527)) { it[primary] }
-    val trackFilledLight =
-        derived("trackFilledLight", "primary", primary, bevelLight, default = Color(0xFF48733C)) {
-            lerp(it[primary], it[bevelLight], .28f)
+    val onPrimary = derived("onPrimary", "primary", primary, default = Color.White) { foreground(it[primary]) }
+    val primaryContainer = container("primaryContainer", "primary", panel, primary, Color(0xFF23334A))
+    val onPrimaryContainer =
+        derived("onPrimaryContainer", "primary", primaryContainer, accent, text, default = Color(0xFF9CC7FA)) {
+            onContainer(it[primaryContainer], it[accent], it[text])
         }
-    val secondaryHover = shade("secondaryHover", "secondary", secondary, HOVER, Color(0xFFAEB0B4))
-    val secondaryPressed = shade("secondaryPressed", "secondary", secondary, PRESSED, Color(0xFFADAFB4))
-    val secondaryEdge = shade("secondaryEdge", "secondary", secondary, EDGE, Color(0xFF58585A))
+
+    val accentHover =
+        derived("accentHover", "accent", accent, default = Color(0xFF82B6F2)) {
+            val c = it[accent]
+            if (c.luminance() > .24f) lerp(c, Color.White, .14f) else lerp(c, Color.Black, .14f)
+        }
+    val accentPressed = shade("accentPressed", "accent", accent, PRESSED, Color(0xFF5288C8))
+    val accentEdge = shade("accentEdge", "accent", accent, LEDGE, Color(0xFF30537C))
+    val accentHighlight = lift("accentHighlight", "accent", accent, .22f, Color(0xFF8EC0F5))
+    val onAccent = derived("onAccent", "accent", accent, default = Color(0xFF141821)) { foreground(it[accent]) }
+    val accentContainer = container("accentContainer", "accent", panel, primary, Color(0xFF23334A))
+    val onAccentContainer =
+        derived("onAccentContainer", "accent", accentContainer, accent, text, default = Color(0xFF9CC7FA)) {
+            onContainer(it[accentContainer], it[accent], it[text])
+        }
+
+    val secondaryHover =
+        derived("secondaryHover", "secondary", secondary, default = Color(0xFF4E505B)) {
+            if (it[secondary].luminance() > 0.45f) lerp(it[secondary], Color.White, .22f)
+            else lerp(it[secondary], Color.White, .10f)
+        }
+    val secondaryPressed = shade("secondaryPressed", "secondary", secondary, .20f, Color(0xFF353743))
+    val secondaryEdge =
+        derived("secondaryEdge", "secondary", secondary, default = Color(0xFF1D2029)) {
+            lerp(it[secondary], Color.Black, if (it[secondary].luminance() > 0.45f) .48f else .52f)
+        }
+    val secondaryHighlight =
+        derived("secondaryHighlight", "secondary", secondary, default = Color(0xFF5A5C66)) {
+            if (it[secondary].luminance() > 0.55f) lerp(it[secondary], Color.White, .55f)
+            else lerp(it[secondary], Color.White, .16f)
+        }
     val onSecondary =
-        derived("onSecondary", "secondary", secondary, default = Color(0xFF242426)) { foreground(it[secondary]) }
-    val secondaryButtonActive = shade("secondaryButtonActive", "secondary", secondary, PRESSED, Color(0xFFB1B2B5))
-    val secondaryButtonLightEdge = bevel("secondaryButtonLightEdge", .60f, Color(0xFFECEDEE))
-    val secondaryButtonDarkEdge = bevel("secondaryButtonDarkEdge", .32f, Color(0xFFE3E3E5))
-    val secondaryButtonCorner = bevel("secondaryButtonCorner", .75f, Color(0xFFF4F4F5))
-    val dangerHover = shade("dangerHover", "danger", danger, HOVER, Color(0xFF8B2930))
-    val dangerPressed = shade("dangerPressed", "danger", danger, PRESSED, Color(0xFF812126))
-    val dangerEdge = shade("dangerEdge", "danger", danger, EDGE, Color(0xFF591A1F))
-    val onDanger = derived("onDanger", "danger", danger, default = Color(0xFFF2F3F4)) { foreground(it[danger]) }
+        derived("onSecondary", "secondary", secondary, default = Color(0xFFECEEF5)) { foreground(it[secondary]) }
+
+    val dangerHover = liftOrShade("dangerHover", "status", danger, Color(0xFFC95056))
+    val dangerPressed = shade("dangerPressed", "status", danger, PRESSED, Color(0xFF943036))
+    val dangerEdge = shade("dangerEdge", "status", danger, LEDGE, Color(0xFF611E22))
+    val dangerHighlight = lift("dangerHighlight", "status", danger, .18f, Color(0xFFC56469))
+    val onDanger = derived("onDanger", "status", danger, default = Color.White) { foreground(it[danger]) }
+    val dangerContainer = container("dangerContainer", "status", panel, danger, Color(0xFF3F2329))
+    val onDangerContainer =
+        derived("onDangerContainer", "status", dangerContainer, danger, text, default = Color(0xFFFF9EA4)) {
+            onContainer(it[dangerContainer], it[danger], it[text])
+        }
+
+    val warningHover =
+        derived("warningHover", "status", warning, default = Color(0xFFC48C1C)) {
+            val c = it[warning]
+            if (c.luminance() > .26f) lerp(c, Color.Black, .14f) else lerp(c, Color.White, .12f)
+        }
+    val warningPressed = shade("warningPressed", "status", warning, .18f, Color(0xFF94660F))
+    val warningEdge = shade("warningEdge", "status", warning, LEDGE, Color(0xFF634308))
+    val warningHighlight = lift("warningHighlight", "status", warning, .22f, Color(0xFFCFA146))
+    val onWarning =
+        derived("onWarning", "status", warning, default = Color.White) {
+            if (it[warning].luminance() > 0.50f) Color(0xFF222222) else Color.White
+        }
+    val warningContainer = container("warningContainer", "status", panel, warning, Color(0xFF3C3422))
+    val onWarningContainer =
+        derived("onWarningContainer", "status", warningContainer, warning, text, default = Color(0xFFF4CE74)) {
+            onContainer(it[warningContainer], it[warning], it[text])
+        }
+
+    val markedSlot =
+        derived("markedSlot", "slots", slot, primary, default = Color(0xFF2D3C34)) { lerp(it[slot], it[primary], .24f) }
+    val slotHover =
+        derived("slotHover", "slots", slot, default = Color(0xFF353745)) {
+            if (it[slot].luminance() < 0.25f) lerp(it[slot], Color.White, .10f) else lerp(it[slot], Color.White, .20f)
+        }
+    val slotHoverEdge = derived("slotHoverEdge", "slots", accent, default = Color(0xFF6EA9EE)) { it[accent] }
+
+    val trackEmpty = derived("trackEmpty", "controls", switchTrack, default = Color(0xFF3D404F)) { it[switchTrack] }
+    val trackEmptyLight =
+        derived("trackEmptyLight", "controls", trackEmpty, default = Color(0xFF525568)) {
+            lerp(it[trackEmpty], Color.White, .14f)
+        }
+    val trackFilled = derived("trackFilled", "controls", primary, default = Color(0xFF3368A6)) { it[primary] }
+    val trackFilledLight =
+        derived("trackFilledLight", "controls", trackFilled, default = Color(0xFF5D8AC1)) {
+            lerp(it[trackFilled], Color.White, .20f)
+        }
+    val controlUnchecked = derived("controlUnchecked", "controls", canvas, default = Color(0xFF242631)) { it[canvas] }
+    val thumbOnHover =
+        derived("thumbOnHover", "controls", thumbOn, default = Color(0xFF696D7E)) {
+            lerp(it[thumbOn], Color.White, .14f)
+        }
+    val thumbOnHighlight =
+        derived("thumbOnHighlight", "controls", thumbOn, default = Color(0xFF7B7F91)) {
+            lerp(it[thumbOn], Color.White, if (it[thumbOn].luminance() > 0.55f) .55f else .22f)
+        }
+    val thumbOnLedge =
+        derived("thumbOnLedge", "controls", thumbOn, default = Color(0xFF262834)) {
+            lerp(it[thumbOn], Color.Black, .52f)
+        }
 
     override val builtIn =
         listOf(
@@ -88,81 +214,93 @@ object OreColors : ColorSchema("ore") {
                 "light",
                 "compixel.scheme.light",
                 mapOf(
-                    backdrop to Color(0xB8242730),
-                    panel to Color(0xFFD8D9DE),
-                    raised to Color(0xFFECECF0),
-                    hovered to Color(0xFFF6F5FA),
-                    edge to Color(0xFF727582),
-                    highlight to Color(0xFFF9F9FC),
-                    frameEdge to Color(0xFF353742),
-                    ledge to Color(0xFF999DA8),
-                    slot to Color(0xFFA9ADB8),
-                    slotEdge to Color(0xFF595D6B),
-                    markedSlot to Color(0xFFC8BDDE),
-                    slotHover to Color(0xFFDDD4EE),
-                    slotHoverEdge to Color(0xFF746091),
-                    text to Color(0xFF262935),
-                    mutedText to Color(0xFF535868),
-                    primary to Color(0xFF765596),
-                    primaryHover to Color(0xFF674887),
-                    primaryPressed to Color(0xFF593E77),
-                    primaryEdge to Color(0xFF3C294F),
-                    secondary to Color(0xFFF0F0F4),
-                    secondaryHover to Color(0xFFDCDCE5),
-                    secondaryPressed to Color(0xFFCACBD6),
-                    secondaryEdge to Color(0xFF737787),
-                    buttonBorder to Color(0xFF535763),
-                    secondaryButtonActive to Color(0xFFD3CDDF),
-                    secondaryButtonLightEdge to Color(0xFFFFFFFF),
-                    secondaryButtonDarkEdge to Color(0xFFE4E5EB),
-                    secondaryButtonCorner to Color(0xFFF8F8FC),
-                    switchTrack to Color(0xFF969BA9),
-                    trackFilledLight to Color(0xFFAA92C4),
-                    trackFilled to Color(0xFF765596),
-                    trackEmptyLight to Color(0xFFE3E5EB),
-                    trackEmpty to Color(0xFF969BA9),
-                    disabledEdge to Color(0xFFADB0BA),
-                    disabledText to Color(0xFF686E7A),
-                    ink to Color(0xFF262935),
-                    danger to Color(0xFFA33E48),
-                    dangerHover to Color(0xFF8B303B),
-                    dangerPressed to Color(0xFF772631),
-                    dangerEdge to Color(0xFF551F29),
-                    focus to Color(0xFF5A397C),
-                    onPrimary to Color(0xFFFAF8FF),
-                    onSecondary to Color(0xFF262935),
-                    onDanger to Color(0xFFFFF8F8),
-                ),
-            ),
-            // The primary and secondary families follow their base colors; the brighter teal on filled tracks keeps
-            // sliders and progress bars vivid.
-            BuiltInScheme(
-                "twilight",
-                "compixel.scheme.twilight",
-                mapOf(
-                    backdrop to Color(0xD90B0E1A),
-                    panel to Color(0xFF1A1F33),
-                    raised to Color(0xFF252C48),
-                    hovered to Color(0xFF2E3658),
-                    edge to Color(0xFF0E1222),
-                    highlight to Color(0xFF3A4470),
-                    frameEdge to Color(0xFF06080F),
-                    ledge to Color(0xFF11152A),
-                    slot to Color(0xFF131829),
-                    slotEdge to Color(0xFF060810),
-                    text to Color(0xFFEEF3FF),
-                    mutedText to Color(0xFF9EABD0),
-                    buttonBorder to Color(0xFF0B0E1A),
-                    switchTrack to Color(0xFF4A5480),
-                    trackEmptyLight to Color(0xFF6572A3),
-                    trackEmpty to Color(0xFF4A5480),
-                    disabledEdge to Color(0xFF4F587C),
-                    disabledText to Color(0xFF6B7598),
-                    primary to Color(0xFF177E9C),
-                    secondary to Color(0xFF3B4470),
-                    trackFilled to Color(0xFF2EA7C4),
-                    trackFilledLight to Color(0xFF62C0D6),
-                    onDanger to Color(0xFFEEF3FF),
+                    backdrop to Color(0xB8A4A4A4),
+                    scrim to Color(0x7A000000),
+                    canvas to Color(0xFFB0B0B0),
+                    field to Color(0xFFB0B0B0),
+                    panel to Color(0xFFC6C6C6),
+                    raised to Color(0xFFD4D4D4),
+                    hovered to Color(0xFFE0E0E0),
+                    pressed to Color(0xFFB8B8B8),
+                    border to Color(0xFF8B8B8B),
+                    frameEdge to Color(0xFF2B2B2B),
+                    panelRim to Color(0xFFAFAFAF),
+                    panelLedge to Color(0xFF555555),
+                    highlight to Color(0xFFFFFFFF),
+                    shadow to Color(0xFF6A6A6A),
+                    wellLight to Color(0xFFEFEFEF),
+                    disabledEdge to Color(0xFF8B8B8B),
+                    focus to Color(0xFF3A8026),
+                    rowZebra to Color(0x0B000000),
+                    rowHover to Color(0x5CFFFFFF),
+                    rowSelected to Color(0xFFE2E2E2),
+                    text to Color(0xFF222222),
+                    mutedText to Color(0xFF404040),
+                    disabledText to Color(0xFF5E5E5E),
+                    primary to Color(0xFF3A8026),
+                    primaryHover to Color(0xFF316F20),
+                    primaryPressed to Color(0xFF295E1A),
+                    primaryEdge to Color(0xFF1E4713),
+                    primaryHighlight to Color(0xFF699E59),
+                    onPrimary to Color.White,
+                    primaryContainer to Color(0xFFD5E2D2),
+                    onPrimaryContainer to Color(0xFF1F4D14),
+                    accent to Color(0xFF3A8026),
+                    accentHover to Color(0xFF316F20),
+                    accentPressed to Color(0xFF295E1A),
+                    accentEdge to Color(0xFF1E4713),
+                    accentHighlight to Color(0xFF699E59),
+                    onAccent to Color.White,
+                    accentContainer to Color(0xFFD5E2D2),
+                    onAccentContainer to Color(0xFF1F4D14),
+                    secondary to Color(0xFFD8D8D8),
+                    secondaryHover to Color(0xFFE6E6E6),
+                    secondaryPressed to Color(0xFFBDBDBD),
+                    secondaryEdge to Color(0xFF707070),
+                    secondaryHighlight to Color(0xFFEFEFEF),
+                    onSecondary to Color(0xFF222222),
+                    inlineBg to Color(0xFFCECECE),
+                    inlineHover to Color(0xFFDCDCDC),
+                    inlineEdge to Color(0xFF858585),
+                    inlineBorder to Color(0xFF6A6A6A),
+                    inlineRim to Color(0xB8FFFFFF),
+                    danger to Color(0xFFB33B40),
+                    dangerHover to Color(0xFF9C3035),
+                    dangerPressed to Color(0xFF85262B),
+                    dangerEdge to Color(0xFF5E1A1E),
+                    dangerHighlight to Color(0xFFC26266),
+                    onDanger to Color.White,
+                    dangerContainer to Color(0xFFE8CCCC),
+                    onDangerContainer to Color(0xFF8F1F26),
+                    warning to Color(0xFFB47E14),
+                    warningHover to Color(0xFF9E6E10),
+                    warningPressed to Color(0xFF8A5E0C),
+                    warningEdge to Color(0xFF634308),
+                    warningHighlight to Color(0xFFCFA146),
+                    onWarning to Color.White,
+                    warningContainer to Color(0xFFE6DAC0),
+                    onWarningContainer to Color(0xFF5E4306),
+                    slot to Color(0xFF8B8B8B),
+                    slotGrid to Color(0xFF707070),
+                    slotEdge to Color(0xFF6A6A6A),
+                    slotRim to Color(0xFFEFEFEF),
+                    slotAmountShadow to Color(0xFF3F3F3F),
+                    markedSlot to Color(0xFF7E9A7A),
+                    slotHover to Color(0xFFA2A2A2),
+                    slotHoverEdge to Color(0xFF3A8026),
+                    scrollTrack to Color(0xFF9E9E9E),
+                    scrollThumb to Color(0xFF6E6E6E),
+                    switchTrack to Color(0xFF8C8C8C),
+                    switchOffGlyph to Color(0xFF2B2B2B),
+                    trackEmpty to Color(0xFF8C8C8C),
+                    trackEmptyLight to Color(0xFFA8A8A8),
+                    trackFilled to Color(0xFF3A8026),
+                    trackFilledLight to Color(0xFF699E59),
+                    controlUnchecked to Color(0xFFB0B0B0),
+                    thumbOn to Color(0xFFD8D8D8),
+                    thumbOnHover to Color(0xFFE6E6E6),
+                    thumbOnHighlight to Color(0xFFEFEFEF),
+                    thumbOnLedge to Color(0xFF707070),
                 ),
             ),
         )
@@ -170,15 +308,24 @@ object OreColors : ColorSchema("ore") {
     private fun shade(key: String, group: String, base: ColorRole, amount: Float, default: Color) =
         derived(key, group, base, default = default) { lerp(it[base], Color.Black, amount) }
 
-    private fun bevel(key: String, amount: Float, default: Color) =
-        derived(key, "secondary", secondary, bevelLight, default = default) {
-            lerp(it[secondary], it[bevelLight], amount)
+    private fun lift(key: String, group: String, base: ColorRole, amount: Float, default: Color) =
+        derived(key, group, base, default = default) { lerp(it[base], Color.White, amount) }
+
+    private fun liftOrShade(key: String, group: String, base: ColorRole, default: Color) =
+        derived(key, group, base, default = default) {
+            val c = it[base]
+            if (c.luminance() > .20f) lerp(c, Color.Black, .14f) else lerp(c, Color.White, .12f)
         }
+
+    private fun container(key: String, group: String, surface: ColorRole, base: ColorRole, default: Color) =
+        derived(key, group, surface, base, default = default) { lerp(it[surface], it[base], .22f) }
 }
 
-private const val HOVER = .16f
-private const val PRESSED = .26f
-private const val EDGE = .48f
+private const val PRESSED = .20f
+private const val LEDGE = .46f
 
-/** Dark text on light colors, white on dark ones. */
-private fun foreground(color: Color): Color = if (color.luminance() > .179f) Color(0xFF161820) else Color.White
+/** Dark text on light colors, crisp light text on dark ones. */
+private fun foreground(color: Color): Color = if (color.luminance() > .24f) Color(0xFF222222) else Color.White
+
+private fun onContainer(container: Color, accent: Color, text: Color): Color =
+    if (container.luminance() < 0.25f) lerp(accent, Color.White, .58f) else lerp(accent, text, .42f)

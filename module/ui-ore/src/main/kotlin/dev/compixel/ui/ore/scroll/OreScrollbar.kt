@@ -21,16 +21,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.compixel.ui.ore.internal.drawKeycapBlock
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 import kotlin.math.max
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+
+/** Visual style of an [OreScrollbar] or [OreScrollTrack]. */
+enum class OreScrollbarStyle {
+    /** Quiet OreUI v2 borderless recessed channel with a clean inset flat thumb (default). */
+    Minimal,
+    /** Classic Ore beveled scrollbar: framed narrow 4dp rail with a raised 6dp 3D keycap thumb. */
+    Classic,
+}
 
 @Composable
 fun OreScrollbar(
@@ -38,8 +50,9 @@ fun OreScrollbar(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     thumbLength: Dp? = null,
-    minimumThumbLength: Dp = 15.dp,
-) = OreScrollbar(state.oreScrollbarMetrics(), modifier, enabled, thumbLength, minimumThumbLength)
+    minimumThumbLength: Dp = 14.dp,
+    style: OreScrollbarStyle = OreScrollbarStyle.Minimal,
+) = OreScrollbar(state.oreScrollbarMetrics(), modifier, enabled, thumbLength, minimumThumbLength, style)
 
 @Composable
 fun OreScrollbar(
@@ -47,8 +60,9 @@ fun OreScrollbar(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     thumbLength: Dp? = null,
-    minimumThumbLength: Dp = 15.dp,
-) = OreScrollbar(state.oreScrollbarMetrics(), modifier, enabled, thumbLength, minimumThumbLength)
+    minimumThumbLength: Dp = 14.dp,
+    style: OreScrollbarStyle = OreScrollbarStyle.Minimal,
+) = OreScrollbar(state.oreScrollbarMetrics(), modifier, enabled, thumbLength, minimumThumbLength, style)
 
 internal data class OreScrollbarMetrics(
     val visibleFraction: Float,
@@ -80,8 +94,8 @@ private fun ScrollbarAdapter.oreScrollbarMetrics(): OreScrollbarMetrics {
 }
 
 /**
- * An Ore-styled vertical scrollbar. [thumbLength] pins the thumb to an explicit length; when it is null, the thumb
- * represents the visible fraction and is at least [minimumThumbLength] tall.
+ * OreUI vertical scrollbar supporting both [OreScrollbarStyle.Minimal] (quiet borderless recessed channel + flat inset
+ * thumb) and [OreScrollbarStyle.Classic] (framed narrow rail + beveled 3D Ore keycap thumb).
  */
 @Composable
 internal fun OreScrollbar(
@@ -89,12 +103,14 @@ internal fun OreScrollbar(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     thumbLength: Dp? = null,
-    minimumThumbLength: Dp = 15.dp,
+    minimumThumbLength: Dp = 14.dp,
+    style: OreScrollbarStyle = OreScrollbarStyle.Minimal,
 ) {
     require(minimumThumbLength > 0.dp) { "minimumThumbLength must be positive" }
     require(thumbLength == null || thumbLength > 0.dp) { "thumbLength must be positive" }
 
     val colors = OreTheme.colors
+    val themeMetrics = OreTheme.metrics
     val callback by rememberUpdatedState(metrics.scrollToFraction)
     val visibleFraction by rememberUpdatedState(metrics.visibleFraction)
     val scrollScope = rememberCoroutineScope()
@@ -103,10 +119,12 @@ internal fun OreScrollbar(
     val minimumThumbLengthPx = with(density) { minimumThumbLength.toPx() }
     val scrollable = enabled && metrics.canScroll
     var pointerY by remember { mutableStateOf<Float?>(null) }
+    var dragging by remember { mutableStateOf(false) }
+    val widthDp =
+        if (style == OreScrollbarStyle.Classic) themeMetrics.scrollbarWidth.coerceAtLeast(6.dp)
+        else themeMetrics.scrollbarWidth
 
     fun resolvedThumbLength(trackHeight: Float): Float {
-        // A disabled rail still needs a recognisable thumb at its fixed top position;
-        // it must not turn into a thumb that fills and conceals the whole rail.
         val requested =
             requestedThumbLength
                 ?: if (scrollable) {
@@ -119,98 +137,133 @@ internal fun OreScrollbar(
 
     Box(
         modifier
-            // The 4dp rail is centred within the 6dp-wide thumb, whose 2dp face needs
-            // one black pixel and one bright pixel on each side.
-            .width(6.dp)
+            .width(widthDp)
             .onPointerEvent(PointerEventType.Enter) { pointerY = it.changes.firstOrNull()?.position?.y }
             .onPointerEvent(PointerEventType.Move) { pointerY = it.changes.firstOrNull()?.position?.y }
             .onPointerEvent(PointerEventType.Exit) { pointerY = null }
-            // Do not key this handler to scroll position. Moving the thumb recomposes the
-            // canvas, but replacing an active pointer-input coroutine would cancel a drag.
-            .pointerInput(scrollable, requestedThumbLength, minimumThumbLengthPx) {
+            .pointerInput(scrollable, requestedThumbLength, minimumThumbLengthPx, style) {
                 if (scrollable)
                     awaitEachGesture {
                         val down = awaitFirstDown()
                         fun move(y: Float) {
-                            val trackHeight = size.height.toFloat()
+                            val px = 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()
+                            val topInset = if (style == OreScrollbarStyle.Classic) 0f else 2f * px
+                            val bottomInset = if (style == OreScrollbarStyle.Classic) 0f else px
+                            val trackHeight = (size.height.toFloat() - topInset - bottomInset).coerceAtLeast(0f)
                             val thumb = resolvedThumbLength(trackHeight)
-                            val fraction = ((y - thumb / 2f) / (trackHeight - thumb).coerceAtLeast(1f)).coerceIn(0f, 1f)
+                            val fraction =
+                                ((y - topInset - thumb / 2f) / (trackHeight - thumb).coerceAtLeast(1f)).coerceIn(0f, 1f)
                             scrollScope.launch { callback(fraction) }
                         }
-                        move(down.position.y)
-                        down.consume()
-                        do {
-                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                            move(change.position.y)
-                            change.consume()
-                        } while (change.pressed)
+                        dragging = true
+                        try {
+                            move(down.position.y)
+                            down.consume()
+                            do {
+                                val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                                move(change.position.y)
+                                change.consume()
+                            } while (change.pressed)
+                        } finally {
+                            dragging = false
+                        }
                     }
             }
             .drawBehind {
-                val pixel = 1.dp.toPx().coerceAtLeast(1f)
-                val trackWidth = 4f * pixel
-                val trackLeft = ((size.width - trackWidth) / 2f).coerceAtLeast(0f)
-                val trackEdge = if (scrollable) colors[OreColors.edge] else colors[OreColors.disabledEdge]
-                val rail = if (scrollable) colors[OreColors.trackEmptyLight] else colors[OreColors.highlight]
-                // A plain, recessed 2dp light-grey rail inside its 1dp black frame.
-                drawRect(trackEdge, Offset(trackLeft, 0f), Size(trackWidth.coerceAtMost(size.width), size.height))
-                drawRect(
-                    rail,
-                    Offset(trackLeft + pixel, pixel),
-                    Size(
-                        (trackWidth - 2f * pixel).coerceAtLeast(0f),
-                        (size.height - 2f * pixel).coerceAtLeast(0f),
-                    ),
-                )
+                val px = 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()
+                when (style) {
+                    OreScrollbarStyle.Minimal -> {
+                        // Quiet borderless recessed channel: reserve 1dp track margin below the 1dp top cast shadow so
+                        // the thumb never collides with the top shadow strip (matching left, right, and bottom insets).
+                        drawRect(colors[OreColors.scrollTrack])
+                        drawRect(colors[OreColors.shadow], Offset.Zero, Size(size.width, px.coerceAtMost(size.height)))
 
-                val thumbHeight = resolvedThumbLength(size.height)
-                val thumbTop =
-                    if (scrollable) {
-                        (size.height - thumbHeight).coerceAtLeast(0f) * metrics.positionFraction
-                    } else {
-                        0f
+                        val innerTop = 2f * px
+                        val innerH = (size.height - 3f * px).coerceAtLeast(0f)
+                        val thumbHeight = resolvedThumbLength(innerH)
+                        val thumbTop =
+                            innerTop +
+                                if (scrollable) {
+                                    ((innerH - thumbHeight).coerceAtLeast(0f) * metrics.positionFraction)
+                                        .roundToInt()
+                                        .toFloat()
+                                } else {
+                                    0f
+                                }
+                        val thumbHovered =
+                            scrollable &&
+                                (dragging || pointerY?.let { it >= thumbTop && it <= thumbTop + thumbHeight } == true)
+                        val thumbFill =
+                            when {
+                                !scrollable -> colors[OreColors.disabledEdge].copy(alpha = 0.45f)
+                                dragging -> colors[OreColors.highlight]
+                                thumbHovered -> lerp(colors[OreColors.scrollThumb], Color.White, 0.16f)
+                                else -> colors[OreColors.scrollThumb]
+                            }
+                        val thumbW = (size.width - 2 * px).coerceAtLeast(px)
+                        drawRect(thumbFill, Offset(px, thumbTop), Size(thumbW, thumbHeight))
                     }
-                val thumbHovered =
-                    scrollable && pointerY?.let { it >= thumbTop && it <= thumbTop + thumbHeight } == true
-                val thumbEdge = if (scrollable) colors[OreColors.buttonBorder] else colors[OreColors.disabledEdge]
-                val thumbLight =
-                    if (scrollable && thumbHovered) colors[OreColors.secondaryButtonCorner]
-                    else if (scrollable) colors[OreColors.secondaryButtonLightEdge] else colors[OreColors.highlight]
-                val thumbFace =
-                    if (scrollable && thumbHovered) colors[OreColors.secondaryHover]
-                    else if (scrollable) colors[OreColors.secondary] else colors[OreColors.raised]
-                val thumbLedge = if (scrollable) colors[OreColors.secondaryEdge] else colors[OreColors.disabledText]
-                val ledgeHeight = (2.dp.toPx()).coerceAtMost((thumbHeight - 2f * pixel).coerceAtLeast(0f))
-                val brightHeight = (thumbHeight - 2f * pixel - ledgeHeight).coerceAtLeast(0f)
-                val faceHeight = (thumbHeight - 4f * pixel - ledgeHeight).coerceAtLeast(0f)
+                    OreScrollbarStyle.Classic -> {
+                        // Classic Ore beveled scrollbar: centered 4dp framed recessed rail + 6dp 3D keycap thumb
+                        val mutedEdge = lerp(colors[OreColors.frameEdge], colors[OreColors.panel], 0.45f)
+                        val trackWidth = (4f * px).coerceAtMost(size.width)
+                        val trackLeft = ((size.width - trackWidth) / 2f).roundToInt().toFloat().coerceAtLeast(0f)
+                        val trackEdge = if (scrollable) colors[OreColors.frameEdge] else mutedEdge
+                        val railFill = if (scrollable) colors[OreColors.canvas] else colors[OreColors.panel]
+                        drawRect(trackEdge, Offset(trackLeft, 0f), Size(trackWidth, size.height))
+                        val railW = (trackWidth - 2 * px).coerceAtLeast(0f)
+                        val railH = (size.height - 2 * px).coerceAtLeast(0f)
+                        if (railW > 0f && railH > 0f) {
+                            drawRect(railFill, Offset(trackLeft + px, px), Size(railW, railH))
+                        }
 
-                // The thumb copies the Ore secondary-control construction: 1dp black
-                // casing, 1dp bright inner edge, a 2dp inset face and a 2dp lower ledge.
-                drawRect(thumbEdge, Offset(0f, thumbTop), Size(size.width, thumbHeight))
-                drawRect(
-                    thumbLight,
-                    Offset(pixel, thumbTop + pixel),
-                    Size(
-                        (size.width - 2f * pixel).coerceAtLeast(0f),
-                        brightHeight,
-                    ),
-                )
-                drawRect(
-                    thumbLedge,
-                    Offset(pixel, thumbTop + thumbHeight - pixel - ledgeHeight),
-                    Size(
-                        (size.width - 2f * pixel).coerceAtLeast(0f),
-                        ledgeHeight,
-                    ),
-                )
-                drawRect(
-                    thumbFace,
-                    Offset(2f * pixel, thumbTop + 2f * pixel),
-                    Size(
-                        (size.width - 4f * pixel).coerceAtLeast(0f),
-                        faceHeight,
-                    ),
-                )
+                        val thumbHeight = resolvedThumbLength(size.height).roundToInt().toFloat()
+                        val thumbTop =
+                            if (scrollable) {
+                                ((size.height - thumbHeight).coerceAtLeast(0f) * metrics.positionFraction)
+                                    .roundToInt()
+                                    .toFloat()
+                            } else {
+                                0f
+                            }
+                        val thumbHovered =
+                            scrollable &&
+                                (dragging || pointerY?.let { it >= thumbTop && it <= thumbTop + thumbHeight } == true)
+                        val thumbEdge = if (scrollable) colors[OreColors.frameEdge] else mutedEdge
+                        val thumbFace =
+                            when {
+                                !scrollable -> lerp(colors[OreColors.panel], colors[OreColors.secondary], 0.45f)
+                                dragging -> colors[OreColors.secondaryPressed]
+                                thumbHovered -> colors[OreColors.secondaryHover]
+                                else -> colors[OreColors.secondary]
+                            }
+                        val thumbRim =
+                            when {
+                                !scrollable -> lerp(thumbFace, colors[OreColors.highlight], 0.25f)
+                                dragging || thumbHovered ->
+                                    lerp(colors[OreColors.secondaryHighlight], Color.White, 0.22f)
+                                else -> colors[OreColors.secondaryHighlight]
+                            }
+                        val thumbLedge =
+                            if (scrollable) colors[OreColors.secondaryEdge]
+                            else lerp(thumbFace, colors[OreColors.shadow], 0.55f)
+                        val ledgeHeight = (2f * px).coerceAtMost((thumbHeight - 3f * px).coerceAtLeast(0f))
+
+                        drawKeycapBlock(
+                            x = 0f,
+                            y = thumbTop,
+                            width = size.width,
+                            height = thumbHeight,
+                            px = px,
+                            ledge = ledgeHeight,
+                            outerEdge = thumbEdge,
+                            fill = thumbFace,
+                            rim = thumbRim,
+                            ledgeColor = thumbLedge,
+                            depressed = false,
+                        )
+                    }
+                }
             }
     )
 }

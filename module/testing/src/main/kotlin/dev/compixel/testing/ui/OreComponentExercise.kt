@@ -144,7 +144,7 @@ class OreComponentExercise(private val model: DemoModel, private val page: DemoP
                         session.pointer(PointerInput(PointerAction.PRESS, p.x, p.y, MouseButton.LEFT))
                         session.pointer(PointerInput(PointerAction.RELEASE, p.x, p.y, MouseButton.LEFT))
                     }
-                    40 -> model.itemBrowser.scrollTarget = 120
+                    40 -> model.itemBrowser.scrollTarget = 126
                     60 -> {
                         exercised = true
                     }

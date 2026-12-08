@@ -3,19 +3,28 @@ package dev.compixel.demo.preview
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.compixel.ui.ore.display.OreBadge
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OrePixelArt
 import dev.compixel.ui.ore.display.OreText
+import dev.compixel.ui.ore.display.OreTone
+import dev.compixel.ui.ore.input.OreTextField
+import dev.compixel.ui.ore.layout.OreCard
+import dev.compixel.ui.ore.layout.OreCardStyle
+import dev.compixel.ui.ore.layout.OreDivider
 import dev.compixel.ui.ore.layout.OreSurface
 import dev.compixel.ui.ore.layout.OreSurfaceStyle
+import dev.compixel.ui.ore.scroll.OreScrollbar
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.resources.VectorIcon
 
 /** A domain icon kept by its consumer rather than the library, in Ore's pixel style. */
 internal val DemoNetworkArt =
@@ -38,90 +47,306 @@ internal val DemoNetworkArt =
         "................",
     )
 
+/** Official Pixelarticons (MIT) 24×24 GitHub Octocat outline mark for the showcase footer. */
+internal val DemoGitHubIcon: VectorIcon =
+    VectorIcon.parseSvg(
+        "compixel:demo/github.svg",
+        """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" shape-rendering="crispEdges"><path fill="currentColor" d="M5 2h4v2H7v2H5V2Zm0 10H3V6h2v6Zm2 2H5v-2h2v2Zm2 2v-2H7v2H3v-2H1v2h2v2h4v4h2v-4h2v-2H9Zm0 0v2H7v-2h2Zm6-12v2H9V4h6Zm4 2h-2V4h-2V2h4v4Zm0 6V6h2v6h-2Zm-2 2v-2h2v2h-2Zm-2 2v-2h2v2h-2Zm0 2h-2v-2h2v2Zm0 0h2v4h-2v-4Z"/></svg>"""
+            .toByteArray(),
+    )
+
 private class GlyphFamily(val english: String, val chinese: String, val glyphs: List<OreGlyph>)
 
 private val glyphFamilies =
     listOf(
         GlyphFamily(
-            "Arrows",
-            "箭头",
-            listOf(OreGlyph.ArrowUp, OreGlyph.ArrowRight, OreGlyph.ArrowDown, OreGlyph.ArrowLeft),
+            "Navigation",
+            "导航",
+            listOf(
+                OreGlyph.ArrowUp,
+                OreGlyph.ArrowRight,
+                OreGlyph.ArrowDown,
+                OreGlyph.ArrowLeft,
+                OreGlyph.ChevronUp,
+                OreGlyph.ChevronRight,
+                OreGlyph.ChevronDown,
+                OreGlyph.ChevronLeft,
+                OreGlyph.Bars,
+                OreGlyph.EllipsisHorizontal,
+                OreGlyph.EllipsisVertical,
+                OreGlyph.Home,
+            ),
         ),
         GlyphFamily(
-            "Chevrons",
-            "折角",
-            listOf(OreGlyph.ChevronUp, OreGlyph.ChevronRight, OreGlyph.ChevronDown, OreGlyph.ChevronLeft),
+            "Actions",
+            "操作",
+            listOf(
+                OreGlyph.Plus,
+                OreGlyph.Minus,
+                OreGlyph.Cross,
+                OreGlyph.Checkmark,
+                OreGlyph.MagnifyingGlass,
+                OreGlyph.Pencil,
+                OreGlyph.Trash,
+                OreGlyph.Copy,
+                OreGlyph.Undo,
+                OreGlyph.Redo,
+                OreGlyph.CycleArrows,
+            ),
         ),
-        GlyphFamily("Marks", "符号", listOf(OreGlyph.Plus, OreGlyph.Minus, OreGlyph.Cross, OreGlyph.Checkmark)),
-        GlyphFamily("Menus", "菜单", listOf(OreGlyph.Bars, OreGlyph.EllipsisHorizontal, OreGlyph.EllipsisVertical)),
+        GlyphFamily(
+            "Controls",
+            "控制与窗口",
+            listOf(
+                OreGlyph.Gear,
+                OreGlyph.Sliders,
+                OreGlyph.Funnel,
+                OreGlyph.Sort,
+                OreGlyph.Play,
+                OreGlyph.Pause,
+                OreGlyph.Stop,
+                OreGlyph.Maximize,
+                OreGlyph.Minimize,
+            ),
+        ),
         GlyphFamily(
             "Status",
-            "状态",
+            "状态与反馈",
             listOf(
                 OreGlyph.CheckmarkCircle,
                 OreGlyph.InformationCircle,
                 OreGlyph.ExclamationCircle,
                 OreGlyph.ExclamationTriangle,
+                OreGlyph.Help,
             ),
         ),
         GlyphFamily(
-            "Tools",
-            "工具",
+            "Toggle & Security",
+            "开关与标记",
             listOf(
-                OreGlyph.MagnifyingGlass,
-                OreGlyph.Pencil,
-                OreGlyph.Trash,
-                OreGlyph.Gear,
-                OreGlyph.Sliders,
-                OreGlyph.Funnel,
-                OreGlyph.CycleArrows,
+                OreGlyph.Lock,
+                OreGlyph.Unlock,
+                OreGlyph.Eye,
+                OreGlyph.EyeOff,
+                OreGlyph.Pin,
+                OreGlyph.Bookmark,
+                OreGlyph.Star,
+            ),
+        ),
+        GlyphFamily(
+            "File & Data",
+            "文件与数据",
+            listOf(
+                OreGlyph.Folder,
+                OreGlyph.Document,
+                OreGlyph.Save,
+                OreGlyph.Download,
+                OreGlyph.Upload,
+                OreGlyph.Link,
             ),
         ),
     )
 
-/** Every built-in glyph by family, at two sizes, plus colors, scaling and a consumer-defined icon. */
+/** Dedicated icon showcase: 50 built-in 16px SVG glyphs, live search & size/tint inspector, plus custom OrePixelArt. */
 @Composable
-internal fun IconsPage(label: (String, String) -> String) {
-    Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        OreText(label("Icons", "图标"), style = OreTheme.typography.title)
-        for (family in glyphFamilies) {
-            OreText(label(family.english, family.chinese), color = OreTheme.colors[OreColors.mutedText])
-            IconSamples(family.glyphs.map { it.art to it.name })
+internal fun IconsPage(model: DemoModel) {
+    val colors = OreTheme.colors
+    var iconFilter by remember { mutableStateOf("") }
+    var selectedGlyph by remember { mutableStateOf(OreGlyph.Gear) }
+    val scroll = rememberScrollState()
+    val filteredFamilies =
+        remember(iconFilter) {
+            val q = iconFilter.trim()
+            if (q.isEmpty()) glyphFamilies
+            else
+                glyphFamilies.mapNotNull { family ->
+                    val hits =
+                        family.glyphs.filter {
+                            it.name.contains(q, ignoreCase = true) || it.iconId.contains(q, ignoreCase = true)
+                        }
+                    if (hits.isEmpty()) null else GlyphFamily(family.english, family.chinese, hits)
+                }
         }
-        OreText(label("Sizes and colors", "尺寸与颜色"), color = OreTheme.colors[OreColors.mutedText])
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            for (size in listOf(8, 12, 16, 24)) OreIcon(OreGlyph.Gear, Modifier.size(size.dp))
-            for (color in
-                listOf(
-                    OreTheme.colors[OreColors.primary],
-                    OreTheme.colors[OreColors.danger],
-                    OreTheme.colors[OreColors.mutedText],
-                )) {
-                OreIcon(OreGlyph.Gear, Modifier.size(16.dp), color)
+    val totalShown = filteredFamilies.sumOf { it.glyphs.size }
+
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        ShowcasePageHeader(
+            title = model.tr("Icons (50 SVG)", "图标库（50 枚 16px 矢量）"),
+            subtitle =
+                model.tr(
+                    "Built-in OreGlyph vectors rendered via OreIcon, plus custom OrePixelArt bitmaps.",
+                    "全部 50 枚内置 OreGlyph 矢量图标（OreIcon 渲染）与自定义 OrePixelArt 像素画。",
+                ),
+            apiTag = "OreIcon",
+        )
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OreTextField(
+                value = iconFilter,
+                onValueChange = { iconFilter = it },
+                modifier = Modifier.weight(1f),
+                placeholder = model.tr("Filter 50 glyphs by name or ID…", "按名称或 ID 搜索 50 枚图标…"),
+                leadingIcon = OreGlyph.MagnifyingGlass,
+            )
+            OreBadge("$totalShown / ${OreGlyph.entries.size}", tone = OreTone.Neutral)
+        }
+        // Live inspector for the selected glyph: sizes, semantic tints, and shadow comparison.
+        OreSurface(Modifier.fillMaxWidth(), style = OreSurfaceStyle.Flat) {
+            Row(
+                Modifier.fillMaxWidth().padding(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                    OreText("OreGlyph.${selectedGlyph.name}", style = OreTheme.typography.label)
+                    OreText(
+                        selectedGlyph.iconId,
+                        style = OreTheme.typography.mono,
+                        color = colors[OreColors.mutedText],
+                    )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    for (dpSize in listOf(8, 12, 16, 20)) {
+                        OreIcon(selectedGlyph, Modifier.size(dpSize.dp), shadowColor = Color.Transparent)
+                    }
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OreIcon(
+                        selectedGlyph,
+                        Modifier.size(14.dp),
+                        colors[OreColors.primary],
+                        shadowColor = Color.Transparent,
+                    )
+                    OreIcon(
+                        selectedGlyph,
+                        Modifier.size(14.dp),
+                        colors[OreColors.warning],
+                        shadowColor = Color.Transparent,
+                    )
+                    OreIcon(
+                        selectedGlyph,
+                        Modifier.size(14.dp),
+                        colors[OreColors.danger],
+                        shadowColor = Color.Transparent,
+                    )
+                    OreIcon(
+                        selectedGlyph,
+                        Modifier.size(14.dp),
+                        colors[OreColors.mutedText],
+                        shadowColor = Color.Transparent,
+                    )
+                }
             }
         }
-        OreText(label("Consumer pixel art", "消费者自定义图标"), color = OreTheme.colors[OreColors.mutedText])
-        IconSamples(listOf(DemoNetworkArt to "OrePixelArt"))
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                Modifier.fillMaxSize().padding(end = OreTheme.metrics.scrollbarWidth + 4.dp).verticalScroll(scroll),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                if (filteredFamilies.isEmpty()) {
+                    OreSurface(Modifier.fillMaxWidth().height(64.dp), style = OreSurfaceStyle.Recessed) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            OreText(
+                                model.tr("No glyphs match \"$iconFilter\"", "没有匹配 “$iconFilter” 的图标"),
+                                color = colors[OreColors.mutedText],
+                            )
+                        }
+                    }
+                } else {
+                    for (family in filteredFamilies) {
+                        OreText(
+                            model.tr(family.english, family.chinese) + " (${family.glyphs.size})",
+                            style = OreTheme.typography.label,
+                            color = colors[OreColors.mutedText],
+                        )
+                        GlyphSamples(family.glyphs, selectedGlyph) { selectedGlyph = it }
+                    }
+                }
+                OreDivider()
+                ShowcaseGroup(
+                    title = model.tr("Custom pixel art (OrePixelArt)", "自定义像素画（OrePixelArt）"),
+                    description =
+                        model.tr(
+                            "Inline consumer-defined pixel grids rendered sharply at any dp size.",
+                            "模组自定义像素点阵图标，支持任意 dp 尺寸无损锐利缩放。",
+                        ),
+                ) {
+                    OreSurface(Modifier.fillMaxWidth(), style = OreSurfaceStyle.Recessed) {
+                        Row(
+                            Modifier.padding(6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            OreIcon(DemoNetworkArt, Modifier.size(10.dp))
+                            OreIcon(DemoNetworkArt, Modifier.size(14.dp))
+                            OreIcon(DemoNetworkArt, Modifier.size(20.dp))
+                            OreIcon(DemoNetworkArt, Modifier.size(16.dp), colors[OreColors.primary])
+                            Column {
+                                OreText("DemoNetworkArt", style = OreTheme.typography.label)
+                                OreText(
+                                    model.tr("16×16 ASCII grid · crisp pixel snapping", "16×16 字符点阵 · 像素对齐"),
+                                    style = OreTheme.typography.caption,
+                                    color = colors[OreColors.mutedText],
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            OreScrollbar(scroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
+        }
     }
 }
 
 @Composable
-private fun IconSamples(samples: List<Pair<OrePixelArt, String>>) {
-    samples.chunked(3).forEach { row ->
+private fun GlyphSamples(glyphs: List<OreGlyph>, selected: OreGlyph, onSelect: (OreGlyph) -> Unit) {
+    val colors = OreTheme.colors
+    glyphs.chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            for ((art, name) in row) {
-                OreSurface(Modifier.weight(1f), style = OreSurfaceStyle.Inset) {
+            for (glyph in row) {
+                val isSelected = glyph == selected
+                OreCard(
+                    modifier = Modifier.weight(1f),
+                    style = if (isSelected) OreCardStyle.Outlined else OreCardStyle.Filled,
+                    selected = isSelected,
+                    onClick = { onSelect(glyph) },
+                    contentPadding = PaddingValues(horizontal = 5.dp, vertical = 4.dp),
+                ) {
                     Row(
-                        Modifier.padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        OreIcon(art, Modifier.size(16.dp))
-                        OreIcon(art)
-                        OreText(name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        OreIcon(
+                            glyph,
+                            Modifier.size(12.dp),
+                            color = if (isSelected) colors[OreColors.accent] else colors[OreColors.text],
+                            shadowColor = Color.Transparent,
+                        )
+                        Column(Modifier.weight(1f)) {
+                            OreText(
+                                glyph.name,
+                                style = OreTheme.typography.label,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            OreText(
+                                glyph.iconId,
+                                style = OreTheme.typography.caption,
+                                color = colors[OreColors.mutedText],
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }

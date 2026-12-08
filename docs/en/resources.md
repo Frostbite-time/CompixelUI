@@ -65,13 +65,16 @@ Missing or undecodable images show a magenta-and-black checkerboard and produce 
 
 Compositions using the same path share one decoded image. It leaves the cache when its last user leaves the composition; existing recorded frames retain their pixels. Consumers do not close the painter or its image.
 
-## Replace Ore's font
+## Replace Ore's fonts
 
-Ore automatically reads `compixel:font/compixel.ttf`. A resource pack replaces the bundled font by providing:
+Ore ships two bundled fonts and automatically reads both through Minecraft's resource manager:
 
 ```text
 assets/compixel/font/compixel.ttf
+assets/compixel/font/compixel_modern.ttf
 ```
+
+`compixel.ttf` is the default Java Edition pixel font (`OreFontStyle.Pixel`), and `compixel_modern.ttf` is the optional squared modern font (`OreFontStyle.Modern` / `OreTheme.fonts.modern`). A resource pack can replace either file independently.
 
 The bundled font stays XZ-compressed in the mod archive. At startup CompixelUI unpacks it into a required, hidden built-in resource pack at the bottom of Minecraft's pack stack. Minecraft's resource manager exposes the ordinary TTF path and handles pack priority and reloads for it.
 

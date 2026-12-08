@@ -185,7 +185,8 @@ fun OreColorPicker(
             Canvas(Modifier.size(24.dp)) {
                 drawChecker()
                 drawRect(color)
-                drawRect(theme[OreColors.edge], style = Stroke(1.dp.toPx()))
+                drawRect(theme[OreColors.frameEdge], style = Stroke(1.dp.toPx()))
+                if (!enabled) drawRect(theme[OreColors.panel].copy(alpha = .55f))
             }
             OreTextField(
                 hex,
@@ -330,9 +331,9 @@ private fun ColorTrack(
     ) {
         if (checker) drawChecker()
         drawRect(Brush.horizontalGradient(colors))
-        drawRect(theme[OreColors.edge], style = Stroke(1.dp.toPx()))
+        drawRect(theme[OreColors.frameEdge], style = Stroke(1.dp.toPx()))
         val x = (value * size.width).coerceIn(2.dp.toPx(), (size.width - 2.dp.toPx()).coerceAtLeast(2.dp.toPx()))
-        drawRect(theme[OreColors.edge], Offset(x - 2.dp.toPx(), 0f), Size(4.dp.toPx(), size.height))
+        drawRect(theme[OreColors.frameEdge], Offset(x - 2.dp.toPx(), 0f), Size(4.dp.toPx(), size.height))
         drawRect(
             Color.White,
             Offset(x - 1.dp.toPx(), 1.dp.toPx()),

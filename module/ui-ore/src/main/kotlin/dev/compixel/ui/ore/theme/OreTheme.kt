@@ -9,6 +9,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
 import dev.compixel.ui.UiDesign
 import dev.compixel.ui.ore.internal.CompixelFont
 import dev.compixel.ui.ore.overlay.OreTextContextMenu
@@ -19,45 +20,83 @@ import dev.compixel.ui.theme.colors
 
 private val LocalOreColors = staticCompositionLocalOf { OreColors.defaults }
 private val LocalOreTypography = staticCompositionLocalOf { OreTypography() }
-internal val LocalOreContentColor = compositionLocalOf { Color(0xFFF2F3F4) }
+private val LocalOreMetrics = staticCompositionLocalOf { OreMetrics.Standard }
+private val LocalOreFontStyle = staticCompositionLocalOf { OreFontStyle.Pixel }
+internal val LocalOreContentColor = compositionLocalOf { Color(0xFFECEEF5) }
+internal val LocalOreIconShadowColor = compositionLocalOf<Color?> { null }
+internal val LocalOreTextStyle = compositionLocalOf<TextStyle?> { null }
 
 object OreTheme {
     /** The Ore colors of the surrounding [OreTheme], read with `colors[OreColors.panel]`. */
     val colors: ColorValues
         @Composable get() = LocalOreColors.current
 
+    val metrics: OreMetrics
+        @Composable get() = LocalOreMetrics.current
+
+    val fontStyle: OreFontStyle
+        @Composable get() = LocalOreFontStyle.current
+
+    /**
+     * Both built-in reloadable OreUI font families:
+     * - `fonts.pixel`: default Compixel pixel font (`compixel:font/compixel.ttf`).
+     * - `fonts.modern`: squared-geometric modern font (`compixel:font/compixel_modern.ttf`, Chakra Petch + IBM Plex
+     *   Sans SC) for places that explicitly request modern typography.
+     */
+    val fonts: OreFonts
+        @Composable
+        get() {
+            val pixel = fontResource(CompixelFont.RESOURCE_PATH, CompixelFont.family)
+            val modern = fontResource(CompixelFont.MODERN_RESOURCE_PATH, CompixelFont.modernFamily)
+            return remember(pixel, modern) { OreFonts(pixel = pixel, modern = modern) }
+        }
+
     val typography: OreTypography
         @Composable
         get() {
             val styles = LocalOreTypography.current
-            val font = fontResource(CompixelFont.RESOURCE_PATH, CompixelFont.family)
+            val activeFontStyle = LocalOreFontStyle.current
+            val font =
+                when (activeFontStyle) {
+                    OreFontStyle.Pixel -> fontResource(CompixelFont.RESOURCE_PATH, CompixelFont.family)
+                    OreFontStyle.Modern -> fontResource(CompixelFont.MODERN_RESOURCE_PATH, CompixelFont.modernFamily)
+                }
             return remember(styles, font) {
                 styles.copy(
-                    body = styles.body.copy(fontFamily = styles.body.fontFamily ?: font),
+                    display = styles.display.copy(fontFamily = styles.display.fontFamily ?: font),
+                    headline = styles.headline.copy(fontFamily = styles.headline.fontFamily ?: font),
                     title = styles.title.copy(fontFamily = styles.title.fontFamily ?: font),
+                    body = styles.body.copy(fontFamily = styles.body.fontFamily ?: font),
+                    label = styles.label.copy(fontFamily = styles.label.fontFamily ?: font),
                     caption = styles.caption.copy(fontFamily = styles.caption.fontFamily ?: font),
+                    mono = styles.mono.copy(fontFamily = styles.mono.fontFamily ?: font),
                 )
             }
         }
 }
 
 /**
- * Gives [content] Ore's [colors] and [typography]: its controls, text selection and text-field menus. A mod's own
- * design can pass Ore colors made from its own, as `OreColors.values(OreColors.slot to modColors[ModColors.slot],
- * ...)`.
+ * Gives [content] Ore's [colors], [typography], [metrics], and [fontStyle]: its controls, text selection and text-field
+ * menus. By default [fontStyle] is [OreFontStyle.Pixel] (Compixel); wrap specific modern sections with
+ * `OreTheme(fontStyle = OreFontStyle.Modern)` or read `OreTheme.fonts.modern` directly.
  */
 @Composable
 fun OreTheme(
     colors: ColorValues = OreTheme.colors,
     typography: OreTypography = LocalOreTypography.current,
+    metrics: OreMetrics = LocalOreMetrics.current,
+    fontStyle: OreFontStyle = LocalOreFontStyle.current,
     content: @Composable () -> Unit,
 ) {
     require(colors.schema === OreColors) { "OreTheme needs Ore colors, not ${colors.schema}" }
-    val selection = remember(colors) { TextSelectionColors(colors[OreColors.primary], colors[OreColors.selection]) }
+    val selection = remember(colors) { TextSelectionColors(colors[OreColors.accent], colors[OreColors.selection]) }
     CompositionLocalProvider(
         LocalOreColors provides colors,
         LocalOreTypography provides typography,
+        LocalOreMetrics provides metrics,
+        LocalOreFontStyle provides fontStyle,
         LocalOreContentColor provides colors[OreColors.text],
+        LocalOreIconShadowColor provides null,
         LocalTextSelectionColors provides selection,
         LocalContextMenuRepresentation provides OreTextContextMenu,
         content = content,

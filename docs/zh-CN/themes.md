@@ -8,19 +8,16 @@ CompixelUI 界面的颜色来自配色。玩家可以在游戏里切换配色、
 
 ## 内置配色
 
-Ore 自带三套配色：
+Ore 自带两套内置配色：
 
 | 配色 | 外观 |
 | --- | --- |
-| 默认 | 原汁原味的 Ore 风格：深灰面板、浅色文字、绿色点缀 |
-| 浅色 | 浅灰金属面板、深色文字、紫色点缀 |
-| 暮光 | 深蓝面板、淡色文字、青色点缀 |
+| 默认（深色） | 冷炭靛石面板（`#2D2F3C`）、无外框深凹槽（`#242631`）、沉稳板岩灰次按钮、赛特斯蓝主操作按钮 |
+| 浅色 | 经典 Minecraft 原版 `#C6C6C6` 面板、`#B0B0B0` 凹槽、`#8B8B8B` 物品槽、祖母绿主按钮与干净中性选中行 |
 
 ![浅色配色下的 Ore 控件](../assets/ore-light.png)
 
-![暮光配色下的 Ore 控件](../assets/ore-twilight.png)
-
-以自己的名义使用 Ore 风格的模组，在自己的配色之外也提供这三套。
+以自己的名义使用 Ore 风格的模组，在自己的配色之外也提供这两套。
 
 ## 在游戏中修改颜色
 
@@ -98,7 +95,7 @@ Ore 自带三套配色：
 {
   "format": 1,
   "default": "ocean",
-  "order": ["ocean", "default", "light", "twilight"]
+  "order": ["ocean", "default", "light"]
 }
 ```
 
@@ -126,58 +123,61 @@ Ore 自带三套配色：
 | --- | --- |
 | `backdrop` | 界面后方盖住游戏画面的暗色蒙层 |
 | `scrim` | 对话框后方的暗色蒙层 |
-| `panel` | 主面板、输入框等的背景 |
-| `raised` | 凸起区域、标题栏和部分提示框 |
-| `hovered` | 悬停时的列表行、图标按钮等 |
-| `edge` | 控件的暗边和分隔线 |
-| `highlight` | 面板、槽位等的亮边 |
-| `frameEdge` | 窗口的外框 |
-| `ledge` | 窗口或面板底部体现厚度的边条 |
-| `bevelLight` | 自动生成高光时混入的颜色，通常是白色 |
-| `text` | 正文和输入的文字 |
-| `mutedText` | 次要说明和占位文字 |
-| `disabledText` | 禁用控件上的文字 |
+| `canvas` | 深凹槽、画布区与导航条底面 |
+| `field` | 文本输入框底面 |
+| `panel` | 主面板与窗口底面 |
+| `raised` | 卡片、工具栏与抬起表面 |
+| `hovered` | 悬停时的控件与表面 |
+| `pressed` | 按下时的表面 |
+| `border` | 1 dp 结构发丝边框与分隔线 |
+| `frameEdge` | 外壳、按钮与输入框的 1 dp 深色外框 |
+| `panelRim` | 面板外壳的 1 dp 柔和内包边 |
+| `panelLedge` | 面板外壳与凸起卡片底部的立体台阶 |
+| `highlight` | 90° 垂直顶光在外壳与凸起表面顶部的受光边 |
+| `shadow` | 凹槽顶部的内投影与蚀刻暗缝 |
+| `wellLight` | 凹槽底部的微弱反光沿 |
 | `disabledEdge` | 禁用控件的边框 |
-| `ink` | 供模组使用的深色文字色 |
-| `focus` | 获得焦点的控件的外框 |
-| `slot` | 物品槽背景 |
-| `slotEdge` | 物品槽暗边 |
+| `focus` | 焦点环 |
+| `rowZebra` | 列表、树与菜单的隔行斑马纹底色 |
+| `rowHover` | 无边框列表、树与侧栏的悬停底色 |
+| `rowSelected` | 列表、树、菜单、标签与侧栏的沉稳选中底色 |
+| `text` | 正文和输入的文字 |
+| `mutedText` | 次要说明、标签和占位文字 |
+| `disabledText` | 禁用控件上的文字 |
+| `accent` | 选中指示条、焦点环、激活页签与信息强调色 |
+| `primary` | 主要操作按钮、开启态开关、滑块与单选分段选中态 |
+| `secondary` | 沉稳触觉次要按钮键帽 |
+| `danger` | 危险按钮与错误边框 |
+| `warning` | 警告操作按钮、警告徽章与提示横幅 |
+| `inlineBg` / `inlineHover` / `inlineEdge` / `inlineBorder` / `inlineRim` | 行内轻按钮的各状态颜色 |
+| `slot` | 物品槽底色 |
+| `slotGrid` | `OreSlotGroup` 内部 2 dp（`1 dp + 1 dp`）网格分隔槽缝 |
+| `slotEdge` | 槽位托盘顶部投影 |
+| `slotRim` | 槽位托盘底部反光沿 |
 | `slotAmount` | 物品槽上的数量 |
 | `slotAmountShadow` | 物品槽数量下方一像素的投影 |
-| `primary` | 主要按钮和选中状态 |
-| `secondary` | 次要按钮等 |
-| `buttonBorder` | 按钮外框，以及滚动条滑块的外框 |
-| `danger` | 危险按钮，以及输入错误提示 |
-| `switchTrack` | 未打开的开关轨道，以及未选中的单选框 |
-| `trackEmpty` | 滑块的未填充部分 |
-| `trackEmptyLight` | 未填充部分的亮边，以及滚动条轨道 |
+| `scrollTrack` | 无外框凹槽滚动通道 |
+| `scrollThumb` | 滚动条滑块 |
+| `switchTrack` / `switchOffGlyph` | 开关关闭态轨道底色与像素 `O` 图标 |
+| `thumbOn` | 开关与滑块握把面色 |
 
 下面这些颜色跟随别的颜色，直到文件或玩家设置它们：
 
 | 名称 | 出现在哪里 | 跟随 |
 | --- | --- | --- |
-| `selection` | 输入框里选中的文字 | `primary` |
-| `markedSlot` | 被标记的物品槽背景 | `slot`、`primary` |
-| `slotHover` | 悬停时混入物品槽的颜色 | `slot`、`primary` |
-| `slotHoverEdge` | 悬停或被标记的物品槽的边框 | `primary`、`bevelLight` |
-| `primaryHover` | 悬停时的主要按钮 | `primary` |
-| `primaryPressed` | 按下时的主要按钮等 | `primary` |
-| `primaryEdge` | 主色控件的暗边和底边 | `primary` |
-| `onPrimary` | 主色上的文字、图标和勾选标记 | `primary` |
-| `trackFilled` | 滑块的已填充部分 | `primary` |
-| `trackFilledLight` | 已填充部分的亮边 | `primary`、`bevelLight` |
-| `secondaryHover` | 部分次色控件的悬停色；次要按钮用 `secondaryButtonActive` | `secondary` |
-| `secondaryPressed` | 部分次色控件的按下色；次要按钮用 `secondaryButtonActive` | `secondary` |
-| `secondaryEdge` | 次色控件的暗边和底边 | `secondary` |
-| `onSecondary` | 次色上的文字和图标 | `secondary` |
-| `secondaryButtonActive` | 悬停或按下时的次要按钮面色 | `secondary` |
-| `secondaryButtonLightEdge` | 次要按钮上边和左边的倒角 | `secondary`、`bevelLight` |
-| `secondaryButtonDarkEdge` | 次要按钮下边和右边的倒角 | `secondary`、`bevelLight` |
-| `secondaryButtonCorner` | 两种倒角之间的转角像素 | `secondary`、`bevelLight` |
-| `dangerHover` | 悬停时的危险按钮 | `danger` |
-| `dangerPressed` | 按下时的危险按钮 | `danger` |
-| `dangerEdge` | 危险按钮的暗边和底边 | `danger` |
-| `onDanger` | 危险按钮上的文字和图标 | `danger` |
+| `selection` | 输入框里选中的文字 | `accent` |
+| `accentHover` / `accentPressed` / `accentEdge` / `accentHighlight` / `onAccent` | 强调按钮状态、台阶、高光与文字 | `accent` |
+| `accentContainer` / `onAccentContainer` | 强调柔和容器（选中行、Chip、徽章）及其文字 | `panel`、`accent`、`text` |
+| `primaryHover` / `primaryPressed` / `primaryEdge` / `primaryHighlight` / `onPrimary` | 主按钮状态、台阶、高光与文字 | `primary` |
+| `primaryContainer` / `onPrimaryContainer` | 正向柔和容器及其文字 | `panel`、`primary`、`text` |
+| `secondaryHover` / `secondaryPressed` / `secondaryEdge` / `secondaryHighlight` / `onSecondary` | 次要按钮状态、台阶、高光与文字 | `secondary` |
+| `dangerHover` / `dangerPressed` / `dangerEdge` / `dangerHighlight` / `onDanger` | 危险按钮状态、台阶、高光与文字 | `danger` |
+| `dangerContainer` / `onDangerContainer` | 错误柔和容器与高对比错误文字 | `panel`、`danger`、`text` |
+| `warningHover` / `warningPressed` / `warningEdge` / `warningHighlight` / `onWarning` | 警告按钮状态、台阶、高光与白色前景 | `warning` |
+| `warningContainer` / `onWarningContainer` | 警告柔和容器与警告文字 | `panel`、`warning`、`text` |
+| `markedSlot` / `slotHover` / `slotHoverEdge` | 标记与悬停物品槽状态 | `slot`、`accent`、`focus` |
+| `trackEmpty` / `trackFilled` | 滑块与进度条轨道 | `canvas`、`accent` |
+| `thumbOnHighlight` / `thumbOnLedge` | 激活握把高光与底台阶 | `thumbOn` |
 
 ## 在游戏中试用
 

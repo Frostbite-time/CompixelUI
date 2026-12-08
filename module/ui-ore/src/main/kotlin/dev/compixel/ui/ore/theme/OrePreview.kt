@@ -18,16 +18,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.compixel.ui.ore.button.OreButton
 import dev.compixel.ui.ore.button.OreButtonStyle
+import dev.compixel.ui.ore.display.OreBadge
 import dev.compixel.ui.ore.display.OreText
+import dev.compixel.ui.ore.display.OreTone
 import dev.compixel.ui.ore.input.OreSlider
 import dev.compixel.ui.ore.input.OreTextField
 import dev.compixel.ui.ore.inventory.OreSlot
+import dev.compixel.ui.ore.inventory.OreSlotGroup
 import dev.compixel.ui.ore.layout.OrePanel
 import dev.compixel.ui.ore.navigation.OreListItem
 import dev.compixel.ui.ore.selection.OreCheckbox
 import dev.compixel.ui.ore.selection.OreRadioButton
+import dev.compixel.ui.ore.selection.OreSegmentedButton
 import dev.compixel.ui.ore.selection.OreSwitch
-import dev.compixel.ui.ore.selection.OreTabButton
 
 /**
  * What the color editor shows for Ore: one of each kind of control, in their usual states; without words to translate.
@@ -39,14 +42,14 @@ internal fun OrePreview() {
     var value by remember { mutableFloatStateOf(.6f) }
     var text by remember { mutableStateOf("Aa 123") }
     val colors = OreTheme.colors
-    OrePanel("Ore", Modifier.width(220.dp).heightIn(max = 226.dp)) {
+    OrePanel("Ore", Modifier.width(226.dp).heightIn(max = 236.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            OreTabButton(listOf("I", "II", "III"), tab, { tab = it })
+            OreSegmentedButton(listOf("I", "II", "III"), tab, { tab = it }, Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                OreButton("Aa", {})
+                OreButton("Aa", {}, style = OreButtonStyle.Primary)
+                OreButton("Aa", {}, style = OreButtonStyle.Warning)
                 OreButton("Aa", {}, style = OreButtonStyle.Secondary)
                 OreButton("Aa", {}, style = OreButtonStyle.Destructive)
-                OreButton("Aa", {}, enabled = false)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OreSwitch(checked, { checked = it })
@@ -55,11 +58,17 @@ internal fun OrePreview() {
                 OreSlider(value, { value = it }, Modifier.weight(1f))
             }
             OreTextField(text, { text = it })
-            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                OreSlot {}
-                OreSlot(highlighted = true) {}
-                OreSlot(marked = true) {}
-                OreSlot(marked = true, highlighted = true) {}
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OreSlotGroup {
+                    Row {
+                        OreSlot {}
+                        OreSlot(highlighted = true) {}
+                        OreSlot(marked = true) {}
+                        OreSlot(marked = true, highlighted = true) {}
+                    }
+                }
+                OreBadge("OK", tone = OreTone.Primary)
+                OreBadge("!", tone = OreTone.Warning)
             }
             OreListItem(true, {}, Modifier.fillMaxWidth()) { OreText("Aa") }
             OreListItem(false, {}, Modifier.fillMaxWidth()) { OreText("Aa", color = colors[OreColors.mutedText]) }

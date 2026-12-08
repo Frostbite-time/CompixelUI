@@ -1,6 +1,7 @@
 package dev.compixel.forge.resources
 
 import dev.compixel.ui.ore.internal.CompixelFont
+import dev.compixel.ui.ore.internal.CompixelIcons
 import java.nio.file.Files
 import net.minecraft.SharedConstants
 import net.minecraft.client.Minecraft
@@ -11,12 +12,13 @@ import net.minecraft.server.packs.repository.Pack
 import net.minecraft.server.packs.repository.PackSource
 import net.minecraftforge.event.AddPackFindersEvent
 
-/** Supplies the unpacked font through Minecraft's ordinary resource-pack stack. */
+/** Supplies the unpacked fonts and SVG icons through Minecraft's ordinary resource-pack stack. */
 internal object BuiltinResources {
     fun register(event: AddPackFindersEvent) {
         if (event.packType != PackType.CLIENT_RESOURCES) return
         val directory = Minecraft.getInstance().gameDirectory.toPath().resolve(".cache/compixel/resources")
         CompixelFont.unpackTo(directory)
+        CompixelIcons.unpackTo(directory)
         val format = SharedConstants.getCurrentVersion().getPackVersion(PackType.CLIENT_RESOURCES)
         Files.writeString(
             directory.resolve("pack.mcmeta"),

@@ -20,6 +20,10 @@ import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.input.OreColorPicker
 import dev.compixel.ui.ore.input.OreDoubleField
 import dev.compixel.ui.ore.input.OreLongField
+import dev.compixel.ui.ore.layout.OreCard
+import dev.compixel.ui.ore.layout.OreSection
+import dev.compixel.ui.ore.navigation.OreNavigationRail
+import dev.compixel.ui.ore.navigation.OreNavigationRailItem
 import dev.compixel.ui.ore.navigation.OreTreeNode
 import dev.compixel.ui.ore.navigation.OreTreeView
 import dev.compixel.ui.ore.overlay.OreContextMenuArea
@@ -30,14 +34,36 @@ import dev.compixel.ui.ore.overlay.OreTooltipMode
 import dev.compixel.ui.ore.overlay.OreWindow
 import dev.compixel.ui.ore.overlay.OreWindowState
 import dev.compixel.ui.ore.selection.OreCheckbox
+import dev.compixel.ui.ore.selection.OreChip
+import dev.compixel.ui.ore.selection.OreChipGroup
 import dev.compixel.ui.ore.selection.OreRadioButton
+import dev.compixel.ui.ore.selection.OreSegmentedButton
 import dev.compixel.ui.ore.selection.OreSelect
-import dev.compixel.ui.ore.selection.OreTabButton
 import dev.compixel.ui.ore.theme.OreTheme
 import kotlin.test.*
 import org.junit.jupiter.api.Test
 
 class OreExtendedControlsTest {
+    @Test
+    fun `adaptive gallery scaling keeps crisp integer density across 720p, 1080p, 2K, and 4K windows`() {
+        fun effectiveScale(fbW: Int, fbH: Int, guiScale: Int): Float =
+            dev.compixel.demo.preview.adaptiveGalleryGuiUnitsPerDp(fbW, fbH, guiScale) * guiScale
+
+        // 2K maximized window (2560x1369): keep 4x on Auto(5) or manual 4, keep 3x on manual 3
+        assertEquals(4f, effectiveScale(2560, 1369, 5), 0.001f)
+        assertEquals(4f, effectiveScale(2560, 1369, 4), 0.001f)
+        assertEquals(3f, effectiveScale(2560, 1369, 3), 0.001f)
+        // 1080p maximized & fullscreen: step down at most to crisp 3x on Auto(4), stay native 3x on manual 3
+        assertEquals(3f, effectiveScale(1920, 1017, 4), 0.001f)
+        assertEquals(3f, effectiveScale(1920, 1080, 4), 0.001f)
+        assertEquals(3f, effectiveScale(1920, 1017, 3), 0.001f)
+        // 720p: step down to crisp integer 2x (never blurry 1.5x) and stay native 2x on windowed 720p
+        assertEquals(2f, effectiveScale(1280, 720, 3), 0.001f)
+        assertEquals(2f, effectiveScale(1280, 675, 2), 0.001f)
+        // 4K Auto(9): step down only to crisp 7x
+        assertEquals(7f, effectiveScale(3840, 2160, 9), 0.001f)
+    }
+
     @Test
     fun `packaged component exercise drives the actual F8 pages`() {
         for (page in dev.compixel.testing.ui.oreComponentPages) {
@@ -209,10 +235,10 @@ class OreExtendedControlsTest {
     }
 
     @Test
-    fun `joined tabs retain one selection and arrow navigation skips disabled options`() {
+    fun `segmented buttons retain one selection and arrow navigation skips disabled options`() {
         val choice = mutableIntStateOf(0)
         Fixture { b ->
-            OreTabButton(
+            OreSegmentedButton(
                 listOf("Peaceful", "Easy", "Normal", "Hard"),
                 choice.intValue,
                 { choice.intValue = it },
@@ -221,15 +247,75 @@ class OreExtendedControlsTest {
             )
         }
             .use { f ->
-                f.clickAt(Offset(50f, 12f))
+                f.clickAt(Offset(50f, 10f))
                 f.key(UiKey.RIGHT)
                 assertEquals(2, choice.intValue)
                 f.key(UiKey.RIGHT)
                 assertEquals(3, choice.intValue)
                 f.key(UiKey.RIGHT)
                 assertEquals(0, choice.intValue)
-                f.clickAt(Offset(150f, 12f))
+                f.clickAt(Offset(150f, 10f))
                 assertEquals(0, choice.intValue)
+            }
+    }
+
+    @Test
+    fun `chip card section and navigation rail respond to interaction`() {
+        val chipSelected = mutableStateOf(false)
+        val dismissed = mutableStateOf(false)
+        val sectionExpanded = mutableStateOf(true)
+        val cardClicks = mutableIntStateOf(0)
+        val railMode = mutableIntStateOf(0)
+        Fixture { b ->
+            Row(Modifier.fillMaxSize()) {
+                OreNavigationRail {
+                    OreNavigationRailItem(
+                        OreGlyph.Bars,
+                        "Plan",
+                        railMode.intValue == 0,
+                        { railMode.intValue = 0 },
+                        b("rail-0"),
+                    )
+                    OreNavigationRailItem(
+                        OreGlyph.Gear,
+                        "Config",
+                        railMode.intValue == 1,
+                        { railMode.intValue = 1 },
+                        b("rail-1"),
+                    )
+                }
+                Column(Modifier.weight(1f).padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OreChip(
+                        "Filter",
+                        chipSelected.value,
+                        { chipSelected.value = !chipSelected.value },
+                        b("chip"),
+                        onDismiss = { dismissed.value = true },
+                    )
+                    OreCard(b("card"), selected = cardClicks.intValue > 0, onClick = { cardClicks.intValue++ }) {
+                        OreText("Card body")
+                    }
+                    OreSection("Details", b("section"), sectionExpanded.value, { sectionExpanded.value = it }) {
+                        OreText("Inside section", b("inside-section"))
+                    }
+                }
+            }
+        }
+            .use { f ->
+                f.click("rail-1")
+                assertEquals(1, railMode.intValue)
+                f.click("card")
+                assertEquals(1, cardClicks.intValue)
+                assertTrue(f.has("inside-section"))
+                val sec = f.rect("section")
+                f.clickAt(Offset(sec.left + 12f, sec.top + 6f))
+                assertFalse(sectionExpanded.value)
+                assertFalse(f.has("inside-section"))
+                val chip = f.rect("chip")
+                f.clickAt(Offset(chip.left + 12f, chip.center.y))
+                assertTrue(chipSelected.value)
+                f.clickAt(Offset(chip.right - 8f, chip.center.y))
+                assertTrue(dismissed.value)
             }
     }
 
@@ -262,7 +348,7 @@ class OreExtendedControlsTest {
     }
 
     @Test
-    fun `context menu consumes right click and runs only the selected enabled command`() {
+    fun `context menu opens with zero pre-highlight consumes right click and navigates enabled commands`() {
         var command = ""
         var underlying = 0
         Fixture { b ->
@@ -279,10 +365,38 @@ class OreExtendedControlsTest {
         }
             .use { f ->
                 f.clickAt(f.point("area"), MouseButton.RIGHT)
+                // Zero pre-highlight on open: Enter does not trigger any action until a row is highlighted.
+                f.key(UiKey.ENTER)
+                assertEquals("", command)
+                f.key(UiKey.DOWN)
                 f.key(UiKey.DOWN)
                 f.key(UiKey.ENTER)
                 assertEquals("delete", command)
                 assertEquals(0, underlying)
+            }
+    }
+
+    @Test
+    fun `chip group supports independent multi-select toggles`() {
+        val selected = mutableStateOf(setOf(0))
+        Fixture { b ->
+            OreChipGroup {
+                listOf("Ore", "Fluid", "Energy").forEachIndexed { idx, label ->
+                    val on = idx in selected.value
+                    OreChip(
+                        label,
+                        on,
+                        { selected.value = if (on) selected.value - idx else selected.value + idx },
+                        b("chip-$idx"),
+                    )
+                }
+            }
+        }
+            .use { f ->
+                f.click("chip-2")
+                assertEquals(setOf(0, 2), selected.value)
+                f.click("chip-0")
+                assertEquals(setOf(2), selected.value)
             }
     }
 
@@ -660,7 +774,7 @@ class OreExtendedControlsTest {
         }
             .use { f ->
                 val rect = f.rect("menu")
-                assertTrue(rect.width in 100f..220f, "Menu expanded to ${rect.width}px")
+                assertTrue(rect.width in 68f..160f, "Menu expanded to ${rect.width}px")
                 assertTrue(
                     rect.left >= 0 && rect.right <= 480 && rect.top >= 0 && rect.bottom <= 400,
                     "Menu out of bounds: $rect",

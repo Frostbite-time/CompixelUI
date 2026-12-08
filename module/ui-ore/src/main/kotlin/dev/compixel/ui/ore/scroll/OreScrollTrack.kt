@@ -18,6 +18,7 @@ fun OreScrollTrack(
     enabled: Boolean = true,
     thumbLength: Dp? = null,
     minimumThumbLength: Dp = 15.dp,
+    style: OreScrollbarStyle = OreScrollbarStyle.Minimal,
 ) {
     require(visibleFraction.isFinite()) { "visibleFraction must be finite" }
     val callback by rememberUpdatedState(onPositionChange)
@@ -36,5 +37,6 @@ fun OreScrollTrack(
         enabled = enabled,
         thumbLength = thumbLength,
         minimumThumbLength = minimumThumbLength,
+        style = style,
     )
 }

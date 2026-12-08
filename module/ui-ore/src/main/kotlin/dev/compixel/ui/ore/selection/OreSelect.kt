@@ -1,7 +1,9 @@
 package dev.compixel.ui.ore.selection
 
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -21,11 +23,16 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import dev.compixel.ui.ore.button.OreButton
 import dev.compixel.ui.ore.button.OreButtonStyle
+import dev.compixel.ui.ore.display.OreGlyph
+import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.overlay.OreMenu
 import dev.compixel.ui.ore.overlay.OreMenuItem
+import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreTheme
 
 /** Controlled, select-only dropdown. Option values and labels are supplied without Minecraft types. */
 @Composable
@@ -42,44 +49,66 @@ fun <T> OreSelect(
     var expanded by remember { mutableStateOf(false) }
     var anchorWidth by remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
+    val colors = OreTheme.colors
     LaunchedEffect(enabled, options.isEmpty()) { if (!enabled || options.isEmpty()) expanded = false }
+
     Box(modifier.onSizeChanged { anchorWidth = it.width }) {
         OreButton(
-            { expanded = !expanded },
-            Modifier.fillMaxWidth()
-                .semantics { contentDescription = selected?.let(optionLabel) ?: placeholder }
-                .onPreviewKeyEvent { event ->
-                    if (
-                        enabled &&
-                            options.isNotEmpty() &&
-                            event.type == KeyEventType.KeyDown &&
-                            event.key in listOf(Key.DirectionDown, Key.DirectionUp)
-                    ) {
-                        expanded = true
-                        true
-                    } else false
-                },
+            onClick = { expanded = !expanded },
+            modifier =
+                Modifier.fillMaxWidth()
+                    .semantics { contentDescription = selected?.let(optionLabel) ?: placeholder }
+                    .onPreviewKeyEvent { event ->
+                        if (
+                            enabled &&
+                                options.isNotEmpty() &&
+                                event.type == KeyEventType.KeyDown &&
+                                (event.key == Key.DirectionDown || event.key == Key.DirectionUp)
+                        ) {
+                            expanded = true
+                            true
+                        } else false
+                    },
             enabled = enabled && options.isNotEmpty(),
             style = OreButtonStyle.Secondary,
+            contentPadding = PaddingValues(horizontal = 6.dp, vertical = 3.dp),
         ) {
+            val labelText = selected?.let(optionLabel) ?: placeholder
+            val textColor =
+                when {
+                    !enabled -> colors[OreColors.disabledText]
+                    selected == null -> colors[OreColors.onSecondary].copy(alpha = 0.65f)
+                    else -> colors[OreColors.onSecondary]
+                }
             OreText(
-                selected?.let(optionLabel) ?: placeholder,
+                labelText,
                 Modifier.weight(1f),
+                color = textColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            OreText("▾")
+            OreIcon(
+                if (expanded) OreGlyph.ChevronUp else OreGlyph.ChevronDown,
+                Modifier.size(9.dp),
+                color = if (enabled) colors[OreColors.onSecondary] else colors[OreColors.disabledText],
+            )
         }
         OreMenu(
-            expanded && enabled,
-            { expanded = false },
-            options.mapIndexed { index, option ->
-                OreMenuItem(index.toString(), optionLabel(option), optionEnabled(option), option == selected) {
-                    onSelectionChange(option)
-                }
-            },
+            expanded = expanded && enabled,
+            onDismissRequest = { expanded = false },
+            items =
+                options.mapIndexed { index, option ->
+                    OreMenuItem(
+                        id = index.toString(),
+                        label = optionLabel(option),
+                        enabled = optionEnabled(option),
+                        checked = option == selected,
+                    ) {
+                        onSelectionChange(option)
+                    }
+                },
             modifier = Modifier.width(with(density) { anchorWidth.toDp() }),
-            initialIndex = options.indexOf(selected).coerceAtLeast(0),
+            initialIndex = -1,
         )
     }
 }

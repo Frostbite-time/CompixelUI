@@ -1,6 +1,7 @@
 package dev.compixel.ui.ore.display
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -8,13 +9,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
+import dev.compixel.ui.ore.internal.CompixelIcons
 import dev.compixel.ui.ore.theme.LocalOreContentColor
+import dev.compixel.ui.ore.theme.LocalOreIconShadowColor
+import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.resources.VectorIcon
+import dev.compixel.ui.resources.drawVectorIcon
+import dev.compixel.ui.resources.vectorIconResource
+import dev.compixel.ui.theme.ColorValues
 import kotlin.math.roundToInt
 
 /**
- * A single-color pixel icon on Ore's 16x16 grid. Ore's glyphs use two-cell strokes; define domain icons the same way,
- * once, and draw them with [OreIcon]. Original geometry only: no Minecraft or Bedrock assets are redistributed.
+ * A single-color pixel icon on Ore's 16x16 grid for consumer-defined inline domain icons. Original geometry only: no
+ * Minecraft or Bedrock assets are redistributed.
  */
 @Immutable
 class OrePixelArt private constructor(private val cells: BooleanArray) {
@@ -113,6 +123,62 @@ fun OreIcon(art: OrePixelArt, modifier: Modifier = Modifier, color: Color = Loca
     }
 }
 
+/**
+ * Draws a resource-loaded [VectorIcon] in [color] with OreUI's AE2-style vertical drop shadow (`dy = 1/12` icon height,
+ * `1.0dp` at `12.dp`). Pass `shadowColor = Color.Transparent` to suppress the shadow explicitly.
+ */
 @Composable
-fun OreIcon(glyph: OreGlyph, modifier: Modifier = Modifier, color: Color = LocalOreContentColor.current) =
-    OreIcon(glyph.art, modifier, color)
+fun OreIcon(
+    icon: VectorIcon,
+    modifier: Modifier = Modifier,
+    color: Color = LocalOreContentColor.current,
+    shadowColor: Color? = LocalOreIconShadowColor.current,
+) {
+    val resolvedShadow = shadowColor ?: defaultOreIconShadowColor(OreTheme.colors, color)
+    Canvas(modifier.size(12.dp)) { drawVectorIcon(icon, color = color, shadowColor = resolvedShadow) }
+}
+
+/**
+ * Draws a built-in [OreGlyph] loaded from Minecraft's resource-pack path (`compixel:icons/16/<iconId>.svg`), falling
+ * back to the bundled SVG asset on hosts without resource packs. Resource reloads update icons live.
+ */
+@Composable
+fun OreIcon(
+    glyph: OreGlyph,
+    modifier: Modifier = Modifier,
+    color: Color = LocalOreContentColor.current,
+    shadowColor: Color? = LocalOreIconShadowColor.current,
+) {
+    val icon = vectorIconResource(glyph.resourcePath, CompixelIcons.bundled(glyph.iconId))
+    OreIcon(icon, modifier, color, shadowColor)
+}
+
+/**
+ * Draws a monochrome SVG vector icon from a Minecraft resource path such as `mymod:icons/16/custom.svg`, updating live
+ * when resources reload. Reserves icon bounds if missing and no [fallback] is supplied.
+ */
+@Composable
+fun OreIcon(
+    resourcePath: String,
+    modifier: Modifier = Modifier,
+    color: Color = LocalOreContentColor.current,
+    shadowColor: Color? = LocalOreIconShadowColor.current,
+    fallback: VectorIcon? = null,
+) {
+    val icon = if (fallback != null) vectorIconResource(resourcePath, fallback) else vectorIconResource(resourcePath)
+    if (icon != null) {
+        OreIcon(icon, modifier, color, shadowColor)
+    } else {
+        Spacer(modifier.size(12.dp))
+    }
+}
+
+private fun defaultOreIconShadowColor(colors: ColorValues, color: Color): Color {
+    if (color.alpha < 0.75f || color == colors[OreColors.disabledText]) return Color.Transparent
+    val darkSurface = colors[OreColors.panel].luminance() < 0.35f
+    return if (darkSurface) {
+        if (color.luminance() < 0.08f) Color.White.copy(alpha = 0.38f) else Color(0xFF0A090E).copy(alpha = 0.62f)
+    } else {
+        if (color.luminance() > 0.5f) Color(0xFF0A090E).copy(alpha = 0.62f) else Color.White.copy(alpha = 0.68f)
+    }
+}

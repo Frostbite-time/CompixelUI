@@ -30,6 +30,7 @@ import dev.compixel.testing.suite.AcceptanceLog
 import dev.compixel.testing.suite.AcceptanceStep
 import dev.compixel.ui.UiDesign
 import dev.compixel.ui.ore.button.OreButton
+import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.editor.OreColorExport
 import dev.compixel.ui.ore.input.OreTextField
@@ -140,7 +141,7 @@ internal class ThemeAcceptance(
                         }
                         OreScreen("Color schemes") {
                             OreTextField(text, { text = it }, Modifier.fillMaxWidth(), label = "Draft survives reload")
-                            OreButton("Primary action", {}, Modifier.fillMaxWidth())
+                            OreButton("Primary action", {}, Modifier.fillMaxWidth(), style = OreButtonStyle.Primary)
                             ResourceImages()
                             OreText("Resource font")
                         }
