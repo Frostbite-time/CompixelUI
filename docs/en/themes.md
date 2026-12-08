@@ -137,17 +137,21 @@ Each file changes only the colors it contains. `name`, `extends` and each field 
 | `shadow` | Top inner cast shadow on recessed wells and dark etched seams |
 | `wellLight` | Subtle bottom catch-light beneath recessed wells |
 | `disabledEdge` | Border of disabled controls |
-| `focus` | Focus ring |
+| `focus` | Focus ring for flat controls, inputs, and lists |
+| `buttonFocus` | Outer focus ring for 3D tactile keycap buttons |
 | `rowZebra` | Subtle alternating zebra tint for list, tree, and menu rows |
 | `rowHover` | Hover highlight for borderless list, tree, and sidebar rows |
 | `rowSelected` | Calm selected fill for list, tree, menu, chip, and sidebar rows |
 | `text` | Body text and typed text |
 | `mutedText` | Secondary text, labels, and placeholders |
 | `disabledText` | Text on disabled controls |
-| `accent` | Selection indicator bars, focus rings, active tabs, and info accents |
+| `link` | Text navigation links (`OreLink`) and breadcrumb overflow triggers |
 | `primary` | Primary call-to-action buttons, active switches, sliders, and segmented choices |
+| `indicator` | High-contrast active indicator bars, tabs, tree/list selection ticks, and active outlines |
 | `secondary` | Subdued tactile secondary button keycaps |
-| `danger` | Destructive buttons and error borders |
+| `info` | Informational banners, badges, and status progress |
+| `success` | Positive completion banners, badges, copy feedback, and finished inline loading |
+| `danger` | Danger buttons, menu items, and error states |
 | `warning` | Warning actions, badges, and callouts |
 | `inlineBg` / `inlineHover` / `inlineEdge` / `inlineBorder` / `inlineRim` | Quiet tonal inline list-row action button states |
 | `slot` | Item slot well background |
@@ -165,18 +169,20 @@ These follow other colors until a file or the player sets them:
 
 | Name | Where it appears | Follows |
 | --- | --- | --- |
-| `selection` | Selected text in text fields | `accent` |
-| `accentHover` / `accentPressed` / `accentEdge` / `accentHighlight` / `onAccent` | Accent button states, ledge, highlight, and foreground | `accent` |
-| `accentContainer` / `onAccentContainer` | Soft tinted containers (selected rows, chips, badges) and their text | `panel`, `accent`, `text` |
+| `selection` | Selected text in text fields | `primary` |
+| `linkHover` / `linkPressed` | Hovered and pressed link text states | `link` |
 | `primaryHover` / `primaryPressed` / `primaryEdge` / `primaryHighlight` / `onPrimary` | Primary button states, ledge, highlight, and foreground | `primary` |
-| `primaryContainer` / `onPrimaryContainer` | Soft positive containers and their text | `panel`, `primary`, `text` |
+| `primaryContainer` / `onPrimaryContainer` | Soft primary containers (selected flat buttons, callouts) and their text | `panel`, `primary`, `indicator`, `text` |
+| `onIndicator` | Foreground icon/text drawn over `indicator` fills (e.g. chip mini-checkbox) | `indicator` |
 | `secondaryHover` / `secondaryPressed` / `secondaryEdge` / `secondaryHighlight` / `onSecondary` | Secondary button states, ledge, highlight, and foreground | `secondary` |
-| `dangerHover` / `dangerPressed` / `dangerEdge` / `dangerHighlight` / `onDanger` | Destructive button states, ledge, highlight, and foreground | `danger` |
+| `onInfo` / `infoContainer` / `onInfoContainer` | Info badge foreground, soft info containers, and container text | `panel`, `info`, `text` |
+| `onSuccess` / `successContainer` / `onSuccessContainer` | Success badge foreground, soft success containers, and container text | `panel`, `success`, `text` |
+| `dangerHover` / `dangerPressed` / `dangerEdge` / `dangerHighlight` / `onDanger` | Danger button states, ledge, highlight, and foreground | `danger` |
 | `dangerContainer` / `onDangerContainer` | Soft error containers and high-contrast error text | `panel`, `danger`, `text` |
 | `warningHover` / `warningPressed` / `warningEdge` / `warningHighlight` / `onWarning` | Warning button states, ledge, highlight, and crisp white foreground | `warning` |
 | `warningContainer` / `onWarningContainer` | Soft warning containers and warning text | `panel`, `warning`, `text` |
-| `markedSlot` / `slotHover` / `slotHoverEdge` | Marked and hovered item slot states | `slot`, `accent`, `focus` |
-| `trackEmpty` / `trackFilled` | Slider and progress bar tracks | `canvas`, `accent` |
+| `markedSlot` / `slotHover` / `slotHoverEdge` | Marked and hovered item slot states | `slot`, `primary`, `indicator` |
+| `trackEmpty` / `trackFilled` | Slider and progress bar tracks | `switchTrack`, `primary` |
 | `thumbOnHighlight` / `thumbOnLedge` | Active switch and slider thumb highlight and ledge | `thumbOn` |
 
 ## Try it in game

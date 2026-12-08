@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
 import dev.compixel.ui.UiDesign
 import dev.compixel.ui.ore.internal.CompixelFont
 import dev.compixel.ui.ore.overlay.OreTextContextMenu
@@ -28,6 +29,7 @@ private val LocalOreMetrics = staticCompositionLocalOf { OreMetrics.Standard }
 private val LocalOreFontStyle = staticCompositionLocalOf { OreFontStyle.Pixel }
 internal val LocalOreContentColor = compositionLocalOf { Color(0xFFECEEF5) }
 internal val LocalOreIconShadowColor = compositionLocalOf<Color?> { null }
+internal val LocalOreIconSize = compositionLocalOf { 12.dp }
 internal val LocalOreTextStyle = compositionLocalOf<TextStyle?> { null }
 
 object OreTheme {
@@ -44,6 +46,10 @@ object OreTheme {
 
     val fontStyle: OreFontStyle
         @Composable get() = LocalOreFontStyle.current
+
+    /** Active foreground content color propagated into buttons, tabs, menus, callouts, and icon slots. */
+    val contentColor: Color
+        @Composable get() = LocalOreContentColor.current
 
     /**
      * Both built-in reloadable OreUI font families:
@@ -99,7 +105,7 @@ fun OreTheme(
 ) {
     require(colors.schema === OreColors) { "OreTheme needs Ore colors, not ${colors.schema}" }
     require(sounds.schema === OreSounds) { "OreTheme needs Ore sounds, not ${sounds.schema}" }
-    val selection = remember(colors) { TextSelectionColors(colors[OreColors.accent], colors[OreColors.selection]) }
+    val selection = remember(colors) { TextSelectionColors(colors[OreColors.indicator], colors[OreColors.selection]) }
     CompositionLocalProvider(
         LocalOreColors provides colors,
         LocalOreSounds provides sounds,
@@ -108,6 +114,7 @@ fun OreTheme(
         LocalOreFontStyle provides fontStyle,
         LocalOreContentColor provides colors[OreColors.text],
         LocalOreIconShadowColor provides null,
+        LocalOreIconSize provides 12.dp,
         LocalTextSelectionColors provides selection,
         LocalContextMenuRepresentation provides OreTextContextMenu,
         content = content,

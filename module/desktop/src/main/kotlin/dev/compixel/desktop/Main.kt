@@ -81,7 +81,6 @@ private fun smoke(directory: File) {
                             DemoPage.Overview,
                             DemoPage.Buttons,
                             DemoPage.Icons,
-                            DemoPage.Toggles,
                             DemoPage.Sliders,
                             DemoPage.Lists,
                             DemoPage.UiShell,
@@ -90,7 +89,13 @@ private fun smoke(directory: File) {
                             DemoPage.Accordion,
                             DemoPage.Tabs,
                             DemoPage.Modal,
-                            DemoPage.Placeholder,
+                            DemoPage.Breadcrumb,
+                            DemoPage.CodeSnippet,
+                            DemoPage.DataTable,
+                            DemoPage.Link,
+                            DemoPage.Loading,
+                            DemoPage.Pagination,
+                            DemoPage.Popover,
                         ) + dev.compixel.testing.ui.oreComponentPages)
                         .flatMap { page ->
                             listOf(
@@ -129,10 +134,18 @@ private fun smoke(directory: File) {
                                 DemoPage.Settings,
                                 DemoPage.Buttons,
                                 DemoPage.Icons,
-                                DemoPage.Toggles,
+                                DemoPage.Sliders,
                                 DemoPage.Lists,
                                 DemoPage.UiShell,
                                 DemoPage.Notifications,
+                                DemoPage.Accordion,
+                                DemoPage.Breadcrumb,
+                                DemoPage.CodeSnippet,
+                                DemoPage.DataTable,
+                                DemoPage.Link,
+                                DemoPage.Loading,
+                                DemoPage.Pagination,
+                                DemoPage.Popover,
                             ) + dev.compixel.testing.ui.oreComponentPages)
                             .map { page ->
                                 Triple(

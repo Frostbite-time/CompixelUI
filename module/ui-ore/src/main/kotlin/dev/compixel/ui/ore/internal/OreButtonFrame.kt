@@ -24,19 +24,19 @@ internal fun oreButtonContentColor(
     when {
         !enabled -> colors[OreColors.disabledText]
         selected && (style == OreButtonStyle.Outlined || style == OreButtonStyle.Ghost) ->
-            colors[OreColors.onAccentContainer]
+            colors[OreColors.onPrimaryContainer]
         selected -> colors[OreColors.onPrimary]
         style == OreButtonStyle.Primary || style == OreButtonStyle.InlinePrimary -> colors[OreColors.onPrimary]
         style == OreButtonStyle.Warning -> colors[OreColors.onWarning]
         style == OreButtonStyle.Secondary -> colors[OreColors.onSecondary]
         style == OreButtonStyle.InlineTonal -> colors[OreColors.text]
-        style == OreButtonStyle.Destructive -> colors[OreColors.onDanger]
+        style == OreButtonStyle.Danger -> colors[OreColors.onDanger]
         style == OreButtonStyle.Ghost -> colors[OreColors.mutedText]
         else -> colors[OreColors.text]
     }
 
 /**
- * Resolves the semantic 1dp hard text shadow color for hero CTA buttons (`Primary`, `Warning`, `Destructive`,
+ * Resolves the semantic 1dp hard text shadow color for hero CTA buttons (`Primary`, `Warning`, `Danger`,
  * `InlinePrimary`).
  */
 internal fun oreButtonTextShadowColor(
@@ -52,7 +52,7 @@ internal fun oreButtonTextShadowColor(
         selected && style == OreButtonStyle.Secondary -> colors[OreColors.primaryEdge]
         style == OreButtonStyle.Primary || style == OreButtonStyle.InlinePrimary -> colors[OreColors.primaryEdge]
         style == OreButtonStyle.Warning -> colors[OreColors.warningEdge]
-        style == OreButtonStyle.Destructive -> colors[OreColors.dangerEdge]
+        style == OreButtonStyle.Danger -> colors[OreColors.dangerEdge]
         else -> null
     }
 }
@@ -77,7 +77,7 @@ internal fun oreButtonIconShadowColor(
             if (ink.luminance() > 0.5f) colors[OreColors.primaryEdge] else Color.White.copy(alpha = 0.50f)
         OreButtonStyle.Warning ->
             if (ink.luminance() > 0.5f) colors[OreColors.warningEdge] else Color.White.copy(alpha = 0.50f)
-        OreButtonStyle.Destructive ->
+        OreButtonStyle.Danger ->
             if (ink.luminance() > 0.5f) colors[OreColors.dangerEdge] else Color.White.copy(alpha = 0.50f)
         else -> {
             val darkSurface = colors[OreColors.panel].luminance() < 0.35f
@@ -105,9 +105,9 @@ internal fun Modifier.oreButtonFrame(
     ledge: Dp = 2.dp,
 ): Modifier {
     val flatFocusColor = if (focused && enabled) colors[OreColors.focus] else null
-    // Tactile raised buttons use crisp neutral white outer focus around their intact dark casing (OreUI style),
-    // avoiding blue-on-blue / blue-on-red hue clashes on Primary, Accent, and Destructive keycaps.
-    val keycapFocusColor = if (focused && enabled) Color.White else null
+    // Tactile raised buttons use [OreColors.buttonFocus] around their intact dark casing (OreUI style),
+    // avoiding hue clashes on Primary, Warning, and Danger keycaps.
+    val keycapFocusColor = if (focused && enabled) colors[OreColors.buttonFocus] else null
     if (!enabled) {
         return when (style) {
             OreButtonStyle.Ghost -> this
@@ -149,28 +149,28 @@ internal fun Modifier.oreButtonFrame(
         OreButtonStyle.Ghost -> {
             val fill =
                 when {
-                    pressed -> colors[OreColors.canvas]
-                    selected -> colors[OreColors.accentContainer]
+                    pressed ->
+                        if (selected) lerp(colors[OreColors.primaryContainer], colors[OreColors.canvas], 0.35f)
+                        else colors[OreColors.canvas]
+                    selected && hovered -> lerp(colors[OreColors.primaryContainer], colors[OreColors.indicator], 0.14f)
+                    selected -> colors[OreColors.primaryContainer]
                     hovered -> colors[OreColors.rowHover]
                     else -> Color.Transparent
                 }
-            val border = if (selected) colors[OreColors.accent] else null
-            this.background(fill)
-                .then(if (border != null) Modifier.oreOutline(border) else Modifier)
-                .oreOutline(flatFocusColor)
+            this.background(fill).oreOutline(flatFocusColor)
         }
         OreButtonStyle.Outlined -> {
             val fill =
                 when {
                     pressed -> colors[OreColors.pressed]
-                    selected -> colors[OreColors.accentContainer]
+                    selected -> colors[OreColors.primaryContainer]
                     hovered -> colors[OreColors.rowHover]
                     else -> Color.Transparent
                 }
             val border =
                 when {
                     flatFocusColor != null -> flatFocusColor
-                    selected -> colors[OreColors.accent]
+                    selected -> colors[OreColors.indicator]
                     hovered -> colors[OreColors.highlight]
                     else -> colors[OreColors.border]
                 }
@@ -234,7 +234,7 @@ internal fun Modifier.oreButtonFrame(
                 depressed = pressed,
                 focusColor = keycapFocusColor,
             )
-        OreButtonStyle.Destructive ->
+        OreButtonStyle.Danger ->
             oreRaisedFrame(
                 fill =
                     when {

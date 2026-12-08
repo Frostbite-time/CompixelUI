@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.button.OreIconButton
 import dev.compixel.ui.ore.display.OreGlyph
+import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.layout.OreDivider
 import dev.compixel.ui.ore.layout.OreSurface
@@ -162,12 +163,13 @@ fun OreWindow(
                             )
                         }
                         OreIconButton(
-                            OreGlyph.Cross,
                             closeLabel,
                             onClose,
                             Modifier.padding(end = 3.dp),
                             style = OreButtonStyle.Ghost,
-                        )
+                        ) {
+                            OreIcon(OreGlyph.Cross)
+                        }
                     }
                     OreDivider()
                     Column(

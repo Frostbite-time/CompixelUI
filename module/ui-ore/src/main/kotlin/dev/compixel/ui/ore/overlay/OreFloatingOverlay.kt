@@ -4,6 +4,9 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
@@ -12,13 +15,16 @@ import androidx.compose.ui.unit.dp
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.theme.ColorValues
 
-/** Outer transparent padding reserving room for [OreTooltip]'s caret tip and soft downward shadow. */
+/** Outer transparent padding reserving room for caret tips and soft downward shadows. */
 internal val OreTooltipShadowPad = 4.dp
 
 /** Tight outer padding reserving room for [OreMenu]'s single soft downward shadow. */
 internal val OreMenuShadowPad = 2.dp
 
-/** Intentional subtle rounding distinguishing transient popups ([OreTooltip] and [OreMenu]) from permanent UI. */
+/**
+ * Intentional subtle rounding distinguishing transient popups ([OreTooltip], [OrePopover], [OreMenu]) from permanent
+ * UI.
+ */
 internal val OreFloatingCorner = 2.dp
 
 internal data class OreFloatingOverlayColors(
@@ -39,8 +45,8 @@ internal fun resolveOreFloatingOverlayColors(colors: ColorValues): OreFloatingOv
 }
 
 /**
- * Draws a single, soft downward shadow with zero horizontal spill so transient overlays ([OreTooltip] and [OreMenu])
- * stay lightweight and flat without overpowering OreUI's square architecture.
+ * Draws a single, soft downward shadow with zero horizontal spill so transient overlays ([OreTooltip], [OrePopover],
+ * and [OreMenu]) stay lightweight and flat without overpowering OreUI's square architecture.
  */
 internal fun DrawScope.drawOreFloatingShadow(cornerPx: Float, darkScheme: Boolean) {
     val drop = 1.5.dp.toPx()
@@ -63,5 +69,55 @@ internal fun DrawScope.drawOreFloatingHairline(hairline: Color, cornerPx: Float)
         size = Size((size.width - hPx).coerceAtLeast(0f), (size.height - hPx).coerceAtLeast(0f)),
         cornerRadius = CornerRadius(hr, hr),
         style = Stroke(width = hPx),
+    )
+}
+
+/** Draws a seamless triangular caret tip pointing toward the anchor above or below a floating overlay card. */
+internal fun DrawScope.drawOreFloatingCaret(
+    caretPath: Path,
+    caretEdgePath: Path,
+    overlay: OreFloatingOverlayColors,
+    cornerPx: Float,
+    caretWidthPx: Float,
+    caretHeightPx: Float,
+    above: Boolean,
+    caretCenterX: Float,
+) {
+    val hPx = 1f
+    val half = caretWidthPx * 0.5f
+    val minCx = (cornerPx + half).coerceAtMost(size.width * 0.5f)
+    val maxCx = (size.width - cornerPx - half).coerceAtLeast(size.width * 0.5f)
+    val rawCx = if (caretCenterX >= 0f) caretCenterX else size.width * 0.5f
+    val cx = rawCx.coerceIn(minCx, maxCx)
+    val overlap = 1.dp.toPx()
+    caretPath.reset()
+    caretEdgePath.reset()
+    if (above) {
+        val baseY = size.height - hPx * 0.5f
+        caretPath.moveTo(cx - half, size.height - overlap)
+        caretPath.lineTo(cx - half, baseY)
+        caretPath.lineTo(cx, size.height + caretHeightPx)
+        caretPath.lineTo(cx + half, baseY)
+        caretPath.lineTo(cx + half, size.height - overlap)
+        caretEdgePath.moveTo(cx - half, baseY)
+        caretEdgePath.lineTo(cx, size.height + caretHeightPx)
+        caretEdgePath.lineTo(cx + half, baseY)
+    } else {
+        val baseY = hPx * 0.5f
+        caretPath.moveTo(cx - half, overlap)
+        caretPath.lineTo(cx - half, baseY)
+        caretPath.lineTo(cx, -caretHeightPx)
+        caretPath.lineTo(cx + half, baseY)
+        caretPath.lineTo(cx + half, overlap)
+        caretEdgePath.moveTo(cx - half, baseY)
+        caretEdgePath.lineTo(cx, -caretHeightPx)
+        caretEdgePath.lineTo(cx + half, baseY)
+    }
+    caretPath.close()
+    drawPath(caretPath, overlay.fill)
+    drawPath(
+        caretEdgePath,
+        overlay.hairline,
+        style = Stroke(width = hPx, cap = StrokeCap.Butt, join = StrokeJoin.Miter),
     )
 }

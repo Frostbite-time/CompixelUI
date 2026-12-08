@@ -35,9 +35,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -324,49 +321,18 @@ fun OreTooltip(
                                 .heightIn(max = (available.height - shadowPad * 2).coerceAtLeast(0.dp))
                                 .drawBehind {
                                     val r = corner.toPx()
-                                    val cw = caretWidth.toPx()
-                                    val ch = caretHeight.toPx()
                                     drawOreFloatingShadow(r, overlay.darkScheme)
                                     drawRoundRect(color = overlay.fill, cornerRadius = CornerRadius(r, r))
                                     drawOreFloatingHairline(overlay.hairline, r)
-                                    // Seamless triangular caret tip (vertical plug covers base hairline cleanly)
-                                    val hPx = 1f
-                                    val half = cw * 0.5f
-                                    val minCx = (r + half).coerceAtMost(size.width * 0.5f)
-                                    val maxCx = (size.width - r - half).coerceAtLeast(size.width * 0.5f)
-                                    val rawCx =
-                                        if (placement.caretCenterX >= 0f) placement.caretCenterX else size.width * 0.5f
-                                    val cx = rawCx.coerceIn(minCx, maxCx)
-                                    val overlap = 1.dp.toPx()
-                                    caretPath.reset()
-                                    caretEdgePath.reset()
-                                    if (placement.above) {
-                                        val baseY = size.height - hPx * 0.5f
-                                        caretPath.moveTo(cx - half, size.height - overlap)
-                                        caretPath.lineTo(cx - half, baseY)
-                                        caretPath.lineTo(cx, size.height + ch)
-                                        caretPath.lineTo(cx + half, baseY)
-                                        caretPath.lineTo(cx + half, size.height - overlap)
-                                        caretEdgePath.moveTo(cx - half, baseY)
-                                        caretEdgePath.lineTo(cx, size.height + ch)
-                                        caretEdgePath.lineTo(cx + half, baseY)
-                                    } else {
-                                        val baseY = hPx * 0.5f
-                                        caretPath.moveTo(cx - half, overlap)
-                                        caretPath.lineTo(cx - half, baseY)
-                                        caretPath.lineTo(cx, -ch)
-                                        caretPath.lineTo(cx + half, baseY)
-                                        caretPath.lineTo(cx + half, overlap)
-                                        caretEdgePath.moveTo(cx - half, baseY)
-                                        caretEdgePath.lineTo(cx, -ch)
-                                        caretEdgePath.lineTo(cx + half, baseY)
-                                    }
-                                    caretPath.close()
-                                    drawPath(caretPath, overlay.fill)
-                                    drawPath(
-                                        caretEdgePath,
-                                        overlay.hairline,
-                                        style = Stroke(width = hPx, cap = StrokeCap.Butt, join = StrokeJoin.Miter),
+                                    drawOreFloatingCaret(
+                                        caretPath = caretPath,
+                                        caretEdgePath = caretEdgePath,
+                                        overlay = overlay,
+                                        cornerPx = r,
+                                        caretWidthPx = caretWidth.toPx(),
+                                        caretHeightPx = caretHeight.toPx(),
+                                        above = placement.above,
+                                        caretCenterX = placement.caretCenterX,
                                     )
                                 }
                                 .clip(shape)
@@ -394,12 +360,12 @@ fun OreTooltip(
                                     Box(
                                         Modifier.fillMaxWidth()
                                             .height(1.dp)
-                                            .background(colors[OreColors.accent].copy(alpha = 0.16f))
+                                            .background(colors[OreColors.indicator].copy(alpha = 0.16f))
                                     ) {
                                         Box(
                                             Modifier.fillMaxWidth(if (branch.locked) 1f else progress.value)
                                                 .height(1.dp)
-                                                .background(colors[OreColors.accent])
+                                                .background(colors[OreColors.indicator])
                                         )
                                     }
                                 }

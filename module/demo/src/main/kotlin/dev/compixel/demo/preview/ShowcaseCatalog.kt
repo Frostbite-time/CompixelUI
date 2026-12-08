@@ -2,11 +2,6 @@ package dev.compixel.demo.preview
 
 import dev.compixel.ui.ore.display.OreGlyph
 
-internal enum class ShowcaseStatus {
-    Ready,
-    Planned,
-}
-
 internal enum class ShowcaseCategory(val titleEn: String, val titleZh: String) {
     Core("Overview", "总览"),
     Actions("Actions", "操作按钮"),
@@ -28,9 +23,7 @@ internal data class ShowcaseEntry(
     val subtitleZh: String,
     val category: ShowcaseCategory,
     val icon: OreGlyph,
-    val status: ShowcaseStatus,
     val page: DemoPage,
-    val planned: PlannedComponent? = null,
     val requiresNativeItems: Boolean = false,
 ) {
     fun title(zh: Boolean): String = if (zh) titleZh else titleEn
@@ -49,13 +42,9 @@ internal data class ShowcaseEntry(
     }
 }
 
-/**
- * Complete IBM Carbon Core Components catalog (all 41 Core components + CompixelUI Minecraft-native components), sorted
- * alphabetically within the Overview grid just like Carbon's Components Overview page.
- */
+/** Complete CompixelUI OreUI component catalog sorted alphabetically within the Overview grid. */
 internal val showcaseCatalog: List<ShowcaseEntry> =
     listOf(
-            // --- Live Ready Components ---
             ShowcaseEntry(
                 id = "accordion",
                 titleEn = "Accordion",
@@ -64,8 +53,17 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "OreSection 可折叠分组",
                 category = ShowcaseCategory.Layout,
                 icon = OreGlyph.ChevronDown,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Accordion,
+            ),
+            ShowcaseEntry(
+                id = "breadcrumb",
+                titleEn = "Breadcrumb",
+                titleZh = "面包屑",
+                subtitleEn = "OreBreadcrumb · Path & Overflow",
+                subtitleZh = "受控路径导航与超长折叠",
+                category = ShowcaseCategory.Navigation,
+                icon = OreGlyph.ChevronRight,
+                page = DemoPage.Breadcrumb,
             ),
             ShowcaseEntry(
                 id = "button",
@@ -75,19 +73,17 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "OreButton · 图标按钮",
                 category = ShowcaseCategory.Actions,
                 icon = OreGlyph.Play,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Buttons,
             ),
             ShowcaseEntry(
-                id = "checkbox",
-                titleEn = "Checkbox & Toggle",
-                titleZh = "复选与开关",
-                subtitleEn = "OreCheckbox · OreSwitch",
-                subtitleZh = "OreCheckbox · OreSwitch",
-                category = ShowcaseCategory.Selection,
-                icon = OreGlyph.Checkmark,
-                status = ShowcaseStatus.Ready,
-                page = DemoPage.Toggles,
+                id = "code-snippet",
+                titleEn = "Code snippet",
+                titleZh = "代码片段",
+                subtitleEn = "Inline · Single · Multi-line",
+                subtitleZh = "行内、单行与多行一键复制",
+                category = ShowcaseCategory.DataDisplay,
+                icon = OreGlyph.Copy,
+                page = DemoPage.CodeSnippet,
             ),
             ShowcaseEntry(
                 id = "color-picker",
@@ -97,40 +93,46 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "HSV 色板与透明度",
                 category = ShowcaseCategory.Inputs,
                 icon = OreGlyph.Sliders,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Colors,
             ),
             ShowcaseEntry(
                 id = "contained-list",
                 titleEn = "Contained list",
                 titleZh = "容器列表",
-                subtitleEn = "OreListItem · Zebra & Actions",
-                subtitleZh = "OreListItem · 斑马纹与行内操作",
+                subtitleEn = "OreListItem · Interactive & Read-only",
+                subtitleZh = "OreListItem · 交互行与只读行",
                 category = ShowcaseCategory.DataDisplay,
                 icon = OreGlyph.Bars,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Lists,
             ),
             ShowcaseEntry(
                 id = "content-switcher",
                 titleEn = "Selection & Select",
                 titleZh = "选择控件集",
-                subtitleEn = "Select · Radio · Segmented · Chips",
-                subtitleZh = "下拉·单选·分段·筛选标签·三态",
+                subtitleEn = "Select · Radio · Checkbox · Chip",
+                subtitleZh = "下拉·单选·复选·分段·筛选标签",
                 category = ShowcaseCategory.Selection,
                 icon = OreGlyph.Funnel,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Selection,
+            ),
+            ShowcaseEntry(
+                id = "data-table",
+                titleEn = "Data table",
+                titleZh = "数据表格",
+                subtitleEn = "OreDataTable · Sort, Select & Batch",
+                subtitleZh = "排序、多选、批量工具栏与虚拟化",
+                category = ShowcaseCategory.DataDisplay,
+                icon = OreGlyph.Sort,
+                page = DemoPage.DataTable,
             ),
             ShowcaseEntry(
                 id = "form",
                 titleEn = "Form & Settings",
                 titleZh = "组合表单",
                 subtitleEn = "Real-world settings layout",
-                subtitleZh = "完整世界设置组合表单",
+                subtitleZh = "完整应用设置组合表单",
                 category = ShowcaseCategory.Inputs,
                 icon = OreGlyph.Document,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Settings,
             ),
             ShowcaseEntry(
@@ -141,7 +143,6 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "矢量图标检索与像素画",
                 category = ShowcaseCategory.Minecraft,
                 icon = OreGlyph.Star,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Icons,
             ),
             ShowcaseEntry(
@@ -152,8 +153,27 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "18dp 网格与分页槽位",
                 category = ShowcaseCategory.Minecraft,
                 icon = OreGlyph.Folder,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Slots,
+            ),
+            ShowcaseEntry(
+                id = "link",
+                titleEn = "Link",
+                titleZh = "文本链接",
+                subtitleEn = "OreLink · ConfirmLinkDialog",
+                subtitleZh = "纯文本链接与外链确认框",
+                category = ShowcaseCategory.Navigation,
+                icon = OreGlyph.Link,
+                page = DemoPage.Link,
+            ),
+            ShowcaseEntry(
+                id = "loading",
+                titleEn = "Loading & Inline",
+                titleZh = "加载动画与行内加载",
+                subtitleEn = "OreLoading · OreInlineLoading",
+                subtitleZh = "像素旋转器、遮罩与行内三态",
+                category = ShowcaseCategory.Feedback,
+                icon = OreGlyph.CycleArrows,
+                page = DemoPage.Loading,
             ),
             ShowcaseEntry(
                 id = "native-items",
@@ -163,19 +183,17 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "批量物品图标与提示",
                 category = ShowcaseCategory.Minecraft,
                 icon = OreGlyph.Bookmark,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Items,
                 requiresNativeItems = true,
             ),
             ShowcaseEntry(
                 id = "menu",
-                titleEn = "Menu",
-                titleZh = "弹出菜单",
-                subtitleEn = "OreMenu · ContextMenu",
-                subtitleZh = "扁平浮层与右键菜单",
+                titleEn = "Menu & Menu buttons",
+                titleZh = "弹出菜单与菜单按钮",
+                subtitleEn = "OreMenu · MenuButton · SplitButton",
+                subtitleZh = "菜单、右键菜单、菜单/拆分按钮",
                 category = ShowcaseCategory.Overlays,
                 icon = OreGlyph.EllipsisVertical,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Menus,
             ),
             ShowcaseEntry(
@@ -186,7 +204,6 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "确认、危险与表单弹窗",
                 category = ShowcaseCategory.Overlays,
                 icon = OreGlyph.Maximize,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Modal,
             ),
             ShowcaseEntry(
@@ -197,7 +214,6 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "全语义横幅与状态徽章",
                 category = ShowcaseCategory.Feedback,
                 icon = OreGlyph.InformationCircle,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Notifications,
             ),
             ShowcaseEntry(
@@ -208,8 +224,27 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "整数、64位与浮点步进",
                 category = ShowcaseCategory.Inputs,
                 icon = OreGlyph.Plus,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Numbers,
+            ),
+            ShowcaseEntry(
+                id = "pagination",
+                titleEn = "Pagination",
+                titleZh = "分页器",
+                subtitleEn = "OrePagination · Range & Jump",
+                subtitleZh = "区间统计、页码跳转与上下翻页",
+                category = ShowcaseCategory.Navigation,
+                icon = OreGlyph.ArrowRight,
+                page = DemoPage.Pagination,
+            ),
+            ShowcaseEntry(
+                id = "popover",
+                titleEn = "Popover",
+                titleZh = "气泡浮层",
+                subtitleEn = "OrePopover · Interactive Surface",
+                subtitleZh = "独立受控交互浮层与小箭头定位",
+                category = ShowcaseCategory.Overlays,
+                icon = OreGlyph.Pin,
+                page = DemoPage.Popover,
             ),
             ShowcaseEntry(
                 id = "progress-bar",
@@ -219,7 +254,6 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "确定态与不定态进度",
                 category = ShowcaseCategory.Feedback,
                 icon = OreGlyph.CycleArrows,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Progress,
             ),
             ShowcaseEntry(
@@ -230,18 +264,16 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "十万条目实时过滤",
                 category = ShowcaseCategory.DataDisplay,
                 icon = OreGlyph.MagnifyingGlass,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Catalog,
             ),
             ShowcaseEntry(
                 id = "slider",
-                titleEn = "Slider",
-                titleZh = "滑块",
-                subtitleEn = "OreSlider",
-                subtitleZh = "连续滑块与分段吸附",
+                titleEn = "Switch & Slider",
+                titleZh = "开关与滑块",
+                subtitleEn = "OreSwitch · OreSlider",
+                subtitleZh = "即时拨动开关、连续与分段滑块",
                 category = ShowcaseCategory.Inputs,
                 icon = OreGlyph.Sliders,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Sliders,
             ),
             ShowcaseEntry(
@@ -252,7 +284,6 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "下划线与侧栏导航",
                 category = ShowcaseCategory.Navigation,
                 icon = OreGlyph.EllipsisHorizontal,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Tabs,
             ),
             ShowcaseEntry(
@@ -263,7 +294,6 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "文本框与同框高度对比",
                 category = ShowcaseCategory.Inputs,
                 icon = OreGlyph.Pencil,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Fields,
             ),
             ShowcaseEntry(
@@ -274,18 +304,16 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "凹槽、卡片、工具栏与滚动条",
                 category = ShowcaseCategory.Layout,
                 icon = OreGlyph.Home,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Surfaces,
             ),
             ShowcaseEntry(
                 id = "tooltip",
-                titleEn = "Tooltip",
-                titleZh = "悬停提示",
-                subtitleEn = "Immediate · Nested Delayed",
-                subtitleZh = "即时提示与三层可锁定提示",
+                titleEn = "Tooltip & Toggletip",
+                titleZh = "悬停提示与点击提示",
+                subtitleEn = "OreTooltip · OreToggletip",
+                subtitleZh = "悬停提示、三层锁定与点击提示",
                 category = ShowcaseCategory.Overlays,
                 icon = OreGlyph.Help,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Tooltips,
             ),
             ShowcaseEntry(
@@ -296,7 +324,6 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "多级层级展开与嵌套树",
                 category = ShowcaseCategory.Navigation,
                 icon = OreGlyph.ChevronRight,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Tree,
             ),
             ShowcaseEntry(
@@ -307,7 +334,6 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "扁平图标导航栏与面板",
                 category = ShowcaseCategory.Layout,
                 icon = OreGlyph.Gear,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.UiShell,
             ),
             ShowcaseEntry(
@@ -318,43 +344,7 @@ internal val showcaseCatalog: List<ShowcaseEntry> =
                 subtitleZh = "可拖拽与八向缩放浮窗",
                 category = ShowcaseCategory.Overlays,
                 icon = OreGlyph.Minimize,
-                status = ShowcaseStatus.Ready,
                 page = DemoPage.Windows,
             ),
-            // --- Carbon Core Planned Placeholders (宁多勿缺) ---
-            plannedEntry(PlannedComponent.AiLabel, ShowcaseCategory.Feedback, OreGlyph.Star),
-            plannedEntry(PlannedComponent.Breadcrumb, ShowcaseCategory.Navigation, OreGlyph.ChevronRight),
-            plannedEntry(PlannedComponent.CodeSnippet, ShowcaseCategory.DataDisplay, OreGlyph.Copy),
-            plannedEntry(PlannedComponent.DataTable, ShowcaseCategory.DataDisplay, OreGlyph.Sort),
-            plannedEntry(PlannedComponent.DatePicker, ShowcaseCategory.Inputs, OreGlyph.Bookmark),
-            plannedEntry(PlannedComponent.FileUploader, ShowcaseCategory.Inputs, OreGlyph.Upload),
-            plannedEntry(PlannedComponent.InlineLoading, ShowcaseCategory.Feedback, OreGlyph.CycleArrows),
-            plannedEntry(PlannedComponent.Link, ShowcaseCategory.Navigation, OreGlyph.Link),
-            plannedEntry(PlannedComponent.ListComponent, ShowcaseCategory.DataDisplay, OreGlyph.Bars),
-            plannedEntry(PlannedComponent.Loading, ShowcaseCategory.Feedback, OreGlyph.CycleArrows),
-            plannedEntry(PlannedComponent.MenuButtons, ShowcaseCategory.Actions, OreGlyph.ChevronDown),
-            plannedEntry(PlannedComponent.Pagination, ShowcaseCategory.Navigation, OreGlyph.ArrowRight),
-            plannedEntry(PlannedComponent.Popover, ShowcaseCategory.Overlays, OreGlyph.Pin),
-            plannedEntry(PlannedComponent.ProgressIndicator, ShowcaseCategory.Navigation, OreGlyph.CheckmarkCircle),
-            plannedEntry(PlannedComponent.StructuredList, ShowcaseCategory.DataDisplay, OreGlyph.Bars),
-            plannedEntry(PlannedComponent.Toggletip, ShowcaseCategory.Overlays, OreGlyph.Help),
         )
         .sortedBy { it.titleEn.lowercase() }
-
-private fun plannedEntry(
-    planned: PlannedComponent,
-    category: ShowcaseCategory,
-    icon: OreGlyph,
-): ShowcaseEntry =
-    ShowcaseEntry(
-        id = "planned-${planned.name.lowercase()}",
-        titleEn = planned.titleEn,
-        titleZh = planned.titleZh,
-        subtitleEn = "Planned · Carbon Core",
-        subtitleZh = "规划中 · Carbon 占位",
-        category = category,
-        icon = icon,
-        status = ShowcaseStatus.Planned,
-        page = DemoPage.Placeholder,
-        planned = planned,
-    )

@@ -6,6 +6,7 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.rememberScrollbarAdapter
@@ -34,16 +35,18 @@ import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
-/** Visual style of an [OreScrollbar] or [OreScrollTrack]. */
+/** Visual style of an [OreScrollbar], [OreHorizontalScrollbar], [OreScrollTrack], or [OreHorizontalScrollTrack]. */
 enum class OreScrollbarStyle {
-    /** Quiet OreUI v2 borderless recessed channel with a clean inset flat thumb (default). */
+    /** Quiet OreUI v2 borderless recessed channel with a clean centered inset flat thumb (default). */
     Minimal,
     /** Classic Ore beveled scrollbar: framed narrow 4dp rail with a raised 6dp 3D keycap thumb. */
     Classic,
 }
 
+/** Vertical OreUI scrollbar for a [LazyListState] (`LazyColumn`). */
 @Composable
 fun OreScrollbar(
     state: LazyListState,
@@ -54,6 +57,7 @@ fun OreScrollbar(
     style: OreScrollbarStyle = OreScrollbarStyle.Minimal,
 ) = OreScrollbar(state.oreScrollbarMetrics(), modifier, enabled, thumbLength, minimumThumbLength, style)
 
+/** Vertical OreUI scrollbar for a [ScrollState] (`verticalScroll`). */
 @Composable
 fun OreScrollbar(
     state: ScrollState,
@@ -64,11 +68,40 @@ fun OreScrollbar(
     style: OreScrollbarStyle = OreScrollbarStyle.Minimal,
 ) = OreScrollbar(state.oreScrollbarMetrics(), modifier, enabled, thumbLength, minimumThumbLength, style)
 
+/**
+ * Horizontal OreUI scrollbar for a horizontal [LazyListState] (`LazyRow`), matching [OreScrollbar]'s
+ * [OreScrollbarStyle.Minimal] and [OreScrollbarStyle.Classic] styles.
+ */
+@Composable
+fun OreHorizontalScrollbar(
+    state: LazyListState,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    thumbLength: Dp? = null,
+    minimumThumbLength: Dp = 14.dp,
+    style: OreScrollbarStyle = OreScrollbarStyle.Minimal,
+) = OreHorizontalScrollbar(state.oreScrollbarMetrics(), modifier, enabled, thumbLength, minimumThumbLength, style)
+
+/**
+ * Horizontal OreUI scrollbar for a horizontally scrollable [ScrollState] (`horizontalScroll`), matching
+ * [OreScrollbar]'s [OreScrollbarStyle.Minimal] and [OreScrollbarStyle.Classic] styles.
+ */
+@Composable
+fun OreHorizontalScrollbar(
+    state: ScrollState,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    thumbLength: Dp? = null,
+    minimumThumbLength: Dp = 14.dp,
+    style: OreScrollbarStyle = OreScrollbarStyle.Minimal,
+) = OreHorizontalScrollbar(state.oreScrollbarMetrics(), modifier, enabled, thumbLength, minimumThumbLength, style)
+
 internal data class OreScrollbarMetrics(
     val visibleFraction: Float,
     val positionFraction: Float,
     val canScroll: Boolean,
     val scrollToFraction: suspend (Float) -> Unit,
+    val scrollByPixels: suspend (Float) -> Unit,
 )
 
 @Composable
@@ -90,6 +123,9 @@ private fun ScrollbarAdapter.oreScrollbarMetrics(): OreScrollbarMetrics {
         positionFraction = if (canScroll) (scrollOffset / maximum).toFloat().coerceIn(0f, 1f) else 0f,
         canScroll = canScroll,
         scrollToFraction = { fraction -> scrollTo(fraction.coerceIn(0f, 1f) * maximum) },
+        scrollByPixels = { deltaPx ->
+            if (canScroll) scrollTo((scrollOffset + deltaPx).coerceIn(0.0, maximum))
+        },
     )
 }
 
@@ -105,6 +141,46 @@ internal fun OreScrollbar(
     thumbLength: Dp? = null,
     minimumThumbLength: Dp = 14.dp,
     style: OreScrollbarStyle = OreScrollbarStyle.Minimal,
+) =
+    OreScrollbarCore(
+        metrics = metrics,
+        isHorizontal = false,
+        modifier = modifier,
+        enabled = enabled,
+        thumbLength = thumbLength,
+        minimumThumbLength = minimumThumbLength,
+        style = style,
+    )
+
+/** OreUI horizontal scrollbar supporting both [OreScrollbarStyle.Minimal] and [OreScrollbarStyle.Classic]. */
+@Composable
+internal fun OreHorizontalScrollbar(
+    metrics: OreScrollbarMetrics,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    thumbLength: Dp? = null,
+    minimumThumbLength: Dp = 14.dp,
+    style: OreScrollbarStyle = OreScrollbarStyle.Minimal,
+) =
+    OreScrollbarCore(
+        metrics = metrics,
+        isHorizontal = true,
+        modifier = modifier,
+        enabled = enabled,
+        thumbLength = thumbLength,
+        minimumThumbLength = minimumThumbLength,
+        style = style,
+    )
+
+@Composable
+private fun OreScrollbarCore(
+    metrics: OreScrollbarMetrics,
+    isHorizontal: Boolean,
+    modifier: Modifier,
+    enabled: Boolean,
+    thumbLength: Dp?,
+    minimumThumbLength: Dp,
+    style: OreScrollbarStyle,
 ) {
     require(minimumThumbLength > 0.dp) { "minimumThumbLength must be positive" }
     require(thumbLength == null || thumbLength > 0.dp) { "thumbLength must be positive" }
@@ -112,156 +188,295 @@ internal fun OreScrollbar(
     val colors = OreTheme.colors
     val themeMetrics = OreTheme.metrics
     val callback by rememberUpdatedState(metrics.scrollToFraction)
+    val scrollByPixels by rememberUpdatedState(metrics.scrollByPixels)
     val visibleFraction by rememberUpdatedState(metrics.visibleFraction)
+    val positionFraction by rememberUpdatedState(metrics.positionFraction)
     val scrollScope = rememberCoroutineScope()
     val density = LocalDensity.current
     val requestedThumbLength = with(density) { thumbLength?.toPx() }
     val minimumThumbLengthPx = with(density) { minimumThumbLength.toPx() }
     val scrollable = enabled && metrics.canScroll
-    var pointerY by remember { mutableStateOf<Float?>(null) }
+    var pointerPos by remember { mutableStateOf<Float?>(null) }
     var dragging by remember { mutableStateOf(false) }
-    val widthDp =
+    val thicknessDp =
         if (style == OreScrollbarStyle.Classic) themeMetrics.scrollbarWidth.coerceAtLeast(6.dp)
         else themeMetrics.scrollbarWidth
 
-    fun resolvedThumbLength(trackHeight: Float): Float {
+    fun resolvedThumbLength(trackSpan: Float): Float {
+        val safeSpan = trackSpan.coerceAtLeast(0f)
         val requested =
             requestedThumbLength
                 ?: if (scrollable) {
-                    max(trackHeight * visibleFraction, minimumThumbLengthPx)
+                    max(safeSpan * visibleFraction, minimumThumbLengthPx)
                 } else {
                     minimumThumbLengthPx
                 }
-        return requested.coerceIn(0f, trackHeight.coerceAtLeast(0f))
+        return requested.coerceIn(0f, safeSpan).roundToInt().toFloat().coerceIn(0f, safeSpan)
     }
+
+    val sizeModifier = if (isHorizontal) Modifier.height(thicknessDp) else Modifier.width(thicknessDp)
 
     Box(
         modifier
-            .width(widthDp)
-            .onPointerEvent(PointerEventType.Enter) { pointerY = it.changes.firstOrNull()?.position?.y }
-            .onPointerEvent(PointerEventType.Move) { pointerY = it.changes.firstOrNull()?.position?.y }
-            .onPointerEvent(PointerEventType.Exit) { pointerY = null }
-            .pointerInput(scrollable, requestedThumbLength, minimumThumbLengthPx, style) {
-                if (scrollable)
+            .then(sizeModifier)
+            .onPointerEvent(PointerEventType.Enter) { event ->
+                pointerPos = event.changes.firstOrNull()?.position?.let { if (isHorizontal) it.x else it.y }
+            }
+            .onPointerEvent(PointerEventType.Move) { event ->
+                pointerPos = event.changes.firstOrNull()?.position?.let { if (isHorizontal) it.x else it.y }
+            }
+            .onPointerEvent(PointerEventType.Exit) { pointerPos = null }
+            .onPointerEvent(PointerEventType.Scroll) { event ->
+                if (!scrollable || event.changes.any { it.isConsumed }) return@onPointerEvent
+                val delta =
+                    event.changes
+                        .sumOf { change ->
+                            (if (isHorizontal) change.scrollDelta.x else change.scrollDelta.y).toDouble()
+                        }
+                        .toFloat()
+                if (delta != 0f) {
+                    val stepPx = with(density) { 20.dp.toPx() }
+                    scrollScope.launch { scrollByPixels(delta * stepPx) }
+                    event.changes.forEach { it.consume() }
+                }
+            }
+            .pointerInput(scrollable, requestedThumbLength, minimumThumbLengthPx, style, isHorizontal) {
+                if (scrollable) {
+                    var scrollJob: Job? = null
                     awaitEachGesture {
                         val down = awaitFirstDown()
-                        fun move(y: Float) {
-                            val px = 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()
-                            val topInset = if (style == OreScrollbarStyle.Classic) 0f else 2f * px
-                            val bottomInset = if (style == OreScrollbarStyle.Classic) 0f else px
-                            val trackHeight = (size.height.toFloat() - topInset - bottomInset).coerceAtLeast(0f)
-                            val thumb = resolvedThumbLength(trackHeight)
-                            val fraction =
-                                ((y - topInset - thumb / 2f) / (trackHeight - thumb).coerceAtLeast(1f)).coerceIn(0f, 1f)
-                            scrollScope.launch { callback(fraction) }
+                        val px = 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()
+                        val startInset =
+                            when {
+                                style == OreScrollbarStyle.Classic -> 0f
+                                isHorizontal -> px
+                                else -> 2f * px
+                            }
+                        val endInset = if (style == OreScrollbarStyle.Classic) 0f else px
+                        val axisLength = if (isHorizontal) size.width.toFloat() else size.height.toFloat()
+                        val trackSpan = (axisLength - startInset - endInset).coerceAtLeast(0f)
+                        val thumb = resolvedThumbLength(trackSpan)
+                        val travel = (trackSpan - thumb).coerceAtLeast(0f)
+                        val currentThumbStart = startInset + (travel * positionFraction).roundToInt().toFloat()
+                        val downPos = if (isHorizontal) down.position.x else down.position.y
+                        val hitThumb = downPos >= currentThumbStart && downPos <= currentThumbStart + thumb
+                        val grabOffset = if (hitThumb) downPos - currentThumbStart else thumb / 2f
+
+                        fun moveTo(pos: Float) {
+                            if (travel <= 0f) return
+                            val fraction = ((pos - startInset - grabOffset) / travel).coerceIn(0f, 1f)
+                            scrollJob?.cancel()
+                            scrollJob = scrollScope.launch { callback(fraction) }
                         }
+
                         dragging = true
                         try {
-                            move(down.position.y)
+                            if (!hitThumb) {
+                                moveTo(downPos)
+                            }
                             down.consume()
+                            var lastPos = downPos
                             do {
                                 val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                                move(change.position.y)
+                                val pos = if (isHorizontal) change.position.x else change.position.y
+                                if (change.pressed && pos != lastPos) {
+                                    lastPos = pos
+                                    moveTo(pos)
+                                }
                                 change.consume()
                             } while (change.pressed)
                         } finally {
                             dragging = false
                         }
                     }
+                }
             }
             .drawBehind {
                 val px = 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()
                 when (style) {
                     OreScrollbarStyle.Minimal -> {
-                        // Quiet borderless recessed channel: reserve 1dp track margin below the 1dp top cast shadow so
-                        // the thumb never collides with the top shadow strip (matching left, right, and bottom insets).
                         drawRect(colors[OreColors.scrollTrack])
-                        drawRect(colors[OreColors.shadow], Offset.Zero, Size(size.width, px.coerceAtMost(size.height)))
+                        if (!isHorizontal) {
+                            // Vertical channel keeps its 1dp top-cap cast shadow plus 1dp clearance before the thumb.
+                            drawRect(
+                                colors[OreColors.shadow],
+                                Offset.Zero,
+                                Size(size.width, px.coerceAtMost(size.height)),
+                            )
+                            val innerTop = 2f * px
+                            val innerH = (size.height - 3f * px).coerceAtLeast(0f)
+                            val thumbHeight = resolvedThumbLength(innerH)
+                            val thumbTop =
+                                innerTop +
+                                    if (scrollable) {
+                                        ((innerH - thumbHeight).coerceAtLeast(0f) * metrics.positionFraction)
+                                            .roundToInt()
+                                            .toFloat()
+                                    } else {
+                                        0f
+                                    }
+                            val thumbHovered =
+                                scrollable &&
+                                    (dragging ||
+                                        pointerPos?.let { it >= thumbTop && it <= thumbTop + thumbHeight } == true)
+                            val thumbFill =
+                                when {
+                                    !scrollable -> colors[OreColors.disabledEdge].copy(alpha = 0.45f)
+                                    dragging -> colors[OreColors.highlight]
+                                    thumbHovered -> lerp(colors[OreColors.scrollThumb], Color.White, 0.16f)
+                                    else -> colors[OreColors.scrollThumb]
+                                }
+                            val thumbW = (size.width - 2f * px).coerceAtLeast(px)
+                            val thumbLeft = ((size.width - thumbW) / 2f).roundToInt().toFloat()
+                            drawRect(thumbFill, Offset(thumbLeft, thumbTop), Size(thumbW, thumbHeight))
+                        } else {
+                            // Horizontal channel uses symmetric 1dp insets on all four sides so the thumb stays
+                            // vertically centered at the exact same thickness as the vertical Minimal scrollbar.
+                            val innerLeft = px
+                            val innerW = (size.width - 2f * px).coerceAtLeast(0f)
+                            val thumbWidth = resolvedThumbLength(innerW)
+                            val thumbLeft =
+                                innerLeft +
+                                    if (scrollable) {
+                                        ((innerW - thumbWidth).coerceAtLeast(0f) * metrics.positionFraction)
+                                            .roundToInt()
+                                            .toFloat()
+                                    } else {
+                                        0f
+                                    }
+                            val thumbHovered =
+                                scrollable &&
+                                    (dragging ||
+                                        pointerPos?.let { it >= thumbLeft && it <= thumbLeft + thumbWidth } == true)
+                            val thumbFill =
+                                when {
+                                    !scrollable -> colors[OreColors.disabledEdge].copy(alpha = 0.45f)
+                                    dragging -> colors[OreColors.highlight]
+                                    thumbHovered -> lerp(colors[OreColors.scrollThumb], Color.White, 0.16f)
+                                    else -> colors[OreColors.scrollThumb]
+                                }
+                            val thumbH = (size.height - 2f * px).coerceAtLeast(px)
+                            val thumbTop = ((size.height - thumbH) / 2f).roundToInt().toFloat()
+                            drawRect(thumbFill, Offset(thumbLeft, thumbTop), Size(thumbWidth, thumbH))
+                        }
+                    }
+                    OreScrollbarStyle.Classic -> {
+                        val mutedEdge = lerp(colors[OreColors.frameEdge], colors[OreColors.panel], 0.45f)
+                        val trackEdge = if (scrollable) colors[OreColors.frameEdge] else mutedEdge
+                        val railFill = if (scrollable) colors[OreColors.canvas] else colors[OreColors.panel]
+                        if (!isHorizontal) {
+                            val trackWidth = (4f * px).coerceAtMost(size.width)
+                            val trackLeft = ((size.width - trackWidth) / 2f).roundToInt().toFloat().coerceAtLeast(0f)
+                            drawRect(trackEdge, Offset(trackLeft, 0f), Size(trackWidth, size.height))
+                            val railW = (trackWidth - 2 * px).coerceAtLeast(0f)
+                            val railH = (size.height - 2 * px).coerceAtLeast(0f)
+                            if (railW > 0f && railH > 0f) {
+                                drawRect(railFill, Offset(trackLeft + px, px), Size(railW, railH))
+                            }
 
-                        val innerTop = 2f * px
-                        val innerH = (size.height - 3f * px).coerceAtLeast(0f)
-                        val thumbHeight = resolvedThumbLength(innerH)
-                        val thumbTop =
-                            innerTop +
+                            val thumbHeight = resolvedThumbLength(size.height)
+                            val thumbTop =
                                 if (scrollable) {
-                                    ((innerH - thumbHeight).coerceAtLeast(0f) * metrics.positionFraction)
+                                    ((size.height - thumbHeight).coerceAtLeast(0f) * metrics.positionFraction)
                                         .roundToInt()
                                         .toFloat()
                                 } else {
                                     0f
                                 }
-                        val thumbHovered =
-                            scrollable &&
-                                (dragging || pointerY?.let { it >= thumbTop && it <= thumbTop + thumbHeight } == true)
-                        val thumbFill =
-                            when {
-                                !scrollable -> colors[OreColors.disabledEdge].copy(alpha = 0.45f)
-                                dragging -> colors[OreColors.highlight]
-                                thumbHovered -> lerp(colors[OreColors.scrollThumb], Color.White, 0.16f)
-                                else -> colors[OreColors.scrollThumb]
+                            val thumbHovered =
+                                scrollable &&
+                                    (dragging ||
+                                        pointerPos?.let { it >= thumbTop && it <= thumbTop + thumbHeight } == true)
+                            val thumbEdge = if (scrollable) colors[OreColors.frameEdge] else mutedEdge
+                            val thumbFace =
+                                when {
+                                    !scrollable -> lerp(colors[OreColors.panel], colors[OreColors.secondary], 0.45f)
+                                    dragging -> colors[OreColors.secondaryPressed]
+                                    thumbHovered -> colors[OreColors.secondaryHover]
+                                    else -> colors[OreColors.secondary]
+                                }
+                            val thumbRim =
+                                when {
+                                    !scrollable -> lerp(thumbFace, colors[OreColors.highlight], 0.25f)
+                                    dragging || thumbHovered ->
+                                        lerp(colors[OreColors.secondaryHighlight], Color.White, 0.22f)
+                                    else -> colors[OreColors.secondaryHighlight]
+                                }
+                            val thumbLedge =
+                                if (scrollable) colors[OreColors.secondaryEdge]
+                                else lerp(thumbFace, colors[OreColors.shadow], 0.55f)
+                            val ledgeHeight = (2f * px).coerceAtMost((thumbHeight - 3f * px).coerceAtLeast(0f))
+
+                            drawKeycapBlock(
+                                x = 0f,
+                                y = thumbTop,
+                                width = size.width,
+                                height = thumbHeight,
+                                px = px,
+                                ledge = ledgeHeight,
+                                outerEdge = thumbEdge,
+                                fill = thumbFace,
+                                rim = thumbRim,
+                                ledgeColor = thumbLedge,
+                                depressed = false,
+                            )
+                        } else {
+                            val trackHeight = (4f * px).coerceAtMost(size.height)
+                            val trackTop = ((size.height - trackHeight) / 2f).roundToInt().toFloat().coerceAtLeast(0f)
+                            drawRect(trackEdge, Offset(0f, trackTop), Size(size.width, trackHeight))
+                            val railW = (size.width - 2 * px).coerceAtLeast(0f)
+                            val railH = (trackHeight - 2 * px).coerceAtLeast(0f)
+                            if (railW > 0f && railH > 0f) {
+                                drawRect(railFill, Offset(px, trackTop + px), Size(railW, railH))
                             }
-                        val thumbW = (size.width - 2 * px).coerceAtLeast(px)
-                        drawRect(thumbFill, Offset(px, thumbTop), Size(thumbW, thumbHeight))
-                    }
-                    OreScrollbarStyle.Classic -> {
-                        // Classic Ore beveled scrollbar: centered 4dp framed recessed rail + 6dp 3D keycap thumb
-                        val mutedEdge = lerp(colors[OreColors.frameEdge], colors[OreColors.panel], 0.45f)
-                        val trackWidth = (4f * px).coerceAtMost(size.width)
-                        val trackLeft = ((size.width - trackWidth) / 2f).roundToInt().toFloat().coerceAtLeast(0f)
-                        val trackEdge = if (scrollable) colors[OreColors.frameEdge] else mutedEdge
-                        val railFill = if (scrollable) colors[OreColors.canvas] else colors[OreColors.panel]
-                        drawRect(trackEdge, Offset(trackLeft, 0f), Size(trackWidth, size.height))
-                        val railW = (trackWidth - 2 * px).coerceAtLeast(0f)
-                        val railH = (size.height - 2 * px).coerceAtLeast(0f)
-                        if (railW > 0f && railH > 0f) {
-                            drawRect(railFill, Offset(trackLeft + px, px), Size(railW, railH))
+
+                            val thumbWidth = resolvedThumbLength(size.width)
+                            val thumbLeft =
+                                if (scrollable) {
+                                    ((size.width - thumbWidth).coerceAtLeast(0f) * metrics.positionFraction)
+                                        .roundToInt()
+                                        .toFloat()
+                                } else {
+                                    0f
+                                }
+                            val thumbHovered =
+                                scrollable &&
+                                    (dragging ||
+                                        pointerPos?.let { it >= thumbLeft && it <= thumbLeft + thumbWidth } == true)
+                            val thumbEdge = if (scrollable) colors[OreColors.frameEdge] else mutedEdge
+                            val thumbFace =
+                                when {
+                                    !scrollable -> lerp(colors[OreColors.panel], colors[OreColors.secondary], 0.45f)
+                                    dragging -> colors[OreColors.secondaryPressed]
+                                    thumbHovered -> colors[OreColors.secondaryHover]
+                                    else -> colors[OreColors.secondary]
+                                }
+                            val thumbRim =
+                                when {
+                                    !scrollable -> lerp(thumbFace, colors[OreColors.highlight], 0.25f)
+                                    dragging || thumbHovered ->
+                                        lerp(colors[OreColors.secondaryHighlight], Color.White, 0.22f)
+                                    else -> colors[OreColors.secondaryHighlight]
+                                }
+                            val thumbLedge =
+                                if (scrollable) colors[OreColors.secondaryEdge]
+                                else lerp(thumbFace, colors[OreColors.shadow], 0.55f)
+                            val ledgeHeight = (1f * px).coerceAtMost((size.height - 3f * px).coerceAtLeast(0f))
+
+                            drawKeycapBlock(
+                                x = thumbLeft,
+                                y = 0f,
+                                width = thumbWidth,
+                                height = size.height,
+                                px = px,
+                                ledge = ledgeHeight,
+                                outerEdge = thumbEdge,
+                                fill = thumbFace,
+                                rim = thumbRim,
+                                ledgeColor = thumbLedge,
+                                depressed = false,
+                            )
                         }
-
-                        val thumbHeight = resolvedThumbLength(size.height).roundToInt().toFloat()
-                        val thumbTop =
-                            if (scrollable) {
-                                ((size.height - thumbHeight).coerceAtLeast(0f) * metrics.positionFraction)
-                                    .roundToInt()
-                                    .toFloat()
-                            } else {
-                                0f
-                            }
-                        val thumbHovered =
-                            scrollable &&
-                                (dragging || pointerY?.let { it >= thumbTop && it <= thumbTop + thumbHeight } == true)
-                        val thumbEdge = if (scrollable) colors[OreColors.frameEdge] else mutedEdge
-                        val thumbFace =
-                            when {
-                                !scrollable -> lerp(colors[OreColors.panel], colors[OreColors.secondary], 0.45f)
-                                dragging -> colors[OreColors.secondaryPressed]
-                                thumbHovered -> colors[OreColors.secondaryHover]
-                                else -> colors[OreColors.secondary]
-                            }
-                        val thumbRim =
-                            when {
-                                !scrollable -> lerp(thumbFace, colors[OreColors.highlight], 0.25f)
-                                dragging || thumbHovered ->
-                                    lerp(colors[OreColors.secondaryHighlight], Color.White, 0.22f)
-                                else -> colors[OreColors.secondaryHighlight]
-                            }
-                        val thumbLedge =
-                            if (scrollable) colors[OreColors.secondaryEdge]
-                            else lerp(thumbFace, colors[OreColors.shadow], 0.55f)
-                        val ledgeHeight = (2f * px).coerceAtMost((thumbHeight - 3f * px).coerceAtLeast(0f))
-
-                        drawKeycapBlock(
-                            x = 0f,
-                            y = thumbTop,
-                            width = size.width,
-                            height = thumbHeight,
-                            px = px,
-                            ledge = ledgeHeight,
-                            outerEdge = thumbEdge,
-                            fill = thumbFace,
-                            rim = thumbRim,
-                            ledgeColor = thumbLedge,
-                            depressed = false,
-                        )
                     }
                 }
             }

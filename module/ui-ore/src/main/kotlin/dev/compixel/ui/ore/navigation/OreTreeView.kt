@@ -250,10 +250,10 @@ fun OreTreeView(
                         isZebra -> colors[OreColors.rowZebra]
                         else -> Color.Transparent
                     }
-                val accentBar =
+                val indicatorBar =
                     if (!isSelected) null
-                    else if (!rowEnabled) colors[OreColors.accent].oreDisabled(colors[OreColors.panel], 0.68f)
-                    else colors[OreColors.accent]
+                    else if (!rowEnabled) colors[OreColors.indicator].oreDisabled(colors[OreColors.panel], 0.68f)
+                    else colors[OreColors.indicator]
                 val ink =
                     when {
                         !rowEnabled -> colors[OreColors.disabledText]
@@ -273,9 +273,9 @@ fun OreTreeView(
                             .heightIn(min = rowHeight)
                             .drawBehind {
                                 if (rowFill.alpha > 0f) drawRect(rowFill)
-                                if (accentBar != null) {
+                                if (indicatorBar != null) {
                                     val barW = 2.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()
-                                    drawRect(accentBar, Offset.Zero, Size(barW, size.height))
+                                    drawRect(indicatorBar, Offset.Zero, Size(barW, size.height))
                                 }
                             }
                             .oreOutline(if (isFocused) colors[OreColors.focus] else null)

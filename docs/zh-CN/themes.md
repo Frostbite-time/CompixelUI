@@ -137,17 +137,21 @@ Ore 自带两套内置配色：
 | `shadow` | 凹槽顶部的内投影与蚀刻暗缝 |
 | `wellLight` | 凹槽底部的微弱反光沿 |
 | `disabledEdge` | 禁用控件的边框 |
-| `focus` | 焦点环 |
+| `focus` | 扁平控件、输入框与列表的焦点环 |
+| `buttonFocus` | 3D 立体键帽按钮的外圈聚焦环 |
 | `rowZebra` | 列表、树与菜单的隔行斑马纹底色 |
 | `rowHover` | 无边框列表、树与侧栏的悬停底色 |
 | `rowSelected` | 列表、树、菜单、标签与侧栏的沉稳选中底色 |
 | `text` | 正文和输入的文字 |
 | `mutedText` | 次要说明、标签和占位文字 |
 | `disabledText` | 禁用控件上的文字 |
-| `accent` | 选中指示条、焦点环、激活页签与信息强调色 |
+| `link` | 文本超链接（`OreLink`）与面包屑溢出触发文字 |
 | `primary` | 主要操作按钮、开启态开关、滑块与单选分段选中态 |
+| `indicator` | 激活指示条、页签、列表/树选中条与高亮描边 |
 | `secondary` | 沉稳触觉次要按钮键帽 |
-| `danger` | 危险按钮与错误边框 |
+| `info` | 信息横幅、信息徽章与信息态进度 |
+| `success` | 成功横幅、成功徽章、复制成功边框与行内完成图标 |
+| `danger` | 危险按钮、危险菜单项与错误状态 |
 | `warning` | 警告操作按钮、警告徽章与提示横幅 |
 | `inlineBg` / `inlineHover` / `inlineEdge` / `inlineBorder` / `inlineRim` | 行内轻按钮的各状态颜色 |
 | `slot` | 物品槽底色 |
@@ -165,18 +169,20 @@ Ore 自带两套内置配色：
 
 | 名称 | 出现在哪里 | 跟随 |
 | --- | --- | --- |
-| `selection` | 输入框里选中的文字 | `accent` |
-| `accentHover` / `accentPressed` / `accentEdge` / `accentHighlight` / `onAccent` | 强调按钮状态、台阶、高光与文字 | `accent` |
-| `accentContainer` / `onAccentContainer` | 强调柔和容器（选中行、Chip、徽章）及其文字 | `panel`、`accent`、`text` |
+| `selection` | 输入框里选中的文字 | `primary` |
+| `linkHover` / `linkPressed` | 链接悬停与按下状态 | `link` |
 | `primaryHover` / `primaryPressed` / `primaryEdge` / `primaryHighlight` / `onPrimary` | 主按钮状态、台阶、高光与文字 | `primary` |
-| `primaryContainer` / `onPrimaryContainer` | 正向柔和容器及其文字 | `panel`、`primary`、`text` |
+| `primaryContainer` / `onPrimaryContainer` | 主操作色柔和容器（扁平按钮选中态等）及其文字 | `panel`、`primary`、`indicator`、`text` |
+| `onIndicator` | 绘制在 `indicator` 色块上的前景图标/文字（如 Chip 微型勾选框） | `indicator` |
 | `secondaryHover` / `secondaryPressed` / `secondaryEdge` / `secondaryHighlight` / `onSecondary` | 次要按钮状态、台阶、高光与文字 | `secondary` |
+| `onInfo` / `infoContainer` / `onInfoContainer` | 信息徽章前景、信息柔和容器及其文字 | `panel`、`info`、`text` |
+| `onSuccess` / `successContainer` / `onSuccessContainer` | 成功徽章前景、成功柔和容器及其文字 | `panel`、`success`、`text` |
 | `dangerHover` / `dangerPressed` / `dangerEdge` / `dangerHighlight` / `onDanger` | 危险按钮状态、台阶、高光与文字 | `danger` |
 | `dangerContainer` / `onDangerContainer` | 错误柔和容器与高对比错误文字 | `panel`、`danger`、`text` |
 | `warningHover` / `warningPressed` / `warningEdge` / `warningHighlight` / `onWarning` | 警告按钮状态、台阶、高光与白色前景 | `warning` |
 | `warningContainer` / `onWarningContainer` | 警告柔和容器与警告文字 | `panel`、`warning`、`text` |
-| `markedSlot` / `slotHover` / `slotHoverEdge` | 标记与悬停物品槽状态 | `slot`、`accent`、`focus` |
-| `trackEmpty` / `trackFilled` | 滑块与进度条轨道 | `canvas`、`accent` |
+| `markedSlot` / `slotHover` / `slotHoverEdge` | 标记与悬停物品槽状态 | `slot`、`primary`、`indicator` |
+| `trackEmpty` / `trackFilled` | 滑块与进度条轨道 | `switchTrack`、`primary` |
 | `thumbOnHighlight` / `thumbOnLedge` | 激活握把高光与底台阶 | `thumbOn` |
 
 ## 在游戏中试用

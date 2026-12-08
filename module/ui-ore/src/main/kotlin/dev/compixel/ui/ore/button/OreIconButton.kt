@@ -13,15 +13,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected as semanticsSelected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.compixel.platform.SoundSpec
-import dev.compixel.ui.ore.display.OreGlyph
-import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.internal.oreButtonContentColor
 import dev.compixel.ui.ore.internal.oreButtonFrame
 import dev.compixel.ui.ore.internal.oreButtonIconShadowColor
@@ -31,36 +28,18 @@ import dev.compixel.ui.ore.overlay.OreTooltip
 import dev.compixel.ui.ore.overlay.OreTooltipMode
 import dev.compixel.ui.ore.theme.LocalOreContentColor
 import dev.compixel.ui.ore.theme.LocalOreIconShadowColor
+import dev.compixel.ui.ore.theme.LocalOreIconSize
 import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
 import dev.compixel.ui.theme.LocalSoundPlayer
 
 /**
- * Convenience overload for bundled SVG glyphs: `12dp` inside Standard `18×20dp` buttons (`16×16dp` content area), and
- * `8dp` inside Inline `13×14dp` buttons (`11×11dp` content area matching `OreButton`'s `14dp` inline height and `11dp`
- * content height).
- */
-@Composable
-fun OreIconButton(
-    glyph: OreGlyph,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    style: OreButtonStyle = OreButtonStyle.Secondary,
-    selected: Boolean = false,
-    sound: SoundSpec = OreTheme.sounds[OreSounds.button],
-) {
-    val isInline = style == OreButtonStyle.InlinePrimary || style == OreButtonStyle.InlineTonal
-    val glyphSize = if (isInline) 8.dp else 12.dp
-    OreIconButton(contentDescription, onClick, modifier, enabled, style, selected, sound) { contentColor ->
-        OreIcon(glyph, Modifier.size(glyphSize), color = contentColor)
-    }
-}
-
-/**
- * An icon-only action with caller-provided, non-interactive visual content. [icon] receives the foreground color for
- * the current style, selection, and enabled state. [contentDescription] labels the action and supplies its tooltip.
+ * An icon-only action button hosting caller-provided [icon] content (such as `OreIcon(OreGlyph.Plus)`,
+ * `OreIcon("mymod:icons/16/custom.svg")`, `OreIcon(painterResource(...))`, or custom Compose drawing).
+ *
+ * Propagates active foreground ink (`OreTheme.contentColor`), button-semantic drop shadow, and slot icon size (`12dp`
+ * for Standard `18×20dp` buttons, `8dp` for Inline `13×14dp` buttons). [contentDescription] labels the action and
+ * supplies its immediate tooltip.
  */
 @Composable
 fun OreIconButton(
@@ -71,7 +50,7 @@ fun OreIconButton(
     style: OreButtonStyle = OreButtonStyle.Secondary,
     selected: Boolean = false,
     sound: SoundSpec = OreTheme.sounds[OreSounds.button],
-    icon: @Composable (contentColor: Color) -> Unit,
+    icon: @Composable () -> Unit,
 ) {
     OreTooltip(contentDescription, enabled = enabled, mode = OreTooltipMode.Immediate) {
         val interactions = remember { MutableInteractionSource() }
@@ -100,6 +79,7 @@ fun OreIconButton(
         val boxHeight = baseSize + ledge
         val contentColor = oreButtonContentColor(colors, style, enabled, selected)
         val iconShadowColor = oreButtonIconShadowColor(colors, style, enabled, selected)
+        val iconSize = if (isInline) 8.dp else 12.dp
         Box(
             modifier
                 .size(width = boxWidth, height = boxHeight)
@@ -133,8 +113,9 @@ fun OreIconButton(
             CompositionLocalProvider(
                 LocalOreContentColor provides contentColor,
                 LocalOreIconShadowColor provides iconShadowColor,
+                LocalOreIconSize provides iconSize,
             ) {
-                icon(contentColor)
+                icon()
             }
         }
     }

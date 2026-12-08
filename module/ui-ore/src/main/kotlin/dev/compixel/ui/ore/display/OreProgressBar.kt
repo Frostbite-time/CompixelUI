@@ -59,7 +59,7 @@ fun OreProgressBar(
 @Composable
 fun OreProgressBar(
     modifier: Modifier = Modifier,
-    tone: OreTone = OreTone.Accent,
+    tone: OreTone = OreTone.Primary,
 ) {
     val colors = OreTheme.colors
     val metrics = OreTheme.metrics

@@ -21,6 +21,7 @@ import dev.compixel.ui.LocalOverlayVisibility
 import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.button.OreIconButton
 import dev.compixel.ui.ore.display.OreGlyph
+import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.layout.OreDivider
 import dev.compixel.ui.ore.layout.OreSurface
@@ -81,7 +82,9 @@ fun OreDialog(
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    OreIconButton(OreGlyph.Cross, closeLabel, onDismissRequest, style = OreButtonStyle.Ghost)
+                    OreIconButton(closeLabel, onDismissRequest, style = OreButtonStyle.Ghost) {
+                        OreIcon(OreGlyph.Cross)
+                    }
                 }
                 OreDivider()
                 Column(

@@ -45,28 +45,38 @@ object OreColors : ColorSchema("ore") {
     val wellLight = color("wellLight", "borders", Color(0xFF525461))
     val disabledEdge = color("disabledEdge", "borders", Color(0xFF4C4F5D))
     val focus = color("focus", "borders", Color(0xFF6EA9EE))
+    /** Outer focus ring for 3D tactile keycap buttons (keeps clean contrast around colored button casings). */
+    val buttonFocus = color("buttonFocus", "borders", Color.White)
 
     // --- Borderless Zebra Rows ---
     val rowZebra = color("rowZebra", "rows", Color(0x09FFFFFF))
     val rowHover = color("rowHover", "rows", Color(0x18FFFFFF))
     val rowSelected = color("rowSelected", "rows", Color(0xFF383B4D))
 
-    // --- Text ---
+    // --- Text & Links ---
     val text = color("text", "text", Color(0xFFECEEF5))
     val mutedText = color("mutedText", "text", Color(0xFFB0B4C6))
     val disabledText = color("disabledText", "text", Color(0xFF75798C))
+    /** Text navigation links (`OreLink`) and breadcrumb overflow controls (`OreBreadcrumb`). */
+    val link = color("link", "text", Color(0xFF6EA9EE))
 
-    // --- Semantic Accents ---
+    // --- Semantic Roles ---
     /** Primary call-to-action and active switch/slider/segment fill (Certus Blue in dark, MC Emerald in light). */
     val primary = color("primary", "primary", Color(0xFF3368A6))
 
-    /** Active indicator bars, tabs, tree selection ticks, focus rings, and info accents. */
-    val accent = color("accent", "accent", Color(0xFF6EA9EE))
+    /** High-contrast active indicator bars, tabs, tree/list selection ticks, and active outlines. */
+    val indicator = color("indicator", "primary", Color(0xFF6EA9EE))
 
     /** Subdued tactile secondary button keycap surface (dark slate in AE2 Dark, light stone in Vanilla Light). */
     val secondary = color("secondary", "secondary", Color(0xFF42434B))
 
-    /** Destructive actions and error states. */
+    /** Informational banners, badges, and neutral-positive status cues. */
+    val info = color("info", "status", Color(0xFF2E6BB8))
+
+    /** Positive completion feedback (success callouts/badges, copy confirmation, finished inline loading). */
+    val success = color("success", "status", Color(0xFF2D7D46))
+
+    /** Dangerous actions and error states. */
     val danger = color("danger", "status", Color(0xFFB84248))
 
     /**
@@ -98,6 +108,12 @@ object OreColors : ColorSchema("ore") {
 
     // --- Derived Roles ---
     val selection = derived("selection", "text", primary) { it[primary].copy(alpha = .40f) }
+    val linkHover =
+        derived("linkHover", "text", link, default = Color(0xFF82B6F2)) {
+            val c = it[link]
+            if (c.luminance() > .24f) lerp(c, Color.White, .14f) else lerp(c, Color.Black, .14f)
+        }
+    val linkPressed = shade("linkPressed", "text", link, PRESSED, Color(0xFF5288C8))
 
     val primaryHover = liftOrShade("primaryHover", "primary", primary, Color(0xFF3C76BA))
     val primaryPressed = shade("primaryPressed", "primary", primary, PRESSED, Color(0xFF285385))
@@ -109,24 +125,11 @@ object OreColors : ColorSchema("ore") {
     val onPrimary = derived("onPrimary", "primary", primary, default = Color.White) { foreground(it[primary]) }
     val primaryContainer = container("primaryContainer", "primary", panel, primary, Color(0xFF23334A))
     val onPrimaryContainer =
-        derived("onPrimaryContainer", "primary", primaryContainer, accent, text, default = Color(0xFF9CC7FA)) {
-            onContainer(it[primaryContainer], it[accent], it[text])
+        derived("onPrimaryContainer", "primary", primaryContainer, indicator, text, default = Color(0xFF9CC7FA)) {
+            onContainer(it[primaryContainer], it[indicator], it[text])
         }
-
-    val accentHover =
-        derived("accentHover", "accent", accent, default = Color(0xFF82B6F2)) {
-            val c = it[accent]
-            if (c.luminance() > .24f) lerp(c, Color.White, .14f) else lerp(c, Color.Black, .14f)
-        }
-    val accentPressed = shade("accentPressed", "accent", accent, PRESSED, Color(0xFF5288C8))
-    val accentEdge = shade("accentEdge", "accent", accent, LEDGE, Color(0xFF30537C))
-    val accentHighlight = lift("accentHighlight", "accent", accent, .22f, Color(0xFF8EC0F5))
-    val onAccent = derived("onAccent", "accent", accent, default = Color(0xFF141821)) { foreground(it[accent]) }
-    val accentContainer = container("accentContainer", "accent", panel, primary, Color(0xFF23334A))
-    val onAccentContainer =
-        derived("onAccentContainer", "accent", accentContainer, accent, text, default = Color(0xFF9CC7FA)) {
-            onContainer(it[accentContainer], it[accent], it[text])
-        }
+    val onIndicator =
+        derived("onIndicator", "primary", indicator, default = Color(0xFF141821)) { foreground(it[indicator]) }
 
     val secondaryHover =
         derived("secondaryHover", "secondary", secondary, default = Color(0xFF4E505B)) {
@@ -145,6 +148,20 @@ object OreColors : ColorSchema("ore") {
         }
     val onSecondary =
         derived("onSecondary", "secondary", secondary, default = Color(0xFFECEEF5)) { foreground(it[secondary]) }
+
+    val infoContainer = container("infoContainer", "status", panel, info, Color(0xFF2D3C57))
+    val onInfo = derived("onInfo", "status", info, default = Color.White) { foreground(it[info]) }
+    val onInfoContainer =
+        derived("onInfoContainer", "status", infoContainer, info, text, default = Color(0xFFA8C1E1)) {
+            onContainer(it[infoContainer], it[info], it[text])
+        }
+
+    val successContainer = container("successContainer", "status", panel, success, Color(0xFF2D403E))
+    val onSuccess = derived("onSuccess", "status", success, default = Color.White) { foreground(it[success]) }
+    val onSuccessContainer =
+        derived("onSuccessContainer", "status", successContainer, success, text, default = Color(0xFFA7C9B2)) {
+            onContainer(it[successContainer], it[success], it[text])
+        }
 
     val dangerHover = liftOrShade("dangerHover", "status", danger, Color(0xFFC95056))
     val dangerPressed = shade("dangerPressed", "status", danger, PRESSED, Color(0xFF943036))
@@ -181,7 +198,7 @@ object OreColors : ColorSchema("ore") {
         derived("slotHover", "slots", slot, default = Color(0xFF353745)) {
             if (it[slot].luminance() < 0.25f) lerp(it[slot], Color.White, .10f) else lerp(it[slot], Color.White, .20f)
         }
-    val slotHoverEdge = derived("slotHoverEdge", "slots", accent, default = Color(0xFF6EA9EE)) { it[accent] }
+    val slotHoverEdge = derived("slotHoverEdge", "slots", indicator, default = Color(0xFF6EA9EE)) { it[indicator] }
 
     val trackEmpty = derived("trackEmpty", "controls", switchTrack, default = Color(0xFF3D404F)) { it[switchTrack] }
     val trackEmptyLight =
@@ -231,12 +248,16 @@ object OreColors : ColorSchema("ore") {
                     wellLight to Color(0xFFEFEFEF),
                     disabledEdge to Color(0xFF8B8B8B),
                     focus to Color(0xFF3A8026),
+                    buttonFocus to Color.White,
                     rowZebra to Color(0x0B000000),
                     rowHover to Color(0x5CFFFFFF),
                     rowSelected to Color(0xFFE2E2E2),
                     text to Color(0xFF222222),
                     mutedText to Color(0xFF404040),
                     disabledText to Color(0xFF5E5E5E),
+                    link to Color(0xFF3A8026),
+                    linkHover to Color(0xFF316F20),
+                    linkPressed to Color(0xFF295E1A),
                     primary to Color(0xFF3A8026),
                     primaryHover to Color(0xFF316F20),
                     primaryPressed to Color(0xFF295E1A),
@@ -245,14 +266,8 @@ object OreColors : ColorSchema("ore") {
                     onPrimary to Color.White,
                     primaryContainer to Color(0xFFD5E2D2),
                     onPrimaryContainer to Color(0xFF1F4D14),
-                    accent to Color(0xFF3A8026),
-                    accentHover to Color(0xFF316F20),
-                    accentPressed to Color(0xFF295E1A),
-                    accentEdge to Color(0xFF1E4713),
-                    accentHighlight to Color(0xFF699E59),
-                    onAccent to Color.White,
-                    accentContainer to Color(0xFFD5E2D2),
-                    onAccentContainer to Color(0xFF1F4D14),
+                    indicator to Color(0xFF3A8026),
+                    onIndicator to Color.White,
                     secondary to Color(0xFFD8D8D8),
                     secondaryHover to Color(0xFFE6E6E6),
                     secondaryPressed to Color(0xFFBDBDBD),
@@ -264,6 +279,14 @@ object OreColors : ColorSchema("ore") {
                     inlineEdge to Color(0xFF858585),
                     inlineBorder to Color(0xFF6A6A6A),
                     inlineRim to Color(0xB8FFFFFF),
+                    info to Color(0xFF245EA8),
+                    onInfo to Color.White,
+                    infoContainer to Color(0xFFD0DCE8),
+                    onInfoContainer to Color(0xFF174178),
+                    success to Color(0xFF2E7D32),
+                    onSuccess to Color.White,
+                    successContainer to Color(0xFFD2E3D4),
+                    onSuccessContainer to Color(0xFF195220),
                     danger to Color(0xFFB33B40),
                     dangerHover to Color(0xFF9C3035),
                     dangerPressed to Color(0xFF85262B),
@@ -327,5 +350,5 @@ private const val LEDGE = .46f
 /** Dark text on light colors, crisp light text on dark ones. */
 private fun foreground(color: Color): Color = if (color.luminance() > .24f) Color(0xFF222222) else Color.White
 
-private fun onContainer(container: Color, accent: Color, text: Color): Color =
-    if (container.luminance() < 0.25f) lerp(accent, Color.White, .58f) else lerp(accent, text, .42f)
+private fun onContainer(container: Color, tint: Color, text: Color): Color =
+    if (container.luminance() < 0.25f) lerp(tint, Color.White, .58f) else lerp(tint, text, .42f)

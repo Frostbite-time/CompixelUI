@@ -3,7 +3,10 @@ package dev.compixel.testing.ui
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -14,7 +17,11 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -25,6 +32,9 @@ import dev.compixel.ui.ore.button.OreButton
 import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.button.OreIconButton
 import dev.compixel.ui.ore.display.OreGlyph
+import dev.compixel.ui.ore.display.OreIcon
+import dev.compixel.ui.ore.display.OrePixelArt
+import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.input.OreIntField
 import dev.compixel.ui.ore.input.OreTextField
 import dev.compixel.ui.ore.layout.OreSurface
@@ -33,6 +43,8 @@ import dev.compixel.ui.ore.overlay.OreMenu
 import dev.compixel.ui.ore.overlay.OreMenuItem
 import dev.compixel.ui.ore.overlay.OreTooltip
 import dev.compixel.ui.ore.overlay.OreTooltipMode
+import dev.compixel.ui.ore.scroll.OreHorizontalScrollTrack
+import dev.compixel.ui.ore.scroll.OreHorizontalScrollbar
 import dev.compixel.ui.ore.scroll.OreScrollTrack
 import dev.compixel.ui.ore.scroll.OreScrollbarStyle
 import dev.compixel.ui.ore.selection.OreCheckbox
@@ -53,7 +65,7 @@ import org.junit.jupiter.api.Test
 class OreVisualFeedbackTest {
     @Test
     fun `immediate tooltip renders the bottom frame where delayed tooltip renders lock progress`() {
-        val colors = OreColors.values(OreColors.border to Color.Magenta, OreColors.accent to Color.Cyan)
+        val colors = OreColors.values(OreColors.border to Color.Magenta, OreColors.indicator to Color.Cyan)
         for (mode in OreTooltipMode.entries) {
             var body = Rect.Zero
             UiSession(Viewport(200, 120)) {
@@ -87,15 +99,15 @@ class OreVisualFeedbackTest {
                         val bottomPixel = image.getRGB(bounds.center.x.toInt(), bounds.bottom.toInt() + 4)
                         if (mode == OreTooltipMode.Immediate) {
                             assertNotEquals(
-                                colors[OreColors.accent].toArgb(),
+                                colors[OreColors.indicator].toArgb(),
                                 bottomPixel,
                                 "Immediate tooltip must not render a lock progress bar",
                             )
                         } else {
                             assertEquals(
-                                colors[OreColors.accent].toArgb(),
+                                colors[OreColors.indicator].toArgb(),
                                 bottomPixel,
-                                "Delayed tooltip must render the accent lock progress bar",
+                                "Delayed tooltip must render the indicator lock progress bar",
                             )
                         }
                     }
@@ -118,7 +130,8 @@ class OreVisualFeedbackTest {
         for (style in OreButtonStyle.entries) for (enabled in listOf(true, false)) {
             UiSession(Viewport(40, 40)) {
                     OreTheme(colors = colors) {
-                        OreIconButton("Custom", {}, Modifier.size(28.dp), enabled, style) { contentColor ->
+                        OreIconButton("Custom", {}, Modifier.size(28.dp), enabled, style) {
+                            val contentColor = OreTheme.contentColor
                             Canvas(Modifier.size(8.dp)) { drawRect(contentColor) }
                         }
                     }
@@ -737,7 +750,7 @@ class OreVisualFeedbackTest {
                                 listOf(
                                     OreMenuItem("a", "Copy") {},
                                     OreMenuItem("b", "Rename") {},
-                                    OreMenuItem("c", "Remove", destructive = true, dividerBefore = true) {},
+                                    OreMenuItem("c", "Remove", danger = true, dividerBefore = true) {},
                                 ),
                             modifier = Modifier.onGloballyPositioned { menuBounds = it.boundsInWindow() },
                         )
@@ -803,7 +816,7 @@ class OreVisualFeedbackTest {
         UiSession(Viewport(72, 72, 3f)) {
                 OreTheme(colors = colors) {
                     Box(Modifier.fillMaxSize().background(panel), contentAlignment = Alignment.Center) {
-                        OreIconButton(OreGlyph.Gear, "Gear", {}, style = OreButtonStyle.Ghost)
+                        OreIconButton("Gear", {}, style = OreButtonStyle.Ghost) { OreIcon(OreGlyph.Gear) }
                     }
                 }
             }
@@ -839,6 +852,337 @@ class OreVisualFeedbackTest {
                     assertTrue(mutedInkPixels > 40, "Expected mutedText foreground pixels for Gear icon")
                     assertTrue(darkerShadowPixels > 20, "Expected dark drop-shadow pixels under dark-mode Ghost icon")
                 }
+            }
+    }
+
+    @Test
+    fun `OreButton slot overload propagates text shadow and icon slot size identically to text overload`() {
+        val colors = OreColors.defaults
+        val expectedShadowArgb = colors[OreColors.primaryEdge].toArgb()
+        var slotIconWidthPx = 0
+        UiSession(Viewport(160, 60, 2f)) {
+                OreTheme(colors = colors) {
+                    OreButton(onClick = {}, style = OreButtonStyle.Primary) {
+                        OreIcon(OreGlyph.Checkmark, Modifier.onGloballyPositioned { slotIconWidthPx = it.size.width })
+                        OreText("Save")
+                    }
+                }
+            }
+            .use { session ->
+                Surface.makeRasterN32Premul(160, 60).use { surface ->
+                    repeat(3) { frame ->
+                        session.frame(1_000_000_000L + frame * 16_000_000L)?.use {
+                            surface.canvas.clear(0)
+                            it.draw(surface.canvas)
+                        }
+                    }
+                    val image =
+                        surface.makeImageSnapshot().use {
+                            it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                        }
+                    // Standard OreButton propagates LocalOreIconSize = 10dp (20px @ 2x)
+                    assertEquals(20, slotIconWidthPx, "Standard OreButton slot should size OreIcon to 10dp")
+                    // Text area (right side of button) should contain primaryEdge drop-shadow pixels on the button face
+                    var textShadowPixels = 0
+                    for (y in 8..30) {
+                        for (x in 38..100) {
+                            if (image.getRGB(x, y) == expectedShadowArgb) textShadowPixels++
+                        }
+                    }
+                    assertTrue(
+                        textShadowPixels > 10,
+                        "Slot OreButton must propagate LocalOreTextStyle with primaryEdge text shadow",
+                    )
+                }
+            }
+    }
+
+    @Test
+    fun `OreIcon supports full-color Painter, monochrome tinted Painter with shadow, and shadowed OrePixelArt`() {
+        val colors = OreColors.defaults
+        val primaryEdgeArgb = colors[OreColors.primaryEdge].toArgb()
+        val onPrimaryArgb = colors[OreColors.onPrimary].toArgb()
+
+        val bitmap = ImageBitmap(16, 16)
+        val bmpCanvas = androidx.compose.ui.graphics.Canvas(bitmap)
+        bmpCanvas.drawRect(
+            4f,
+            4f,
+            12f,
+            12f,
+            Paint().apply { color = Color(0xFF00E676) },
+        )
+        val painter = BitmapPainter(bitmap, filterQuality = FilterQuality.None)
+        val dotArt =
+            OrePixelArt(
+                "................",
+                "................",
+                "....########....",
+                "....########....",
+                "....########....",
+                "....########....",
+                "....########....",
+                "....########....",
+                "....########....",
+                "....########....",
+                "....########....",
+                "....########....",
+                "................",
+                "................",
+                "................",
+                "................",
+            )
+
+        fun renderButton(icon: @androidx.compose.runtime.Composable () -> Unit): BufferedImage {
+            UiSession(Viewport(48, 48, 2f)) {
+                    OreTheme(colors = colors) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            OreIconButton("Test", {}, style = OreButtonStyle.Primary, icon = icon)
+                        }
+                    }
+                }
+                .use { session ->
+                    Surface.makeRasterN32Premul(48, 48).use { surface ->
+                        repeat(3) { frame ->
+                            session.frame(1_000_000_000L + frame * 16_000_000L)?.use {
+                                surface.canvas.clear(0)
+                                it.draw(surface.canvas)
+                            }
+                        }
+                        return surface.makeImageSnapshot().use {
+                            it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                        }
+                    }
+                }
+        }
+
+        // 1. Full-color Painter: preserves original green, no primaryEdge shadow on button face
+        val fullColorImg = renderButton { OreIcon(painter) }
+        var greenPixels = 0
+        var fullColorFaceShadows = 0
+        for (y in 12..32) {
+            for (x in 12..36) {
+                val px = fullColorImg.getRGB(x, y)
+                if (px == 0xFF00E676.toInt()) greenPixels++
+                if (px == primaryEdgeArgb) fullColorFaceShadows++
+            }
+        }
+        assertTrue(greenPixels > 50, "Full-color OreIcon(painter) must preserve original bitmap color")
+        assertEquals(
+            0,
+            fullColorFaceShadows,
+            "Full-color OreIcon(painter) should not cast silhouette shadow by default",
+        )
+
+        // 2. Monochrome tinted Painter: follows onPrimary ink + casts primaryEdge vertical drop shadow
+        val monoImg = renderButton { OreIcon(painter, tint = OreTheme.contentColor) }
+        var monoInkPixels = 0
+        var monoShadowPixels = 0
+        for (y in 12..32) {
+            for (x in 12..36) {
+                val px = monoImg.getRGB(x, y)
+                if (px == onPrimaryArgb) monoInkPixels++
+                if (px == primaryEdgeArgb) monoShadowPixels++
+            }
+        }
+        assertTrue(monoInkPixels > 50, "Tinted OreIcon(painter) must follow OreTheme.contentColor")
+        assertTrue(monoShadowPixels > 10, "Tinted OreIcon(painter) must inherit primaryEdge vertical drop shadow")
+
+        // 3. OrePixelArt: follows onPrimary ink + casts primaryEdge vertical drop shadow
+        val pixelArtImg = renderButton { OreIcon(dotArt) }
+        var artInkPixels = 0
+        var artShadowPixels = 0
+        for (y in 10..33) {
+            for (x in 12..36) {
+                val px = pixelArtImg.getRGB(x, y)
+                if (px == onPrimaryArgb) artInkPixels++
+                if (px == primaryEdgeArgb) artShadowPixels++
+            }
+        }
+        assertTrue(artInkPixels > 80, "OreIcon(OrePixelArt) must follow OreTheme.contentColor")
+        assertTrue(artShadowPixels > 10, "OreIcon(OrePixelArt) must inherit primaryEdge vertical drop shadow")
+    }
+
+    @Test
+    fun `horizontal Minimal scrollbar centers thumb vertically with symmetric insets`() {
+        val colors = OreColors.defaults
+        val trackArgb = colors[OreColors.scrollTrack].toArgb()
+        val thumbArgb = colors[OreColors.scrollThumb].toArgb()
+        val scroll = ScrollState(0)
+
+        UiSession(Viewport(200, 40, 1f)) {
+                OreTheme(colors = colors) {
+                    Column(Modifier.fillMaxSize()) {
+                        OreHorizontalScrollbar(scroll, Modifier.fillMaxWidth(), style = OreScrollbarStyle.Minimal)
+                        Row(Modifier.fillMaxWidth().height(20.dp).horizontalScroll(scroll)) {
+                            Box(Modifier.width(400.dp).height(20.dp))
+                        }
+                    }
+                }
+            }
+            .use { session ->
+                Surface.makeRasterN32Premul(200, 40).use { surface ->
+                    repeat(4) { frame ->
+                        session.frame(1_000_000_000L + frame * 16_000_000L)?.use {
+                            surface.canvas.clear(0)
+                            it.draw(surface.canvas)
+                        }
+                    }
+                    val image =
+                        surface.makeImageSnapshot().use {
+                            it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                        }
+                    // 6dp bar at density 1f: y=0 is top track margin, y=1..4 is centered 4dp thumb, y=5 is bottom track
+                    assertEquals(trackArgb, image.getRGB(20, 0), "Top 1dp inset should be scrollTrack")
+                    for (y in 1..4) {
+                        assertEquals(thumbArgb, image.getRGB(20, y), "Row y=$y should be centered scrollThumb")
+                    }
+                    assertEquals(trackArgb, image.getRGB(20, 5), "Bottom 1dp inset should be scrollTrack")
+                }
+            }
+    }
+
+    @Test
+    fun `scrollbar thumb press preserves position and drags immediately while track click jumps`() {
+        val scroll = ScrollState(0)
+        var trackPos = 0
+
+        UiSession(Viewport(200, 40, 1f)) {
+                OreTheme {
+                    Column(Modifier.fillMaxSize()) {
+                        OreHorizontalScrollbar(scroll, Modifier.fillMaxWidth(), style = OreScrollbarStyle.Minimal)
+                        Row(Modifier.fillMaxWidth().height(16.dp).horizontalScroll(scroll)) {
+                            Box(Modifier.width(400.dp).height(16.dp))
+                        }
+                        OreHorizontalScrollTrack(
+                            position = trackPos,
+                            maximum = 10,
+                            visibleFraction = 0.5f,
+                            onPositionChange = { trackPos = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            style = OreScrollbarStyle.Classic,
+                        )
+                    }
+                }
+            }
+            .use { session ->
+                var time = 1_000_000_000L
+                fun pump(frames: Int = 3) =
+                    repeat(frames) {
+                        time += 16_666_667L
+                        session.frame(time)?.close()
+                    }
+                pump(4)
+                assertEquals(200, scroll.maxValue)
+
+                // Thumb covers ~[1, 100]. Pressing on its right half (x=80) must NOT jump.
+                session.pointer(PointerInput(PointerAction.MOVE, 80f, 3f))
+                session.pointer(PointerInput(PointerAction.PRESS, 80f, 3f, MouseButton.LEFT))
+                pump()
+                assertEquals(0, scroll.value, "Clicking inside the thumb must not jump")
+                session.pointer(PointerInput(PointerAction.RELEASE, 80f, 3f, MouseButton.LEFT))
+                pump()
+                assertEquals(0, scroll.value)
+
+                // Pressing on the left side of the thumb (x=20) and dragging 10px right must move immediately (no
+                // dead-zone).
+                session.pointer(PointerInput(PointerAction.MOVE, 20f, 3f))
+                session.pointer(PointerInput(PointerAction.PRESS, 20f, 3f, MouseButton.LEFT))
+                pump()
+                assertEquals(0, scroll.value)
+                session.pointer(PointerInput(PointerAction.MOVE, 30f, 3f))
+                pump()
+                assertTrue(
+                    scroll.value >= 15,
+                    "Dragging 10px right from thumb left edge must scroll immediately, got ${scroll.value}",
+                )
+                session.pointer(PointerInput(PointerAction.RELEASE, 30f, 3f, MouseButton.LEFT))
+                pump()
+
+                // Clicking on the empty track (x=180) must jump toward the end.
+                session.pointer(PointerInput(PointerAction.MOVE, 180f, 3f))
+                session.pointer(PointerInput(PointerAction.PRESS, 180f, 3f, MouseButton.LEFT))
+                session.pointer(PointerInput(PointerAction.RELEASE, 180f, 3f, MouseButton.LEFT))
+                pump()
+                assertTrue(scroll.value >= 150, "Clicking empty track should jump near end, got ${scroll.value}")
+
+                // Verify OreHorizontalScrollTrack classic track click jumps too.
+                session.pointer(PointerInput(PointerAction.MOVE, 180f, 25f))
+                session.pointer(PointerInput(PointerAction.PRESS, 180f, 25f, MouseButton.LEFT))
+                session.pointer(PointerInput(PointerAction.RELEASE, 180f, 25f, MouseButton.LEFT))
+                pump()
+                assertTrue(trackPos >= 8, "Clicking empty OreHorizontalScrollTrack should jump near max, got $trackPos")
+            }
+    }
+
+    @Test
+    fun `Shift plus mouse wheel scrolls horizontal containers and still steps OreIntField`() {
+        val outerVertical = ScrollState(0)
+        val innerHorizontal = ScrollState(0)
+        val lazyRowState = LazyListState()
+        val intValue = mutableStateOf(20)
+        var intBounds = Rect.Zero
+
+        UiSession(Viewport(220, 200, 1f)) {
+                OreTheme {
+                    Column(Modifier.fillMaxSize().verticalScroll(outerVertical)) {
+                        Row(Modifier.fillMaxWidth().height(50.dp).horizontalScroll(innerHorizontal)) {
+                            Box(Modifier.width(800.dp).height(50.dp))
+                        }
+                        LazyRow(state = lazyRowState, modifier = Modifier.fillMaxWidth().height(40.dp)) {
+                            items(20) { Box(Modifier.width(40.dp).height(40.dp)) }
+                        }
+                        OreHorizontalScrollbar(lazyRowState, Modifier.fillMaxWidth())
+                        OreIntField(
+                            value = intValue.value,
+                            onValueChange = { intValue.value = it },
+                            modifier = Modifier.width(120.dp).onGloballyPositioned { intBounds = it.boundsInWindow() },
+                        )
+                        Box(Modifier.fillMaxWidth().height(400.dp))
+                    }
+                }
+            }
+            .use { session ->
+                var time = 1_000_000_000L
+                fun pump(frames: Int = 10) =
+                    repeat(frames) {
+                        time += 16_666_667L
+                        session.frame(time)?.close()
+                    }
+                pump(4)
+
+                // Shift + vertical wheel over horizontalScroll container scrolls horizontally without moving outer
+                // vertical scroll
+                session.pointer(
+                    PointerInput(PointerAction.SCROLL, 100f, 25f, scrollY = 1f, modifiers = Modifiers(shift = true))
+                )
+                pump()
+                assertTrue(innerHorizontal.value > 0, "Shift+wheel should scroll horizontalScroll container")
+                assertEquals(0, outerVertical.value, "Shift+wheel should not scroll outer vertical container")
+
+                // Shift + vertical wheel over LazyRow scrolls LazyRow horizontally
+                session.pointer(
+                    PointerInput(PointerAction.SCROLL, 100f, 70f, scrollY = 1f, modifiers = Modifiers(shift = true))
+                )
+                pump()
+                assertTrue(
+                    lazyRowState.firstVisibleItemIndex > 0 || lazyRowState.firstVisibleItemScrollOffset > 0,
+                    "Shift+wheel should scroll LazyRow horizontally",
+                )
+
+                // Shift + vertical wheel over OreIntField still performs coarse (+10) step
+                val center = intBounds.center
+                session.pointer(
+                    PointerInput(
+                        PointerAction.SCROLL,
+                        center.x,
+                        center.y,
+                        scrollY = -1f,
+                        modifiers = Modifiers(shift = true),
+                    )
+                )
+                pump(4)
+                assertEquals(30, intValue.value, "Shift+wheel over OreIntField should still step by +10")
             }
     }
 }

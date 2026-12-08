@@ -4,22 +4,25 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.compixel.ui.ore.theme.LocalOreContentColor
+import dev.compixel.ui.ore.theme.LocalOreIconSize
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 import dev.compixel.ui.theme.ColorValues
 
-/** Semantic color tone shared by badges, callouts, and progress indicators. */
+/** Semantic color tone shared by badges, callouts, progress bars, and loading indicators. */
 enum class OreTone {
     Neutral,
-    Accent,
     Primary,
+    Info,
+    Success,
     Warning,
     Danger,
 }
@@ -42,14 +45,6 @@ internal fun oreToneColors(colors: ColorValues, tone: OreTone): OreToneColors =
                 solid = colors[OreColors.panel],
                 onSolid = colors[OreColors.mutedText],
             )
-        OreTone.Accent ->
-            OreToneColors(
-                container = colors[OreColors.accentContainer],
-                border = colors[OreColors.accent],
-                content = colors[OreColors.onAccentContainer],
-                solid = colors[OreColors.primary],
-                onSolid = colors[OreColors.onPrimary],
-            )
         OreTone.Primary ->
             OreToneColors(
                 container = colors[OreColors.primaryContainer],
@@ -57,6 +52,22 @@ internal fun oreToneColors(colors: ColorValues, tone: OreTone): OreToneColors =
                 content = colors[OreColors.onPrimaryContainer],
                 solid = colors[OreColors.primary],
                 onSolid = colors[OreColors.onPrimary],
+            )
+        OreTone.Info ->
+            OreToneColors(
+                container = colors[OreColors.infoContainer],
+                border = colors[OreColors.info],
+                content = colors[OreColors.onInfoContainer],
+                solid = colors[OreColors.info],
+                onSolid = colors[OreColors.onInfo],
+            )
+        OreTone.Success ->
+            OreToneColors(
+                container = colors[OreColors.successContainer],
+                border = colors[OreColors.success],
+                content = colors[OreColors.onSuccessContainer],
+                solid = colors[OreColors.success],
+                onSolid = colors[OreColors.onSuccess],
             )
         OreTone.Warning ->
             OreToneColors(
@@ -72,7 +83,7 @@ internal fun oreToneColors(colors: ColorValues, tone: OreTone): OreToneColors =
                 border = colors[OreColors.danger],
                 content = colors[OreColors.onDangerContainer],
                 solid = colors[OreColors.danger],
-                onSolid = Color.White,
+                onSolid = colors[OreColors.onDanger],
             )
     }
 
@@ -82,7 +93,7 @@ fun OreBadge(
     text: String,
     modifier: Modifier = Modifier,
     tone: OreTone = OreTone.Neutral,
-    leadingIcon: OreGlyph? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
 ) {
     val palette = oreToneColors(OreTheme.colors, tone)
     Row(
@@ -90,7 +101,14 @@ fun OreBadge(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        if (leadingIcon != null) OreIcon(leadingIcon, Modifier.size(6.dp), color = palette.onSolid)
+        if (leadingIcon != null) {
+            CompositionLocalProvider(
+                LocalOreContentColor provides palette.onSolid,
+                LocalOreIconSize provides 6.dp,
+            ) {
+                leadingIcon()
+            }
+        }
         OreText(
             text,
             color = palette.onSolid,

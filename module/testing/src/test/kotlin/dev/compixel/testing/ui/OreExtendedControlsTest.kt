@@ -270,14 +270,14 @@ class OreExtendedControlsTest {
             Row(Modifier.fillMaxSize()) {
                 OreNavigationRail {
                     OreNavigationRailItem(
-                        OreGlyph.Bars,
+                        { OreIcon(OreGlyph.Bars) },
                         "Plan",
                         railMode.intValue == 0,
                         { railMode.intValue = 0 },
                         b("rail-0"),
                     )
                     OreNavigationRailItem(
-                        OreGlyph.Gear,
+                        { OreIcon(OreGlyph.Gear) },
                         "Config",
                         railMode.intValue == 1,
                         { railMode.intValue = 1 },
@@ -295,7 +295,7 @@ class OreExtendedControlsTest {
                     OreCard(b("card"), selected = cardClicks.intValue > 0, onClick = { cardClicks.intValue++ }) {
                         OreText("Card body")
                     }
-                    OreSection("Details", b("section"), sectionExpanded.value, { sectionExpanded.value = it }) {
+                    OreSection("Details", sectionExpanded.value, { sectionExpanded.value = it }, b("section")) {
                         OreText("Inside section", b("inside-section"))
                     }
                 }

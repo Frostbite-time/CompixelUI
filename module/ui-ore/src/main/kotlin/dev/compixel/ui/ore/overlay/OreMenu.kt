@@ -23,6 +23,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -69,6 +70,9 @@ import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.scroll.OreScrollbar
+import dev.compixel.ui.ore.theme.LocalOreContentColor
+import dev.compixel.ui.ore.theme.LocalOreIconShadowColor
+import dev.compixel.ui.ore.theme.LocalOreIconSize
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
@@ -87,9 +91,9 @@ data class OreMenuItem(
     val label: String,
     val enabled: Boolean = true,
     val checked: Boolean? = null,
-    val icon: OreGlyph? = null,
+    val icon: (@Composable () -> Unit)? = null,
     val shortcut: String? = null,
-    val destructive: Boolean = false,
+    val danger: Boolean = false,
     val dividerBefore: Boolean = false,
     val sound: SoundSpec? = null,
     val onClick: () -> Unit,
@@ -99,12 +103,12 @@ data class OreMenuItem(
  * Lightweight, flat floating popup menu sharing [OreTooltip]'s transient overlay language (flat surface, subtle 2 dp
  * rounding distinguishing temporary popups, whisper-thin 1 px hairline edge, single soft downward shadow) with
  * Carbon-inspired row anatomy: uniform background (no zebra striping), optional 1 px group dividers, consistent leading
- * icon/check alignment, and high-contrast solid [OreColors.danger] hover states on destructive commands.
+ * icon/check alignment, and high-contrast solid [OreColors.danger] hover states on danger commands.
  *
  * Place inside the anchor's `Box`; a non-null [offset] opens at an anchor-local pointer position. By default
  * (`initialIndex = -1`), no row is pre-highlighted when the menu opens — items highlight on pointer hover or arrow-key
  * navigation, while checked choices (such as in [dev.compixel.ui.ore.selection.OreSelect]) are indicated by a checkmark
- * and a calm leading [OreColors.accent] bar.
+ * and a calm leading [OreColors.indicator] bar.
  */
 @Composable
 fun OreMenu(
@@ -316,7 +320,7 @@ private fun OreMenuRow(
     val disabledColor =
         if (overlay.darkScheme) colors[OreColors.disabledText]
         else lerp(colors[OreColors.disabledText], overlay.fill, 0.32f)
-    val dangerActive = item.enabled && active && item.destructive
+    val dangerActive = item.enabled && active && item.danger
 
     val rowFill =
         when {
@@ -326,7 +330,7 @@ private fun OreMenuRow(
             active && pressed ->
                 if (overlay.darkScheme) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.11f)
             active -> if (overlay.darkScheme) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.07f)
-            item.checked == true -> colors[OreColors.accent].copy(alpha = if (overlay.darkScheme) 0.12f else 0.10f)
+            item.checked == true -> colors[OreColors.indicator].copy(alpha = if (overlay.darkScheme) 0.12f else 0.10f)
             else -> Color.Transparent
         }
 
@@ -334,8 +338,7 @@ private fun OreMenuRow(
         when {
             !item.enabled -> disabledColor
             dangerActive -> colors[OreColors.onDanger]
-            item.destructive ->
-                if (overlay.darkScheme) colors[OreColors.onDangerContainer] else colors[OreColors.danger]
+            item.danger -> if (overlay.darkScheme) colors[OreColors.onDangerContainer] else colors[OreColors.danger]
             else -> colors[OreColors.text]
         }
 
@@ -343,8 +346,8 @@ private fun OreMenuRow(
         when {
             !item.enabled -> disabledColor
             dangerActive -> colors[OreColors.onDanger]
-            item.destructive -> labelColor
-            item.checked == true -> colors[OreColors.accent]
+            item.danger -> labelColor
+            item.checked == true -> colors[OreColors.indicator]
             active -> colors[OreColors.text]
             else ->
                 if (overlay.darkScheme) colors[OreColors.mutedText]
@@ -355,7 +358,7 @@ private fun OreMenuRow(
         when {
             !item.enabled -> disabledColor
             dangerActive -> colors[OreColors.onDanger].copy(alpha = 0.82f)
-            item.destructive -> labelColor.copy(alpha = 0.78f)
+            item.danger -> labelColor.copy(alpha = 0.78f)
             else ->
                 if (overlay.darkScheme) colors[OreColors.mutedText]
                 else lerp(colors[OreColors.mutedText], overlay.fill, 0.22f)
@@ -374,14 +377,13 @@ private fun OreMenuRow(
                         when {
                             !item.enabled -> disabledColor
                             dangerActive -> colors[OreColors.onDanger]
-                            else -> colors[OreColors.accent]
+                            else -> colors[OreColors.indicator]
                         }
                     drawRect(barColor, Offset.Zero, Size(barW, size.height))
                 }
                 if (keyboardFocused && item.enabled) {
                     val focusColor =
-                        if (item.destructive) colors[OreColors.onDanger].copy(alpha = 0.72f)
-                        else colors[OreColors.focus]
+                        if (item.danger) colors[OreColors.onDanger].copy(alpha = 0.72f) else colors[OreColors.focus]
                     val stroke = 1f
                     drawRect(
                         color = focusColor,
@@ -402,16 +404,15 @@ private fun OreMenuRow(
     ) {
         if (hasLeading) {
             Box(Modifier.size(8.dp), contentAlignment = Alignment.Center) {
-                when {
-                    item.checked == true ->
-                        OreIcon(
-                            OreGlyph.Checkmark,
-                            Modifier.size(7.dp),
-                            color = iconColor,
-                            shadowColor = Color.Transparent,
-                        )
-                    item.checked == null && item.icon != null ->
-                        OreIcon(item.icon, Modifier.size(8.dp), color = iconColor, shadowColor = Color.Transparent)
+                CompositionLocalProvider(
+                    LocalOreContentColor provides iconColor,
+                    LocalOreIconShadowColor provides Color.Transparent,
+                    LocalOreIconSize provides 8.dp,
+                ) {
+                    when {
+                        item.checked == true -> OreIcon(OreGlyph.Checkmark, Modifier.size(7.dp))
+                        item.checked == null && item.icon != null -> item.icon.invoke()
+                    }
                 }
             }
         }

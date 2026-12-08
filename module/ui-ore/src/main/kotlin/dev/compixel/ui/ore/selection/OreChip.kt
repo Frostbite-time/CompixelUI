@@ -44,6 +44,8 @@ import dev.compixel.ui.ore.internal.oreOutline
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.oreWellFrame
 import dev.compixel.ui.ore.internal.rememberOreFocusState
+import dev.compixel.ui.ore.theme.LocalOreContentColor
+import dev.compixel.ui.ore.theme.LocalOreIconSize
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
@@ -83,8 +85,8 @@ fun OreChipGroup(
 /**
  * OreUI v2 Variant B multi-select filter/toggle chip. Place inside [OreChipGroup] for a joined recessed strip with 1px
  * internal seams, or standalone where it renders its own recessed well. Checked items highlight calmly with
- * [OreColors.rowSelected], a bottom [OreColors.accent] bar, and a crisp pixel mini-checkbox. Supply [onDismiss] to show
- * a trailing dismiss glyph.
+ * [OreColors.rowSelected], a bottom [OreColors.indicator] bar, and a crisp pixel mini-checkbox. Supply [onDismiss] to
+ * show a trailing dismiss glyph.
  */
 @Composable
 fun OreChip(
@@ -93,7 +95,7 @@ fun OreChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    leadingIcon: OreGlyph? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
     onDismiss: (() -> Unit)? = null,
     dismissLabel: String = "Remove",
     showCheckbox: Boolean = true,
@@ -124,7 +126,7 @@ fun OreChip(
             else -> colors[OreColors.mutedText]
         }
     val panel = colors[OreColors.panel]
-    val barColor = if (enabled) colors[OreColors.accent] else colors[OreColors.accent].oreDisabled(panel, 0.68f)
+    val barColor = if (enabled) colors[OreColors.indicator] else colors[OreColors.indicator].oreDisabled(panel, 0.68f)
     val seamColor = colors[OreColors.shadow]
     val minHeight = 13.dp
 
@@ -179,8 +181,8 @@ fun OreChip(
             val boxFill =
                 when {
                     !selected -> Color.Transparent
-                    enabled -> colors[OreColors.accent]
-                    else -> colors[OreColors.accent].oreDisabled(panel, 0.68f)
+                    enabled -> colors[OreColors.indicator]
+                    else -> colors[OreColors.indicator].oreDisabled(panel, 0.68f)
                 }
             val boxBorder =
                 when {
@@ -210,12 +212,19 @@ fun OreChip(
                     OreIcon(
                         OreGlyph.Checkmark,
                         Modifier.size(5.dp),
-                        color = if (enabled) colors[OreColors.onAccent] else colors[OreColors.disabledText],
+                        color = if (enabled) colors[OreColors.onIndicator] else colors[OreColors.disabledText],
                     )
                 }
             }
         }
-        if (leadingIcon != null) OreIcon(leadingIcon, Modifier.size(7.dp), color = ink)
+        if (leadingIcon != null) {
+            CompositionLocalProvider(
+                LocalOreContentColor provides ink,
+                LocalOreIconSize provides 7.dp,
+            ) {
+                leadingIcon()
+            }
+        }
         OreText(label, color = ink, style = OreTheme.typography.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (onDismiss != null) {
             Box(

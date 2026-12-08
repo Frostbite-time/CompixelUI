@@ -224,7 +224,12 @@ internal fun <T : Any> OreNumberEditor(
                                 }
                         }
                         .onPointerEvent(PointerEventType.Scroll) { event ->
-                            val delta = event.changes.sumOf { it.scrollDelta.y.toDouble() }
+                            val delta =
+                                event.changes.sumOf { change ->
+                                    if (change.scrollDelta.y != 0f) change.scrollDelta.y.toDouble()
+                                    else if (event.keyboardModifiers.isShiftPressed) change.scrollDelta.x.toDouble()
+                                    else 0.0
+                                }
                             if (enabled && delta != 0.0 && event.changes.none { it.isConsumed }) {
                                 step(
                                     if (delta < 0) 1 else -1,
@@ -290,7 +295,7 @@ private fun WellStepperButton(
     val ink =
         when {
             !enabled -> colors[OreColors.disabledText]
-            pressed -> colors[OreColors.accent]
+            pressed -> colors[OreColors.indicator]
             hovered -> colors[OreColors.text]
             else -> colors[OreColors.mutedText]
         }

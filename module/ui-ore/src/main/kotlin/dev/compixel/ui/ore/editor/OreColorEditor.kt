@@ -270,7 +270,7 @@ private fun ColorRow(
         Swatch(color, Modifier.size(9.dp))
         OreText(text.colors[role.key] ?: role.key, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         // The player's own colors are marked; restoring one removes the mark.
-        if (edited) Box(Modifier.size(3.dp).background(colors[OreColors.accent]))
+        if (edited) Box(Modifier.size(3.dp).background(colors[OreColors.indicator]))
         OreText(ColorHex.format(color), color = colors[OreColors.mutedText], style = OreTheme.typography.caption)
     }
 }

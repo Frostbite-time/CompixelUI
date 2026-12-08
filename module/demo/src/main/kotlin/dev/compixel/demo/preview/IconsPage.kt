@@ -189,7 +189,7 @@ internal fun IconsPage(model: DemoModel) {
                 onValueChange = { iconFilter = it },
                 modifier = Modifier.weight(1f),
                 placeholder = model.tr("Filter 50 glyphs by name or ID…", "按名称或 ID 搜索 50 枚图标…"),
-                leadingIcon = OreGlyph.MagnifyingGlass,
+                leadingIcon = { OreIcon(OreGlyph.MagnifyingGlass) },
             )
             OreBadge("$totalShown / ${OreGlyph.entries.size}", tone = OreTone.Neutral)
         }
@@ -329,7 +329,7 @@ private fun GlyphSamples(glyphs: List<OreGlyph>, selected: OreGlyph, onSelect: (
                         OreIcon(
                             glyph,
                             Modifier.size(12.dp),
-                            color = if (isSelected) colors[OreColors.accent] else colors[OreColors.text],
+                            color = if (isSelected) colors[OreColors.indicator] else colors[OreColors.text],
                             shadowColor = Color.Transparent,
                         )
                         Column(Modifier.weight(1f)) {

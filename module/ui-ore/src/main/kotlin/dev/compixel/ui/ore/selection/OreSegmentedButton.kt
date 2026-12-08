@@ -10,10 +10,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -34,8 +34,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.compixel.platform.SoundSpec
-import dev.compixel.ui.ore.display.OreGlyph
-import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.drawBeveledFace
 import dev.compixel.ui.ore.internal.oreDisabled
@@ -43,6 +41,8 @@ import dev.compixel.ui.ore.internal.oreOutline
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.oreWellFrame
 import dev.compixel.ui.ore.internal.rememberOreFocusState
+import dev.compixel.ui.ore.theme.LocalOreContentColor
+import dev.compixel.ui.ore.theme.LocalOreIconSize
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
@@ -62,7 +62,7 @@ fun OreSegmentedButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     optionEnabled: (Int) -> Boolean = { true },
-    optionIcon: ((Int) -> OreGlyph?)? = null,
+    optionIcon: (@Composable (Int) -> Unit)? = null,
     sound: SoundSpec = OreTheme.sounds[OreSounds.toggle],
 ) {
     require(options.isNotEmpty() && selectedIndex in options.indices)
@@ -174,8 +174,14 @@ fun OreSegmentedButton(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
             ) {
-                val icon = optionIcon?.invoke(index)
-                if (icon != null) OreIcon(icon, Modifier.size(7.dp), color = ink)
+                if (optionIcon != null) {
+                    CompositionLocalProvider(
+                        LocalOreContentColor provides ink,
+                        LocalOreIconSize provides 7.dp,
+                    ) {
+                        optionIcon(index)
+                    }
+                }
                 OreText(
                     label,
                     color = ink,

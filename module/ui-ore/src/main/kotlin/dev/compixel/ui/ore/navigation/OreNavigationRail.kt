@@ -14,10 +14,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -33,8 +33,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.compixel.platform.SoundSpec
-import dev.compixel.ui.ore.display.OreGlyph
-import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreOutline
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
@@ -42,6 +40,9 @@ import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.layout.OreVerticalDivider
 import dev.compixel.ui.ore.overlay.OreTooltip
 import dev.compixel.ui.ore.overlay.OreTooltipMode
+import dev.compixel.ui.ore.theme.LocalOreContentColor
+import dev.compixel.ui.ore.theme.LocalOreIconShadowColor
+import dev.compixel.ui.ore.theme.LocalOreIconSize
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
@@ -78,11 +79,11 @@ fun OreNavigationRail(
 
 /**
  * Flat icon entry inside an [OreNavigationRail]. Selected items highlight calmly with [OreColors.rowSelected] and a
- * crisp leading [OreColors.accent] bar (unified with [OreTabStyle.Sidebar]).
+ * crisp leading [OreColors.indicator] bar (unified with [OreTabStyle.Sidebar]).
  */
 @Composable
 fun OreNavigationRailItem(
-    glyph: OreGlyph,
+    icon: @Composable () -> Unit,
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
@@ -113,7 +114,7 @@ fun OreNavigationRailItem(
             hovered -> colors[OreColors.rowHover]
             else -> Color.Transparent
         }
-    val barColor = if (enabled) colors[OreColors.accent] else colors[OreColors.accent].oreDisabled(panel, 0.68f)
+    val barColor = if (enabled) colors[OreColors.indicator] else colors[OreColors.indicator].oreDisabled(panel, 0.68f)
 
     OreTooltip(label, enabled = enabled, mode = OreTooltipMode.Immediate) {
         Box(
@@ -139,7 +140,13 @@ fun OreNavigationRailItem(
                 },
             contentAlignment = Alignment.Center,
         ) {
-            OreIcon(glyph, Modifier.size(12.dp), color = ink, shadowColor = Color.Transparent)
+            CompositionLocalProvider(
+                LocalOreContentColor provides ink,
+                LocalOreIconShadowColor provides Color.Transparent,
+                LocalOreIconSize provides 12.dp,
+            ) {
+                icon()
+            }
         }
     }
 }

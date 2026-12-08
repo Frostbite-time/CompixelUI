@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -26,8 +25,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.compixel.platform.SoundSpec
-import dev.compixel.ui.ore.display.OreGlyph
-import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreButtonContentColor
 import dev.compixel.ui.ore.internal.oreButtonFrame
@@ -37,6 +34,8 @@ import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.LocalOreContentColor
 import dev.compixel.ui.ore.theme.LocalOreIconShadowColor
+import dev.compixel.ui.ore.theme.LocalOreIconSize
+import dev.compixel.ui.ore.theme.LocalOreTextStyle
 import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
 import dev.compixel.ui.theme.LocalSoundPlayer
@@ -57,8 +56,8 @@ enum class OreButtonStyle {
     Outlined,
     /** Borderless quiet action for toolbars, headers, and hover-revealed row icons (0dp bottom ledge). */
     Ghost,
-    /** Destructive / irreversible action with semantic 1dp hard text shadow. */
-    Destructive,
+    /** Dangerous / irreversible action with semantic 1dp hard text shadow. */
+    Danger,
 }
 
 @Composable
@@ -69,19 +68,10 @@ fun OreButton(
     enabled: Boolean = true,
     style: OreButtonStyle = OreButtonStyle.Secondary,
     selected: Boolean = false,
-    leadingIcon: OreGlyph? = null,
-    trailingIcon: OreGlyph? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
     sound: SoundSpec = OreTheme.sounds[OreSounds.button],
 ) {
-    val isInline = style == OreButtonStyle.InlinePrimary || style == OreButtonStyle.InlineTonal
-    val iconSize = if (isInline) 8.dp else 10.dp
-    val baseTextStyle = if (isInline) OreTheme.typography.label else OreTheme.typography.body
-    val colors = OreTheme.colors
-    val shadowColor = oreButtonTextShadowColor(colors, style, enabled, selected)
-    val shadowOffsetPx =
-        with(LocalDensity.current) { (if (isInline) 0.5.dp else 1.dp).toPx().roundToInt().coerceAtLeast(1).toFloat() }
-    val textShadow = shadowColor?.let { Shadow(it, Offset(shadowOffsetPx, shadowOffsetPx), blurRadius = 0f) }
-
     OreButton(
         onClick = onClick,
         modifier = modifier,
@@ -90,9 +80,9 @@ fun OreButton(
         selected = selected,
         sound = sound,
     ) {
-        if (leadingIcon != null) OreIcon(leadingIcon, Modifier.size(iconSize))
-        OreText(text, style = baseTextStyle, shadow = textShadow, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (trailingIcon != null) OreIcon(trailingIcon, Modifier.size(iconSize))
+        if (leadingIcon != null) leadingIcon()
+        OreText(text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        if (trailingIcon != null) trailingIcon()
     }
 }
 
@@ -133,11 +123,19 @@ fun OreButton(
             )
     val ink = oreButtonContentColor(colors, style, enabled, selected)
     val iconShadowColor = oreButtonIconShadowColor(colors, style, enabled, selected)
+    val iconSize = if (isInline) 8.dp else 10.dp
+    val baseTextStyle = if (isInline) OreTheme.typography.label else OreTheme.typography.body
+    val textShadowColor = oreButtonTextShadowColor(colors, style, enabled, selected)
+    val shadowOffsetPx =
+        with(LocalDensity.current) { (if (isInline) 0.5.dp else 1.dp).toPx().roundToInt().coerceAtLeast(1).toFloat() }
+    val textShadow = textShadowColor?.let { Shadow(it, Offset(shadowOffsetPx, shadowOffsetPx), blurRadius = 0f) }
     val depressed = pressed && enabled
 
     CompositionLocalProvider(
         LocalOreContentColor provides ink,
         LocalOreIconShadowColor provides iconShadowColor,
+        LocalOreIconSize provides iconSize,
+        LocalOreTextStyle provides baseTextStyle.copy(shadow = textShadow),
     ) {
         Row(
             modifier

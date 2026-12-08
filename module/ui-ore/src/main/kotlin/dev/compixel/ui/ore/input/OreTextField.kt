@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -21,6 +20,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -30,11 +30,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.ore.display.OreGlyph
-import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreWellFrame
+import dev.compixel.ui.ore.theme.LocalOreContentColor
+import dev.compixel.ui.ore.theme.LocalOreIconSize
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 
@@ -49,8 +49,8 @@ fun OreTextField(
     label: String? = null,
     placeholder: String = "",
     supportingText: String? = null,
-    leadingIcon: OreGlyph? = null,
-    trailingIcon: OreGlyph? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     readOnly: Boolean = false,
     lineLimits: TextFieldLineLimits = TextFieldLineLimits.SingleLine,
@@ -115,12 +115,15 @@ fun OreTextField(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        if (leadingIcon != null)
-                            OreIcon(
-                                leadingIcon,
-                                Modifier.size(8.dp),
-                                color = if (enabled) colors[OreColors.mutedText] else colors[OreColors.disabledText],
-                            )
+                        if (leadingIcon != null) {
+                            CompositionLocalProvider(
+                                LocalOreContentColor provides
+                                    if (enabled) colors[OreColors.mutedText] else colors[OreColors.disabledText],
+                                LocalOreIconSize provides 8.dp,
+                            ) {
+                                leadingIcon()
+                            }
+                        }
                         Box(
                             Modifier.weight(1f),
                             contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
@@ -129,13 +132,15 @@ fun OreTextField(
                                 OreText(placeholder, color = colors[OreColors.mutedText], style = textStyle)
                             inner()
                         }
-                        if (trailingIcon != null)
-                            OreIcon(
-                                trailingIcon,
-                                Modifier.size(8.dp),
-                                color =
+                        if (trailingIcon != null) {
+                            CompositionLocalProvider(
+                                LocalOreContentColor provides
                                     if (isError) colors[OreColors.onDangerContainer] else colors[OreColors.mutedText],
-                            )
+                                LocalOreIconSize provides 8.dp,
+                            ) {
+                                trailingIcon()
+                            }
+                        }
                     }
                 },
         )
@@ -158,8 +163,8 @@ fun OreTextField(
     label: String? = null,
     placeholder: String = "",
     supportingText: String? = null,
-    leadingIcon: OreGlyph? = null,
-    trailingIcon: OreGlyph? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
     enabled: Boolean = true,
     readOnly: Boolean = false,
     singleLine: Boolean = true,

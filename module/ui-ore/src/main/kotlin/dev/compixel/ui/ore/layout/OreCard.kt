@@ -89,11 +89,11 @@ fun OreCard(
         }
     val border =
         when {
-            disabledVisual && selected -> colors[OreColors.accent].oreDisabled(panel, 0.68f)
+            disabledVisual && selected -> colors[OreColors.indicator].oreDisabled(panel, 0.68f)
             disabledVisual && style == OreCardStyle.Elevated -> oreDisabledCasing(colors)
             disabledVisual && style == OreCardStyle.Outlined -> colors[OreColors.border].oreDisabled(panel, 0.50f)
             disabledVisual -> colors[OreColors.shadow].oreDisabled(panel, 0.45f)
-            selected -> colors[OreColors.accent]
+            selected -> colors[OreColors.indicator]
             style == OreCardStyle.Elevated -> colors[OreColors.frameEdge]
             style == OreCardStyle.Outlined -> colors[OreColors.border]
             else -> colors[OreColors.shadow]

@@ -13,13 +13,13 @@ Each package below is under `dev.compixel.ui.ore`.
 | Package | Components |
 | --- | --- |
 | `layout` | `OreScreen`, `OrePanel`, `OreSurface`, `OreCard`, `OreToolbar`, `OreSection`, `OreDivider`, `OreVerticalDivider` |
-| `display` | `OreText`, `OreIcon`, `OreGlyph`, `OreBadge`, `OreCallout`, `OreProgressBar` |
-| `button` | `OreButton`, `OreIconButton` |
+| `display` | `OreText`, `OreIcon`, `OreGlyph`, `OreBadge`, `OreCallout`, `OreProgressBar`, `OreCodeSnippet`, `OreLoading`, `OreInlineLoading`, `OreDataTable` |
+| `button` | `OreButton`, `OreIconButton`, `OreMenuButton`, `OreSplitButton` |
 | `input` | `OreTextField`, `OreIntField`, `OreLongField`, `OreDoubleField`, `OreSlider`, `OreColorPicker` |
 | `selection` | `OreCheckbox`, `OreSwitch`, `OreRadioButton`, `OreSegmentedButton`, `OreSelect`, `OreChip`, `OreChipGroup` |
-| `navigation` | `OreTab`, `OreTabRow`, `OreNavigationRail`, `OreNavigationRailItem`, `OreListItem`, `OreTreeView` |
-| `scroll` | `OreScrollbar`, `OreScrollbarStyle`, `OreScrollTrack` |
-| `overlay` | `OreMenu`, `OreContextMenuArea`, `OreTextContextMenu`, `OreTooltip`, `OreDialog`, `OreWindow` |
+| `navigation` | `OreTab`, `OreTabRow`, `OreNavigationRail`, `OreNavigationRailItem`, `OreListItem`, `OreTreeView`, `OreLink`, `OreBreadcrumb`, `OrePagination` |
+| `scroll` | `OreScrollbar`, `OreHorizontalScrollbar`, `OreScrollbarStyle`, `OreScrollTrack`, `OreHorizontalScrollTrack` |
+| `overlay` | `OreMenu`, `OreContextMenuArea`, `OreTextContextMenu`, `OreTooltip`, `OrePopover`, `OreToggletip`, `OreDialog`, `OreConfirmLinkDialog`, `ProvideConfirmUriHandler`, `OreWindow` |
 | `inventory` | `OreSlot`, `OreSlotGroup`, `OreSlotAmount` |
 | `theme` | `OreTheme`, `OreColors`, `OreSounds`, `OreTypography`, `OreFonts`, `OreFontStyle`, `OreMetrics`, `OreDesign` |
 | `editor` | `OreColorEditor` |
@@ -64,17 +64,17 @@ fun ControlsExample() {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OreButton("Save", onClick = {}, style = OreButtonStyle.Primary)
             OreButton("Cancel", onClick = {})
-            OreIconButton(OreGlyph.Trash, "Delete", onClick = {}, style = OreButtonStyle.Destructive)
+            OreIconButton("Delete", onClick = {}, style = OreButtonStyle.Danger) { OreIcon(OreGlyph.Trash) }
         }
     }
 }
 ```
 
-- Button styles are `Secondary` (default), `Primary`, `Warning`, `Outlined`, `Ghost`, `Destructive`, `InlinePrimary` and `InlineTonal`. Hero CTA styles (`Primary`, `Warning`, `Destructive`, `InlinePrimary`) automatically render a crisp 1 dp hard drop shadow matching their ledge color.
+- Button styles are `Secondary` (default), `Primary`, `Warning`, `Danger`, `Outlined`, `Ghost`, `InlinePrimary` and `InlineTonal`. Hero CTA styles (`Primary`, `Warning`, `Danger`, `InlinePrimary`) automatically render a crisp 1 dp hard drop shadow matching their ledge color.
 - `OreTextField` offers a state-based `TextFieldState` primary overload (recommended for Compose 1.13+) alongside the controlled `value: String` convenience overload.
 - `OreIntField`, `OreLongField` and `OreDoubleField` keep a number inside its range. Arrow keys and the mouse wheel step it; Shift and Ctrl (Cmd on macOS) take bigger steps.
 - `OreColorPicker` edits a `Color`: drag its color plane and sliders, or type a hex code.
-- `OreGlyph` has the common shapes: arrows, plus, cross, checkmark, magnifying glass, pencil, trash, gear and more. For your own icons, write 16 rows of `#` and `.` as an `OrePixelArt` and draw it with `OreIcon`.
+- All composite component icon slots accept `@Composable () -> Unit` rather than hard-coded enums, propagating foreground tint (`OreTheme.contentColor`), semantic drop-shadow color, and slot icon size automatically. `OreIcon` unifies five sources: built-in `OreGlyph` enums, external SVG resource paths (`OreIcon("mymod:icons/16/foo.svg")`), pre-parsed `VectorIcon`s, inline 16×16 `OrePixelArt`, and raster `Painter`s (`OreIcon(painterResource("mymod:textures/gui/foo.png"))`, or pass `tint = OreTheme.contentColor` for monochrome mask bitmaps to inherit tint and drop shadow).
 
 ## Choices
 
@@ -108,18 +108,18 @@ fun ActionMenu() {
     Box {
         OreButton("Actions", onClick = { expanded = true })
         OreMenu(expanded, { expanded = false }, listOf(
-            OreMenuItem("copy", "Copy", icon = OreGlyph.Copy, shortcut = "Ctrl+C") {},
-            OreMenuItem("rename", "Rename", icon = OreGlyph.Pencil) {},
+            OreMenuItem("copy", "Copy", icon = { OreIcon(OreGlyph.Copy) }, shortcut = "Ctrl+C") {},
+            OreMenuItem("rename", "Rename", icon = { OreIcon(OreGlyph.Pencil) }) {},
             OreMenuItem("share", "Share", enabled = false) {},
-            OreMenuItem("remove", "Remove", icon = OreGlyph.Trash, destructive = true, dividerBefore = true) {},
+            OreMenuItem("remove", "Remove", icon = { OreIcon(OreGlyph.Trash) }, danger = true, dividerBefore = true) {},
         ))
     }
 }
 ```
 
-Keep the menu and its button in the same `Box`. `OreContextMenuArea(items) { … }` opens the same kind of menu with a right click. Arrow keys, Enter and Escape work in both. The shortcut label is only text; register the key binding yourself, and check Ctrl-style shortcuts with `isCtrlOrCmdPressed` so that macOS gets Cmd.
+Keep the menu and its button in the same `Box`, or use `OreMenuButton` (managed expanded state and chevron flip) and `OreSplitButton` (primary action paired with an attached dropdown inside one unified casing). `OreContextMenuArea(items) { … }` opens the same kind of menu with a right click. Arrow keys, Enter and Escape work in both. The shortcut label is only text; register the key binding yourself, and check Ctrl-style shortcuts with `isCtrlOrCmdPressed` so that macOS gets Cmd.
 
-Menus share `OreTooltip`'s lightweight flat floating card (subtle 2 dp rounding to mark temporary popups, 1 px hairline, single soft downward shadow, no zebra striping). Set `dividerBefore = true` to separate groups with a 1 px hairline, and mark dangerous commands with `destructive = true` for solid danger-fill hover feedback. Menus open with no pre-highlighted row (`initialIndex = -1` by default) and highlight on hover or arrow-key navigation; a select's dropdown marks its current choice with a checkmark and leading accent bar and takes the width of its field.
+Menus share `OreTooltip`'s lightweight flat floating card (subtle 2 dp rounding to mark temporary popups, 1 px hairline, single soft downward shadow, no zebra striping). Set `dividerBefore = true` to separate groups with a 1 px hairline, and mark dangerous commands with `danger = true` for solid danger-fill hover feedback. Menus open with no pre-highlighted row (`initialIndex = -1` by default) and highlight on hover or arrow-key navigation; a select's dropdown marks its current choice with a checkmark and leading indicator bar and takes the width of its field.
 
 ## Tooltips
 
@@ -152,7 +152,7 @@ OreTooltip("Refresh the list", mode = OreTooltipMode.Immediate) {
 }
 ```
 
-An immediate hint opens on hover and closes as soon as the pointer leaves the trigger; it never locks. `OreIconButton` labels its action this way.
+An immediate hint opens on hover and closes as soon as the pointer leaves the trigger; it never locks. `OreIconButton` labels its action this way. For click-toggled floating panels hosting forms or sliders, use `OrePopover`; for click-toggled help icon tips with interactive links, use `OreToggletip`.
 
 ## Windows and dialogs
 
@@ -197,7 +197,7 @@ fun SettingsTree() {
 }
 ```
 
-Tree rows are created lazily, so ten thousand entries scroll smoothly; pass `striped = true` to enable subtle zebra row striping. For flat lists, put `OreListItem` rows (with optional `striped = index % 2 == 1`) in a `LazyColumn` and add an `OreScrollbar` (pass `style = OreScrollbarStyle.Minimal` for the default quiet recessed bar, or `OreScrollbarStyle.Classic` for the beveled Ore keycap scrollbar).
+Tree rows are created lazily, so ten thousand entries scroll smoothly; pass `striped = true` to enable subtle zebra row striping. For flat lists, put `OreListItem` rows (pass `onClick = null` for read-only display rows, and optional `striped = index % 2 == 1`) in a `LazyColumn` and add an `OreScrollbar` / `OreHorizontalScrollbar` (pass `style = OreScrollbarStyle.Minimal` for the default quiet recessed bar, or `OreScrollbarStyle.Classic` for the beveled Ore keycap scrollbar; horizontal scrollables also support `Shift + wheel`). For multi-column datasets with sorting, checkbox selection, and batch actions, use `OreDataTable` (paired with `OrePagination` for paged slices); for path navigation, use `OreBreadcrumb`; for copyable text, use `OreCodeSnippet` (multi-line mode supports `softWrap` for horizontal scroll vs. word wrap and bounded vertical scrolling when expanded); for async states, use `OreLoading` and `OreInlineLoading`; and for text links with optional confirmation modals, use `OreLink` + `ProvideConfirmUriHandler`.
 
 ## Colors and text
 

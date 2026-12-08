@@ -310,10 +310,18 @@ class SceneBridge(
                 PointerAction.EXIT -> PointerEventType.Exit
             }
         val scrollScale = if (event.action == PointerAction.SCROLL) WHEEL_SCROLL_LINES else 1f
+        val shiftHorizontal =
+            event.action == PointerAction.SCROLL && event.modifiers.shift && event.scrollX == 0f && event.scrollY != 0f
+        val scrollDelta =
+            if (shiftHorizontal) {
+                Offset(event.scrollY * scrollScale, 0f)
+            } else {
+                Offset(event.scrollX * scrollScale, event.scrollY * scrollScale)
+            }
         scene.sendPointerEvent(
             eventType = type,
             position = Offset(event.x, event.y),
-            scrollDelta = Offset(event.scrollX * scrollScale, event.scrollY * scrollScale),
+            scrollDelta = scrollDelta,
             timeMillis = event.timeMillis,
             buttons =
                 PointerButtons(

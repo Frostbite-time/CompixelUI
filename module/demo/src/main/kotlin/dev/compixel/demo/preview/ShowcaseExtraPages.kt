@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -13,7 +15,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -25,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.compixel.ui.ore.button.OreButton
@@ -44,6 +44,7 @@ import dev.compixel.ui.ore.input.OreTextField
 import dev.compixel.ui.ore.layout.OreDivider
 import dev.compixel.ui.ore.layout.OrePanel
 import dev.compixel.ui.ore.layout.OreSection
+import dev.compixel.ui.ore.layout.OreSectionChevronAlign
 import dev.compixel.ui.ore.layout.OreSurface
 import dev.compixel.ui.ore.layout.OreSurfaceStyle
 import dev.compixel.ui.ore.layout.OreTitleBarStyle
@@ -56,6 +57,7 @@ import dev.compixel.ui.ore.navigation.OreTabStyle
 import dev.compixel.ui.ore.overlay.OreDialog
 import dev.compixel.ui.ore.scroll.OreScrollbar
 import dev.compixel.ui.ore.selection.OreCheckbox
+import dev.compixel.ui.ore.selection.OreSegmentedButton
 import dev.compixel.ui.ore.selection.OreSelect
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
@@ -151,8 +153,8 @@ internal fun ShowcaseGroup(
 @Composable
 internal fun FormControlsComparisonSection(model: DemoModel) {
     val colors = OreTheme.colors
-    val options = listOf(model.tr("Survival", "生存"), model.tr("Creative", "创造"), model.tr("Adventure", "冒险"))
-    var compareText by remember { mutableStateOf("Certus") }
+    val options = listOf(model.tr("Compact", "紧凑"), model.tr("Standard", "标准"), model.tr("Comfortable", "宽松"))
+    var compareText by remember { mutableStateOf("Notes") }
     ShowcaseGroup(
         title = model.tr("Same-frame form alignment", "表单控件同框对齐对比"),
         description =
@@ -174,7 +176,7 @@ internal fun FormControlsComparisonSection(model: DemoModel) {
                         Modifier.weight(1f),
                         label = model.tr("OreTextField (16dp)", "文本框（16dp）"),
                         placeholder = model.tr("Filter…", "过滤…"),
-                        leadingIcon = OreGlyph.MagnifyingGlass,
+                        leadingIcon = { OreIcon(OreGlyph.MagnifyingGlass) },
                     )
                     OreIntField(
                         model.intValue,
@@ -216,23 +218,25 @@ internal fun FormControlsComparisonSection(model: DemoModel) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AccordionPage(model: DemoModel) {
     var showDividers by remember { mutableStateOf(true) }
+    var chevronAlign by remember { mutableStateOf(OreSectionChevronAlign.End) }
     var lastAction by remember { mutableStateOf("") }
     val items =
         listOf(
             Triple(
-                model.tr("Storage network", "存储网络"),
-                model.tr("Ready", "就绪"),
+                model.tr("Account & sync", "账号与云同步"),
+                model.tr("Synced", "已同步"),
                 model.tr(
-                    "OreSection collapses cleanly on click with a leading disclosure chevron and optional trailing slot.",
-                    "OreSection 支持点击折叠/展开、左侧指示箭头与右侧操作位。",
+                    "OreSection collapses cleanly on click with configurable chevron placement and optional trailing slot.",
+                    "OreSection 支持点击折叠/展开、可配置左右指示箭头位置与尾随槽位。",
                 ),
             ),
             Triple(
-                model.tr("Crafting CPU allocation", "合成核心分配"),
-                model.tr("4 cores", "4 核心"),
+                model.tr("Workspace & layout", "工作区与布局"),
+                model.tr("4 panels", "4 个面板"),
                 model.tr(
                     "Nested controls such as buttons, inputs, and checkboxes keep full keyboard and pointer focus.",
                     "内部可自由嵌套按钮、输入框或复选框，保留完整键鼠交互。",
@@ -257,26 +261,55 @@ internal fun AccordionPage(model: DemoModel) {
                 ),
             apiTag = "OreSection",
         )
-        Row(
+        FlowRow(
             Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
         ) {
-            OreCheckbox(showDividers, { showDividers = it }, label = model.tr("Show dividers", "显示分割线"))
-            Spacer(Modifier.weight(1f))
-            OreButton(
-                model.tr("Expand all", "全部展开"),
-                { model.accordionOpen = items.indices.toSet() },
-                style = OreButtonStyle.InlineTonal,
-            )
-            OreButton(
-                model.tr("Collapse all", "全部折叠"),
-                { model.accordionOpen = emptySet() },
-                style = OreButtonStyle.InlineTonal,
-            )
+            Row(
+                Modifier.align(Alignment.CenterVertically),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OreCheckbox(showDividers, { showDividers = it }, label = model.tr("Show dividers", "显示分割线"))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OreText(
+                        model.tr("Chevron", "箭头"),
+                        style = OreTheme.typography.label,
+                        color = OreTheme.colors[OreColors.mutedText],
+                    )
+                    OreSegmentedButton(
+                        options = listOf(model.tr("Left", "左侧"), model.tr("Right", "右侧")),
+                        selectedIndex = if (chevronAlign == OreSectionChevronAlign.Start) 0 else 1,
+                        onSelectionChange = {
+                            chevronAlign = if (it == 0) OreSectionChevronAlign.Start else OreSectionChevronAlign.End
+                        },
+                        modifier = Modifier.width(96.dp),
+                    )
+                }
+            }
+            Row(
+                Modifier.align(Alignment.CenterVertically),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OreButton(
+                    model.tr("Expand all", "全部展开"),
+                    { model.accordionOpen = items.indices.toSet() },
+                    style = OreButtonStyle.InlineTonal,
+                )
+                OreButton(
+                    model.tr("Collapse all", "全部折叠"),
+                    { model.accordionOpen = emptySet() },
+                    style = OreButtonStyle.InlineTonal,
+                )
+            }
         }
         OreSurface(Modifier.fillMaxWidth(), style = OreSurfaceStyle.Flat) {
-            Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.fillMaxWidth()) {
                 items.forEachIndexed { index, (title, badge, body) ->
                     val open = index in model.accordionOpen
                     OreSection(
@@ -286,19 +319,20 @@ internal fun AccordionPage(model: DemoModel) {
                             model.accordionOpen = if (next) model.accordionOpen + index else model.accordionOpen - index
                         },
                         trailing = { OreBadge(badge, tone = if (open) OreTone.Primary else OreTone.Neutral) },
-                        showDivider = showDividers,
+                        showDivider = showDividers && index < items.lastIndex,
+                        chevronAlign = chevronAlign,
                     ) {
                         OreText(body, color = OreTheme.colors[OreColors.mutedText])
                         if (index == 1) {
                             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                 OreButton(
-                                    model.tr("Auto-balance", "自动均衡"),
-                                    { lastAction = model.tr("Balanced 4 crafting CPUs", "已自动均衡 4 颗合成核心") },
+                                    model.tr("Auto-arrange", "自动排布"),
+                                    { lastAction = model.tr("Arranged 4 workspace panels", "已自动排布 4 个工作区面板") },
                                     style = OreButtonStyle.InlinePrimary,
                                 )
                                 OreButton(
                                     model.tr("Reset", "重置"),
-                                    { lastAction = model.tr("Reset CPU allocation", "已重置核心分配") },
+                                    { lastAction = model.tr("Reset panel layout", "已重置面板布局") },
                                     style = OreButtonStyle.InlineTonal,
                                 )
                             }
@@ -308,23 +342,7 @@ internal fun AccordionPage(model: DemoModel) {
             }
         }
         if (lastAction.isNotEmpty()) {
-            OreText(lastAction, style = OreTheme.typography.caption, color = OreTheme.colors[OreColors.accent])
-        }
-        OreDivider()
-        ShowcaseGroup(
-            title = model.tr("Static inspector heading", "静态分组标题"),
-            description =
-                model.tr(
-                    "Omitting onExpandedChange renders a non-collapsible labeled section.",
-                    "省略 onExpandedChange 时，OreSection 作为不可折叠的常规检查器分组使用。",
-                ),
-        ) {
-            OreSection(title = model.tr("Network diagnostics", "网络诊断信息"), showDivider = showDividers) {
-                OreText(
-                    model.tr("128 channels active · 0 dropped ticks", "128 频道在线 · 0 丢刻"),
-                    color = OreTheme.colors[OreColors.mutedText],
-                )
-            }
+            OreText(lastAction, style = OreTheme.typography.caption, color = OreTheme.colors[OreColors.indicator])
         }
     }
 }
@@ -425,8 +443,8 @@ internal fun NotificationsPage(model: DemoModel) {
             title = model.tr("Inline callouts (OreCallout)", "行内通知横幅（OreCallout）"),
             description =
                 model.tr(
-                    "All 5 OreTone variants with optional trailing action buttons.",
-                    "全部 5 种 OreTone 语义变体与可选尾随操作按钮。",
+                    "All 6 OreTone variants with independent Info & Success hues and optional trailing action buttons.",
+                    "全部 6 种 OreTone 语义变体（含独立 Info 信息蓝与 Success 成功绿）及可选尾随操作按钮。",
                 ),
         ) {
             OreCallout(
@@ -434,34 +452,35 @@ internal fun NotificationsPage(model: DemoModel) {
                 tone = OreTone.Neutral,
             )
             OreCallout(
-                model.tr(
-                    "Accent — informational banner (note: currently shares container hue with Primary).",
-                    "Accent — 信息提示横幅（注：当前底色与 Primary 重合，待颜色语义收敛）。",
-                ),
-                tone = OreTone.Accent,
-            )
-            OreCallout(
-                model.tr("Primary — crafting job queued and ready.", "Primary — 合成任务已排入队列并就绪。"),
+                model.tr("Primary — active theme highlight or brand announcement.", "Primary — 主题主色强调或品牌通知横幅。"),
                 tone = OreTone.Primary,
             )
             OreCallout(
-                model.tr("Warning — 2 upstream ingredients missing.", "Warning — 缺少 2 项上游原料，需要补料。"),
+                model.tr("Info — informational note with dedicated blue status hue.", "Info — 独立信息蓝横幅，用于中性引导与状态说明。"),
+                tone = OreTone.Info,
+            )
+            OreCallout(
+                model.tr("Success — all files synced cleanly with zero errors.", "Success — 独立成功绿横幅，用于正向完成反馈。"),
+                tone = OreTone.Success,
+            )
+            OreCallout(
+                model.tr("Warning — 2 optional extensions have updates available.", "Warning — 有 2 个可选扩展待更新。"),
                 tone = OreTone.Warning,
                 action = {
                     OreButton(
                         model.tr("Inspect", "查看"),
-                        { lastAction = model.tr("Opened missing-ingredients inspector", "已打开缺料检查器") },
+                        { lastAction = model.tr("Opened extension update manager", "已打开扩展更新管理器") },
                         style = OreButtonStyle.InlineTonal,
                     )
                 },
             )
             OreCallout(
-                model.tr("Danger — storage cell capacity reached (100%).", "Danger — 存储单元已满（100%），写入失败。"),
+                model.tr("Danger — local disk space is full (100%).", "Danger — 本地磁盘空间已满（100%），保存失败。"),
                 tone = OreTone.Danger,
                 action = {
                     OreButton(
-                        model.tr("Fix", "处理"),
-                        { lastAction = model.tr("Opened storage expansion wizard", "已打开存储扩容向导") },
+                        model.tr("Clean up", "清理"),
+                        { lastAction = model.tr("Opened disk cleanup assistant", "已打开磁盘清理助手") },
                         style = OreButtonStyle.InlinePrimary,
                     )
                 },
@@ -472,11 +491,12 @@ internal fun NotificationsPage(model: DemoModel) {
                     tone = OreTone.Neutral,
                     action = {
                         OreIconButton(
-                            OreGlyph.Cross,
                             model.tr("Dismiss", "关闭"),
                             { dismissNotice = true },
                             style = OreButtonStyle.InlineTonal,
-                        )
+                        ) {
+                            OreIcon(OreGlyph.Cross)
+                        }
                     },
                 )
             } else {
@@ -497,7 +517,7 @@ internal fun NotificationsPage(model: DemoModel) {
                 }
             }
             if (lastAction.isNotEmpty()) {
-                OreText(lastAction, style = OreTheme.typography.caption, color = OreTheme.colors[OreColors.accent])
+                OreText(lastAction, style = OreTheme.typography.caption, color = OreTheme.colors[OreColors.indicator])
             }
         }
         OreDivider()
@@ -511,17 +531,19 @@ internal fun NotificationsPage(model: DemoModel) {
         ) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 OreBadge("NEUTRAL", tone = OreTone.Neutral)
-                OreBadge("ACCENT", tone = OreTone.Accent, leadingIcon = OreGlyph.InformationCircle)
-                OreBadge("PRIMARY", tone = OreTone.Primary, leadingIcon = OreGlyph.Checkmark)
-                OreBadge("WARNING", tone = OreTone.Warning, leadingIcon = OreGlyph.ExclamationTriangle)
-                OreBadge("DANGER", tone = OreTone.Danger, leadingIcon = OreGlyph.ExclamationCircle)
+                OreBadge("PRIMARY", tone = OreTone.Primary)
+                OreBadge("INFO", tone = OreTone.Info, leadingIcon = { OreIcon(OreGlyph.InformationCircle) })
+                OreBadge("SUCCESS", tone = OreTone.Success, leadingIcon = { OreIcon(OreGlyph.Checkmark) })
+                OreBadge("WARNING", tone = OreTone.Warning, leadingIcon = { OreIcon(OreGlyph.ExclamationTriangle) })
+                OreBadge("DANGER", tone = OreTone.Danger, leadingIcon = { OreIcon(OreGlyph.ExclamationCircle) })
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 OreBadge("1.5s", tone = OreTone.Neutral)
-                OreBadge("4", tone = OreTone.Primary)
+                OreBadge("4", tone = OreTone.Info)
+                OreBadge("OK", tone = OreTone.Success, leadingIcon = { OreIcon(OreGlyph.Checkmark) })
                 OreBadge("12", tone = OreTone.Warning)
                 OreBadge("99+", tone = OreTone.Danger)
-                OreBadge("LIVE", tone = OreTone.Primary, leadingIcon = OreGlyph.Play)
+                OreBadge("LIVE", tone = OreTone.Primary, leadingIcon = { OreIcon(OreGlyph.Play) })
             }
         }
     }
@@ -551,9 +573,24 @@ internal fun TabsPage(model: DemoModel) {
                 ),
         ) {
             OreTabRow {
-                OreTab(model.tr("Overview", "概览"), topTab == 0, { topTab = 0 }, leadingIcon = OreGlyph.Home)
-                OreTab(model.tr("Guidelines", "设计规范"), topTab == 1, { topTab = 1 }, leadingIcon = OreGlyph.Document)
-                OreTab(model.tr("Code", "代码示例"), topTab == 2, { topTab = 2 }, leadingIcon = OreGlyph.Gear)
+                OreTab(
+                    model.tr("Overview", "概览"),
+                    topTab == 0,
+                    { topTab = 0 },
+                    leadingIcon = { OreIcon(OreGlyph.Home) },
+                )
+                OreTab(
+                    model.tr("Guidelines", "设计规范"),
+                    topTab == 1,
+                    { topTab = 1 },
+                    leadingIcon = { OreIcon(OreGlyph.Document) },
+                )
+                OreTab(
+                    model.tr("Code", "代码示例"),
+                    topTab == 2,
+                    { topTab = 2 },
+                    leadingIcon = { OreIcon(OreGlyph.Gear) },
+                )
                 OreTab(model.tr("Disabled", "禁用项"), false, {}, enabled = false)
             }
             OreSurface(Modifier.fillMaxWidth(), style = OreSurfaceStyle.Recessed) {
@@ -613,16 +650,16 @@ internal fun TabsPage(model: DemoModel) {
                         model.tr("Keybindings", "键位绑定"),
                         OreGlyph.Sliders,
                         model.tr(
-                            "Custom shortcuts for terminal search, crafting, and quick transfer.",
-                            "自定义终端搜索、自动合成与快捷搬运快捷键。",
+                            "Custom shortcuts for global search, tab switching, and quick save.",
+                            "自定义全局搜索、标签切换与快捷保存快捷键。",
                         ),
                     ),
                     Triple(
                         model.tr("Performance", "性能与缓存"),
                         OreGlyph.CycleArrows,
                         model.tr(
-                            "Retained Skia surface caching and virtualized item atlas limits.",
-                            "Skia 保留帧缓存与虚拟化物品图集上限控制。",
+                            "Frame caching, hardware acceleration, and memory usage limits.",
+                            "帧缓存策略、硬件加速与内存占用上限控制。",
                         ),
                     ),
                     Triple(model.tr("Locked", "已锁定"), OreGlyph.Lock, ""),
@@ -637,7 +674,7 @@ internal fun TabsPage(model: DemoModel) {
                                 onClick = { sideTab = idx },
                                 modifier = Modifier.fillMaxWidth(),
                                 enabled = idx != 3,
-                                leadingIcon = glyph,
+                                leadingIcon = { OreIcon(glyph) },
                                 style = OreTabStyle.Sidebar,
                             )
                         }
@@ -671,7 +708,7 @@ internal fun UiShellPage(model: DemoModel) {
             ),
             Triple(
                 OreGlyph.Folder,
-                model.tr("Storage", "存储"),
+                model.tr("Files", "文件"),
                 model.tr(
                     "Hover any rail icon to inspect its immediate OreTooltip label.",
                     "悬停任意导航图标可查看即时 OreTooltip 标签。",
@@ -741,7 +778,7 @@ internal fun UiShellPage(model: DemoModel) {
                 OreNavigationRail {
                     modes.forEachIndexed { idx, (glyph, title, _) ->
                         OreNavigationRailItem(
-                            glyph = glyph,
+                            icon = { OreIcon(glyph) },
                             label = title,
                             selected = model.uiShellTab == idx,
                             onClick = { model.uiShellTab = idx },
@@ -749,7 +786,7 @@ internal fun UiShellPage(model: DemoModel) {
                     }
                     Spacer(Modifier.weight(1f))
                     OreNavigationRailItem(
-                        glyph = OreGlyph.Lock,
+                        icon = { OreIcon(OreGlyph.Lock) },
                         label = model.tr("Locked", "已锁定"),
                         selected = false,
                         onClick = {},
@@ -760,13 +797,12 @@ internal fun UiShellPage(model: DemoModel) {
                     OreToolbar {
                         OreText(modes[model.uiShellTab].second, style = OreTheme.typography.label)
                         Spacer(Modifier.weight(1f))
-                        OreIconButton(OreGlyph.Plus, model.tr("New", "新建"), {}, style = OreButtonStyle.InlinePrimary)
-                        OreIconButton(
-                            OreGlyph.CycleArrows,
-                            model.tr("Refresh", "刷新"),
-                            {},
-                            style = OreButtonStyle.InlineTonal,
-                        )
+                        OreIconButton(model.tr("New", "新建"), {}, style = OreButtonStyle.InlinePrimary) {
+                            OreIcon(OreGlyph.Plus)
+                        }
+                        OreIconButton(model.tr("Refresh", "刷新"), {}, style = OreButtonStyle.InlineTonal) {
+                            OreIcon(OreGlyph.CycleArrows)
+                        }
                     }
                     Column(Modifier.weight(1f).padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         OreText(modes[model.uiShellTab].second, style = OreTheme.typography.title)
@@ -781,7 +817,7 @@ internal fun UiShellPage(model: DemoModel) {
 @Composable
 internal fun ModalPage(model: DemoModel) {
     var activeModal by remember { mutableIntStateOf(0) } // 0=none, 1=confirm, 2=destructive, 3=form, 4=scrollable
-    var presetName by remember { mutableStateOf("AE2_Main_Terminal") }
+    var presetName by remember { mutableStateOf("Night_Ocean_Theme") }
     var lastOutcome by remember { mutableStateOf("") }
     ShowcaseScrollPage {
         ShowcasePageHeader(
@@ -809,10 +845,10 @@ internal fun ModalPage(model: DemoModel) {
                     style = OreButtonStyle.Primary,
                 )
                 OreButton(
-                    model.tr("Destructive", "危险确认"),
+                    model.tr("Danger", "危险确认"),
                     { activeModal = 2 },
                     Modifier.weight(1f),
-                    style = OreButtonStyle.Destructive,
+                    style = OreButtonStyle.Danger,
                 )
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -896,7 +932,7 @@ internal fun ModalPage(model: DemoModel) {
                         lastOutcome = model.tr("Preset deleted", "已删除预设")
                         activeModal = 0
                     },
-                    style = OreButtonStyle.Destructive,
+                    style = OreButtonStyle.Danger,
                 )
             },
         ) {
@@ -944,7 +980,7 @@ internal fun ModalPage(model: DemoModel) {
     if (activeModal == 4) {
         val logScroll = rememberScrollState()
         OreDialog(
-            title = model.tr("Crafting execution log", "合成执行日志"),
+            title = model.tr("Build execution log", "任务执行日志"),
             onDismissRequest = {
                 lastOutcome = model.tr("Log dialog closed", "已关闭日志弹窗")
                 activeModal = 0
@@ -972,7 +1008,7 @@ internal fun ModalPage(model: DemoModel) {
                         repeat(14) { idx ->
                             OreText(
                                 "[00:${(idx * 4).toString().padStart(2, '0')}] " +
-                                    model.tr("Step ${idx + 1}: verified pattern batch", "步骤 ${idx + 1}：已校验样板批次"),
+                                    model.tr("Step ${idx + 1}: verified package checksum", "步骤 ${idx + 1}：已校验文件完整性"),
                                 style = OreTheme.typography.mono,
                                 color = OreTheme.colors[OreColors.mutedText],
                             )
@@ -982,58 +1018,5 @@ internal fun ModalPage(model: DemoModel) {
                 }
             }
         }
-    }
-}
-
-@Composable
-internal fun PlaceholderPage(
-    planned: PlannedComponent,
-    onBackToOverview: () -> Unit,
-    model: DemoModel,
-) {
-    val zh = model.locale == "zh_cn"
-    val colors = OreTheme.colors
-    val entryIcon =
-        remember(planned) {
-            showcaseCatalog.firstOrNull { it.planned == planned }?.icon ?: OreGlyph.Bookmark
-        }
-    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ShowcasePageHeader(
-            title = if (zh) planned.titleZh else planned.titleEn,
-            subtitle = if (zh) planned.summaryZh else planned.summaryEn,
-            apiTag = model.tr("PLANNED", "规划占位"),
-            trailing = {
-                OreBadge(if (zh) planned.categoryZh else planned.categoryEn, tone = OreTone.Accent)
-                OreButton(
-                    model.tr("Overview", "返回总览"),
-                    onBackToOverview,
-                    style = OreButtonStyle.InlineTonal,
-                    leadingIcon = OreGlyph.ArrowLeft,
-                )
-            },
-        )
-        OreSurface(Modifier.fillMaxWidth().height(104.dp), style = OreSurfaceStyle.Recessed) {
-            Column(
-                Modifier.fillMaxSize().padding(10.dp),
-                verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                OreIcon(
-                    entryIcon,
-                    Modifier.size(16.dp),
-                    color = colors[OreColors.disabledText],
-                    shadowColor = Color.Transparent,
-                )
-                OreText(
-                    model.tr(
-                        "Carbon Core placeholder slot — awaiting implementation decision",
-                        "Carbon 占位槽位 — 等待确认是否补充实现",
-                    ),
-                    style = OreTheme.typography.label,
-                    color = colors[OreColors.mutedText],
-                )
-            }
-        }
-        OreCallout(if (zh) planned.orePlanZh else planned.orePlanEn, tone = OreTone.Neutral)
     }
 }

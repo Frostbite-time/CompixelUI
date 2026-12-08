@@ -40,7 +40,7 @@ import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 
 /**
- * IBM Carbon-inspired Components Overview gallery: header with Ready/Planned totals, status filter tabs, and a
+ * IBM Carbon-inspired Components Overview gallery: header with live component count, category filter tabs, and a
  * responsive 2–4 column clickable card grid with miniature wireframe thumbnails.
  */
 @Composable
@@ -52,68 +52,53 @@ internal fun ShowcaseOverviewPage(
     val zh = model.locale == "zh_cn"
     val colors = OreTheme.colors
     val allEntries = showcaseCatalog.filter { hasNativeItems || !it.requiresNativeItems }
-    val readyCount = allEntries.count { it.status == ShowcaseStatus.Ready }
-    val plannedCount = allEntries.count { it.status == ShowcaseStatus.Planned }
     val activeFilter = model.navFilter.ifBlank { model.query }
     val filtered = allEntries.filter { entry ->
-        val statusMatch =
+        val categoryMatch =
             when (model.overviewFilter) {
-                1 -> entry.status == ShowcaseStatus.Ready
-                2 -> entry.status == ShowcaseStatus.Planned
+                1 ->
+                    entry.category == ShowcaseCategory.Actions ||
+                        entry.category == ShowcaseCategory.Inputs ||
+                        entry.category == ShowcaseCategory.Selection
+                2 -> entry.category == ShowcaseCategory.Navigation || entry.category == ShowcaseCategory.DataDisplay
+                3 -> entry.category == ShowcaseCategory.Feedback || entry.category == ShowcaseCategory.Overlays
+                4 -> entry.category == ShowcaseCategory.Layout || entry.category == ShowcaseCategory.Minecraft
                 else -> true
             }
-        statusMatch && entry.matches(activeFilter)
+        categoryMatch && entry.matches(activeFilter)
     }
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        // Carbon-style hero header
         Row(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                OreText(label("Components overview", "组件展览馆"), style = OreTheme.typography.headline)
-                OreText(
-                    label(
-                        "IBM Carbon-structured index of CompixelUI components and planned slots.",
-                        "参考 IBM Carbon 结构的 CompixelUI 全量组件索引（含待补齐占位）。",
-                    ),
-                    style = OreTheme.typography.caption,
-                    color = colors[OreColors.mutedText],
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            OreBadge("$readyCount " + label("Ready", "已实现"), tone = OreTone.Primary)
-            OreBadge("$plannedCount " + label("Planned", "占位"), tone = OreTone.Neutral)
+            OreText(
+                label("Components overview", "组件展览馆"),
+                Modifier.weight(1f),
+                style = OreTheme.typography.headline,
+            )
+            OreBadge("${allEntries.size} " + label("Showcases", "个展厅"), tone = OreTone.Primary)
         }
 
-        // Carbon-style section tabs (All / Ready / Planned)
         OreTabRow {
             OreTab(
                 label("All (${allEntries.size})", "全部（${allEntries.size}）"),
                 model.overviewFilter == 0,
                 { model.overviewFilter = 0 },
             )
-            OreTab(
-                label("Ready ($readyCount)", "已实现（$readyCount）"),
-                model.overviewFilter == 1,
-                { model.overviewFilter = 1 },
-            )
-            OreTab(
-                label("Planned ($plannedCount)", "规划占位（$plannedCount）"),
-                model.overviewFilter == 2,
-                { model.overviewFilter = 2 },
-            )
+            OreTab(label("Inputs", "输入与选择"), model.overviewFilter == 1, { model.overviewFilter = 1 })
+            OreTab(label("Navigation & Data", "导航与数据"), model.overviewFilter == 2, { model.overviewFilter = 2 })
+            OreTab(label("Feedback & Overlays", "反馈与浮层"), model.overviewFilter == 3, { model.overviewFilter = 3 })
+            OreTab(label("Layout & MC", "布局与 MC"), model.overviewFilter == 4, { model.overviewFilter = 4 })
         }
 
-        // Responsive card grid with real OreScrollbar
         if (filtered.isEmpty()) {
             OreSurface(Modifier.weight(1f).fillMaxWidth(), style = OreSurfaceStyle.Recessed) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     OreText(
-                        label("No components match \"$activeFilter\"", "没有匹配 “$activeFilter” 的组件"),
+                        label("No showcases match \"$activeFilter\"", "没有匹配 “$activeFilter” 的展厅"),
                         color = colors[OreColors.mutedText],
                     )
                 }
@@ -139,12 +124,8 @@ internal fun ShowcaseOverviewPage(
                                 OverviewComponentCard(
                                     entry = entry,
                                     zh = zh,
-                                    label = label,
                                     modifier = Modifier.weight(1f),
-                                    onClick = {
-                                        if (entry.planned != null) model.plannedComponent = entry.planned
-                                        model.page = entry.page
-                                    },
+                                    onClick = { model.page = entry.page },
                                 )
                             }
                             repeat(columns - rowEntries.size) { Spacer(Modifier.weight(1f)) }
@@ -161,42 +142,24 @@ internal fun ShowcaseOverviewPage(
 private fun OverviewComponentCard(
     entry: ShowcaseEntry,
     zh: Boolean,
-    label: (String, String) -> String,
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val colors = OreTheme.colors
-    val planned = entry.status == ShowcaseStatus.Planned
     OreCard(
         modifier = modifier,
-        style = if (planned) OreCardStyle.Outlined else OreCardStyle.Filled,
+        style = OreCardStyle.Filled,
         onClick = onClick,
         contentPadding = PaddingValues(5.dp),
     ) {
-        Row(
+        OreText(
+            entry.title(zh),
             Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            OreText(
-                entry.title(zh),
-                Modifier.weight(1f),
-                style = OreTheme.typography.label,
-                color = if (planned) colors[OreColors.mutedText] else colors[OreColors.text],
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (planned) {
-                Box(Modifier.background(colors[OreColors.canvas]).padding(horizontal = 3.dp, vertical = 0.5.dp)) {
-                    OreText(
-                        label("TODO", "待补"),
-                        style = OreTheme.typography.caption,
-                        color = colors[OreColors.disabledText],
-                    )
-                }
-            }
-        }
-        // Miniature Carbon-style preview thumbnail inside a calm recessed box
+            style = OreTheme.typography.label,
+            color = colors[OreColors.text],
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
         OreSurface(Modifier.fillMaxWidth().height(30.dp), style = OreSurfaceStyle.Recessed) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 OverviewThumbnail(entry)
@@ -205,7 +168,7 @@ private fun OverviewComponentCard(
         OreText(
             entry.subtitle(zh),
             style = OreTheme.typography.caption,
-            color = if (planned) colors[OreColors.disabledText] else colors[OreColors.mutedText],
+            color = colors[OreColors.mutedText],
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -215,10 +178,9 @@ private fun OverviewComponentCard(
 @Composable
 private fun OverviewThumbnail(entry: ShowcaseEntry) {
     val colors = OreTheme.colors
-    val planned = entry.status == ShowcaseStatus.Planned
-    val ink = if (planned) colors[OreColors.disabledText] else colors[OreColors.mutedText]
-    val accent = if (planned) colors[OreColors.disabledText] else colors[OreColors.accent]
-    val primary = if (planned) colors[OreColors.border] else colors[OreColors.primary]
+    val ink = colors[OreColors.mutedText]
+    val accent = colors[OreColors.indicator]
+    val primary = colors[OreColors.primary]
 
     when (entry.id) {
         "accordion" -> {
@@ -230,22 +192,29 @@ private fun OverviewThumbnail(entry: ShowcaseEntry) {
                 Box(Modifier.fillMaxWidth(0.6f).height(4.dp).background(colors[OreColors.panel]))
             }
         }
+        "breadcrumb" -> {
+            Row(horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(12.dp, 3.dp).background(accent))
+                Box(Modifier.size(2.dp, 5.dp).background(ink))
+                Box(Modifier.size(10.dp, 3.dp).background(accent))
+                Box(Modifier.size(2.dp, 5.dp).background(ink))
+                Box(Modifier.size(14.dp, 3.dp).background(colors[OreColors.text]))
+            }
+        }
         "button" -> {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(24.dp, 9.dp).background(primary))
                 Box(Modifier.size(20.dp, 9.dp).background(colors[OreColors.secondary]))
             }
         }
-        "checkbox" -> {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(9.dp).background(primary))
-                Row(
-                    Modifier.size(22.dp, 10.dp).background(primary).padding(1.dp),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(Modifier.size(8.dp).background(colors[OreColors.thumbOn]))
-                }
+        "code-snippet" -> {
+            Row(
+                Modifier.size(56.dp, 13.dp).background(colors[OreColors.panel]).padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Box(Modifier.size(32.dp, 2.5.dp).background(accent.copy(alpha = 0.85f)))
+                Box(Modifier.size(6.dp, 6.dp).background(colors[OreColors.secondary]))
             }
         }
         "color-picker" -> {
@@ -275,6 +244,20 @@ private fun OverviewThumbnail(entry: ShowcaseEntry) {
                 Box(Modifier.size(16.dp, 9.dp).background(colors[OreColors.panel]))
             }
         }
+        "data-table" -> {
+            Column(Modifier.size(56.dp, 22.dp), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Box(Modifier.fillMaxWidth().height(5.dp).background(primary))
+                Row(
+                    Modifier.fillMaxWidth().height(5.dp).background(colors[OreColors.rowSelected]),
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Box(Modifier.size(4.dp, 5.dp).background(accent))
+                    Box(Modifier.weight(1f).fillMaxHeight())
+                }
+                Box(Modifier.fillMaxWidth().height(5.dp).background(colors[OreColors.rowZebra]))
+                Box(Modifier.fillMaxWidth().height(5.dp))
+            }
+        }
         "inventory-slots" -> {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 repeat(2) { r ->
@@ -285,6 +268,27 @@ private fun OverviewThumbnail(entry: ShowcaseEntry) {
                         }
                     }
                 }
+            }
+        }
+        "link" -> {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Box(Modifier.size(34.dp, 3.dp).background(accent))
+                Box(Modifier.size(34.dp, 1.dp).background(accent.copy(alpha = 0.7f)))
+            }
+        }
+        "loading" -> {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                Canvas(Modifier.size(12.dp)) {
+                    val s = size.width
+                    drawRect(accent, Offset(s * 0.35f, 0f), Size(s * 0.3f, s * 0.25f))
+                    drawRect(accent.copy(alpha = 0.75f), Offset(s * 0.75f, s * 0.35f), Size(s * 0.25f, s * 0.3f))
+                    drawRect(accent.copy(alpha = 0.45f), Offset(s * 0.35f, s * 0.75f), Size(s * 0.3f, s * 0.25f))
+                    drawRect(accent.copy(alpha = 0.22f), Offset(0f, s * 0.35f), Size(s * 0.25f, s * 0.3f))
+                }
+                Box(Modifier.size(22.dp, 3.dp).background(ink.copy(alpha = 0.75f)))
             }
         }
         "modal" -> {
@@ -316,17 +320,61 @@ private fun OverviewThumbnail(entry: ShowcaseEntry) {
                 Box(Modifier.size(10.dp, 11.dp).background(colors[OreColors.secondary]))
             }
         }
+        "pagination" -> {
+            Row(
+                Modifier.size(56.dp, 12.dp).background(colors[OreColors.panel]).padding(horizontal = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Box(Modifier.size(18.dp, 3.dp).background(ink.copy(alpha = 0.75f)))
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Box(Modifier.size(8.dp, 7.dp).background(colors[OreColors.secondary]))
+                    Box(Modifier.size(8.dp, 7.dp).background(primary))
+                }
+            }
+        }
+        "popover" -> {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Box(Modifier.size(20.dp, 6.dp).background(primary))
+                Column(
+                    Modifier.size(44.dp, 14.dp).background(colors[OreColors.panel]).padding(2.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Box(
+                        Modifier.fillMaxWidth(0.8f)
+                            .height(2.5.dp)
+                            .background(colors[OreColors.text].copy(alpha = 0.75f))
+                    )
+                    Box(Modifier.fillMaxWidth(0.55f).height(2.5.dp).background(accent))
+                }
+            }
+        }
         "slider" -> {
-            Canvas(Modifier.size(54.dp, 12.dp)) {
-                val trackY = size.height * 0.42f
-                val trackH = 2.dp.toPx()
-                drawRect(colors[OreColors.switchTrack], Offset(0f, trackY), Size(size.width, trackH))
-                drawRect(primary, Offset(0f, trackY), Size(size.width * 0.6f, trackH))
-                drawRect(
-                    colors[OreColors.thumbOn],
-                    Offset(size.width * 0.54f, 1.dp.toPx()),
-                    Size(7.dp.toPx(), 9.dp.toPx()),
-                )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Row(
+                    Modifier.size(20.dp, 8.dp).background(primary).padding(1.dp),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(6.dp).background(colors[OreColors.thumbOn]))
+                }
+                Canvas(Modifier.size(54.dp, 9.dp)) {
+                    val trackY = size.height * 0.42f
+                    val trackH = 2.dp.toPx()
+                    drawRect(colors[OreColors.switchTrack], Offset(0f, trackY), Size(size.width, trackH))
+                    drawRect(primary, Offset(0f, trackY), Size(size.width * 0.6f, trackH))
+                    drawRect(
+                        colors[OreColors.thumbOn],
+                        Offset(size.width * 0.54f, 0.5.dp.toPx()),
+                        Size(6.dp.toPx(), 8.dp.toPx()),
+                    )
+                }
             }
         }
         "progress-bar" -> {

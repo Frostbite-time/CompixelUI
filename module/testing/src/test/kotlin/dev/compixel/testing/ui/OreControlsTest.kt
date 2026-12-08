@@ -40,7 +40,8 @@ class OreControlsTest {
                         bound("custom"),
                         enabled = enabled.value,
                         style = style,
-                    ) { color ->
+                    ) {
+                        val color = OreTheme.contentColor
                         Canvas(Modifier.size(8.dp)) { drawRect(color) }
                     }
                     OreIconButton(
@@ -49,7 +50,8 @@ class OreControlsTest {
                         bound("disabled"),
                         enabled = false,
                         style = style,
-                    ) { color ->
+                    ) {
+                        val color = OreTheme.contentColor
                         Canvas(Modifier.size(8.dp)) { drawRect(color) }
                     }
                 }

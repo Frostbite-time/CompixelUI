@@ -49,7 +49,7 @@ internal fun OrePreview() {
                 OreButton("Aa", {}, style = OreButtonStyle.Primary)
                 OreButton("Aa", {}, style = OreButtonStyle.Warning)
                 OreButton("Aa", {}, style = OreButtonStyle.Secondary)
-                OreButton("Aa", {}, style = OreButtonStyle.Destructive)
+                OreButton("Aa", {}, style = OreButtonStyle.Danger)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OreSwitch(checked, { checked = it })

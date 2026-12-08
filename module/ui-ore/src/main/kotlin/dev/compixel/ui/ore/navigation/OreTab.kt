@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -30,8 +29,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.compixel.platform.SoundSpec
-import dev.compixel.ui.ore.display.OreGlyph
-import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreOutline
@@ -39,6 +36,7 @@ import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.oreWellFrame
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.LocalOreContentColor
+import dev.compixel.ui.ore.theme.LocalOreIconSize
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
@@ -50,10 +48,10 @@ private val LocalInOreTabRow = compositionLocalOf { false }
 enum class OreTabStyle {
     /**
      * Docked OreUI v2 tab: framed active tab face ([OreColors.rowSelected]) with a 3-side tab outline and crisp 2dp
-     * bottom [OreColors.accent] indicator sitting on a continuous bottom tab baseline.
+     * bottom [OreColors.indicator] indicator sitting on a continuous bottom tab baseline.
      */
     Underline,
-    /** Calm, un-striped sidebar navigation row: [OreColors.rowSelected] + crisp leading [OreColors.accent] bar. */
+    /** Calm, un-striped sidebar navigation row: [OreColors.rowSelected] + crisp leading [OreColors.indicator] bar. */
     Sidebar,
 }
 
@@ -94,7 +92,7 @@ fun OreTab(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     style: OreTabStyle = OreTabStyle.Underline,
-    leadingIcon: OreGlyph? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
     sound: SoundSpec = OreTheme.sounds[OreSounds.tab],
 ) {
     val interactions = remember { MutableInteractionSource() }
@@ -130,7 +128,7 @@ fun OreTab(
                     if (enabled) colors[OreColors.border] else colors[OreColors.border].oreDisabled(panel, 0.50f)
                 val inactiveEdge = colors[OreColors.border].copy(alpha = 0.55f)
                 val barColor =
-                    if (enabled) colors[OreColors.accent] else colors[OreColors.accent].oreDisabled(panel, 0.68f)
+                    if (enabled) colors[OreColors.indicator] else colors[OreColors.indicator].oreDisabled(panel, 0.68f)
                 Modifier.drawBehind {
                     val px = 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()
                     if (bg.alpha > 0f) drawRect(bg)
@@ -169,7 +167,7 @@ fun OreTab(
                         else -> Color.Transparent
                     }
                 val barColor =
-                    if (enabled) colors[OreColors.accent] else colors[OreColors.accent].oreDisabled(panel, 0.68f)
+                    if (enabled) colors[OreColors.indicator] else colors[OreColors.indicator].oreDisabled(panel, 0.68f)
                 Modifier.drawBehind {
                     if (bg.alpha > 0f) drawRect(bg)
                     if (selected) {
@@ -201,7 +199,11 @@ fun OreTab(
                 if (style == OreTabStyle.Sidebar) Arrangement.spacedBy(4.dp, Alignment.Start)
                 else Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
         ) {
-            if (leadingIcon != null) OreIcon(leadingIcon, Modifier.size(7.dp), color = ink)
+            if (leadingIcon != null) {
+                CompositionLocalProvider(LocalOreIconSize provides 7.dp) {
+                    leadingIcon()
+                }
+            }
             OreText(
                 text,
                 color = ink,

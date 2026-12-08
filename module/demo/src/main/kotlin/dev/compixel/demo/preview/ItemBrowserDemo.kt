@@ -116,7 +116,7 @@ fun ItemBrowserDemo(
                             .background(if (isSelected) colors[OreColors.rowSelected] else colors[OreColors.panel])
                             .border(
                                 1.dp,
-                                if (isSelected) colors[OreColors.accent] else colors[OreColors.border],
+                                if (isSelected) colors[OreColors.indicator] else colors[OreColors.border],
                             )
                             .clickable { model.selected = index }
                             .onGloballyPositioned { coordinates ->

@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.button.OreIconButton
 import dev.compixel.ui.ore.display.OreGlyph
+import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
@@ -83,7 +84,7 @@ fun OrePanel(
                     )
                     if (actions != null) actions()
                     if (onClose != null)
-                        OreIconButton(OreGlyph.Cross, closeLabel, onClose, style = OreButtonStyle.Ghost)
+                        OreIconButton(closeLabel, onClose, style = OreButtonStyle.Ghost) { OreIcon(OreGlyph.Cross) }
                 }
                 if (showHeaderDivider) OreDivider()
             }

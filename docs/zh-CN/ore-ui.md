@@ -13,13 +13,13 @@ Ore UI 是 CompixelUI 的 Minecraft 风格组件集：像素字体、立体按�
 | 包 | 组件 |
 | --- | --- |
 | `layout` | `OreScreen`、`OrePanel`、`OreSurface`、`OreCard`、`OreToolbar`、`OreSection`、`OreDivider`、`OreVerticalDivider` |
-| `display` | `OreText`、`OreIcon`、`OreGlyph`、`OreBadge`、`OreCallout`、`OreProgressBar` |
-| `button` | `OreButton`、`OreIconButton` |
+| `display` | `OreText`、`OreIcon`、`OreGlyph`、`OreBadge`、`OreCallout`、`OreProgressBar`、`OreCodeSnippet`、`OreLoading`、`OreInlineLoading`、`OreDataTable` |
+| `button` | `OreButton`、`OreIconButton`、`OreMenuButton`、`OreSplitButton` |
 | `input` | `OreTextField`、`OreIntField`、`OreLongField`、`OreDoubleField`、`OreSlider`、`OreColorPicker` |
 | `selection` | `OreCheckbox`、`OreSwitch`、`OreRadioButton`、`OreSegmentedButton`、`OreSelect`、`OreChip`、`OreChipGroup` |
-| `navigation` | `OreTab`、`OreTabRow`、`OreNavigationRail`、`OreNavigationRailItem`、`OreListItem`、`OreTreeView` |
-| `scroll` | `OreScrollbar`、`OreScrollbarStyle`、`OreScrollTrack` |
-| `overlay` | `OreMenu`、`OreContextMenuArea`、`OreTextContextMenu`、`OreTooltip`、`OreDialog`、`OreWindow` |
+| `navigation` | `OreTab`、`OreTabRow`、`OreNavigationRail`、`OreNavigationRailItem`、`OreListItem`、`OreTreeView`、`OreLink`、`OreBreadcrumb`、`OrePagination` |
+| `scroll` | `OreScrollbar`、`OreHorizontalScrollbar`、`OreScrollbarStyle`、`OreScrollTrack`、`OreHorizontalScrollTrack` |
+| `overlay` | `OreMenu`、`OreContextMenuArea`、`OreTextContextMenu`、`OreTooltip`、`OrePopover`、`OreToggletip`、`OreDialog`、`OreConfirmLinkDialog`、`ProvideConfirmUriHandler`、`OreWindow` |
 | `inventory` | `OreSlot`、`OreSlotGroup`、`OreSlotAmount` |
 | `theme` | `OreTheme`、`OreColors`、`OreSounds`、`OreTypography`、`OreFonts`、`OreFontStyle`、`OreMetrics`、`OreDesign` |
 | `editor` | `OreColorEditor` |
@@ -64,17 +64,17 @@ fun ControlsExample() {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             OreButton("保存", onClick = {}, style = OreButtonStyle.Primary)
             OreButton("取消", onClick = {})
-            OreIconButton(OreGlyph.Trash, "删除", onClick = {}, style = OreButtonStyle.Destructive)
+            OreIconButton("删除", onClick = {}, style = OreButtonStyle.Danger) { OreIcon(OreGlyph.Trash) }
         }
     }
 }
 ```
 
-- 按钮样式有 `Secondary`（默认）、`Primary`、`Warning`、`Outlined`、`Ghost`、`Destructive`、`InlinePrimary` 和 `InlineTonal`。主视觉操作样式（`Primary`、`Warning`、`Destructive`、`InlinePrimary`）会自动附加与底座同色系的 1 dp 硬投影。
+- 按钮样式有 `Secondary`（默认）、`Primary`、`Warning`、`Danger`、`Outlined`、`Ghost`、`InlinePrimary` 和 `InlineTonal`。主视觉操作样式（`Primary`、`Warning`、`Danger`、`InlinePrimary`）会自动附加与底座同色系的 1 dp 硬投影。
 - `OreTextField` 提供基于 `TextFieldState` 的主重载（推荐在 Compose 1.13+ 中优先使用），同时保留受控 `value: String` 便捷重载。
 - `OreIntField`、`OreLongField` 和 `OreDoubleField` 把数值限制在范围内，可用方向键和鼠标滚轮步进，按住 Shift 或 Ctrl（macOS 上为 Cmd）步长更大。
 - `OreColorPicker` 编辑 `Color`：拖动色板和滑条，或直接输入十六进制颜色。
-- `OreGlyph` 提供常用图形：箭头、加号、叉号、对勾、放大镜、铅笔、垃圾桶、齿轮等。自定义图标可用 16 行 `#` 与 `.` 写成 `OrePixelArt`，再交给 `OreIcon` 绘制。
+- 所有复合组件的图标槽均接受 `@Composable () -> Unit`（而非绑定枚举），自动向下传递前景色（`OreTheme.contentColor`）、语义垂影色与推荐尺寸。`OreIcon` 统一支持 5 种来源：内置 `OreGlyph` 枚举、外部 SVG 资源路径（`OreIcon("mymod:icons/16/foo.svg")`）、预解析 `VectorIcon`、16×16 字符点阵 `OrePixelArt`，以及位图 `Painter`（`OreIcon(painterResource("mymod:textures/gui/foo.png"))`，单色遮罩可传 `tint = OreTheme.contentColor` 自动继承着色与垂影）。
 
 ## 选择
 
@@ -108,18 +108,18 @@ fun ActionMenu() {
     Box {
         OreButton("操作", onClick = { expanded = true })
         OreMenu(expanded, { expanded = false }, listOf(
-            OreMenuItem("copy", "复制", icon = OreGlyph.Copy, shortcut = "Ctrl+C") {},
-            OreMenuItem("rename", "重命名", icon = OreGlyph.Pencil) {},
+            OreMenuItem("copy", "复制", icon = { OreIcon(OreGlyph.Copy) }, shortcut = "Ctrl+C") {},
+            OreMenuItem("rename", "重命名", icon = { OreIcon(OreGlyph.Pencil) }) {},
             OreMenuItem("share", "分享", enabled = false) {},
-            OreMenuItem("remove", "删除", icon = OreGlyph.Trash, destructive = true, dividerBefore = true) {},
+            OreMenuItem("remove", "删除", icon = { OreIcon(OreGlyph.Trash) }, danger = true, dividerBefore = true) {},
         ))
     }
 }
 ```
 
-菜单和触发它的按钮放在同一个 `Box` 里。`OreContextMenuArea(items) { … }` 用右键打开同样的菜单。两者都支持方向键、回车和 Esc。快捷键文字只是显示用，按键绑定需要自己注册；Ctrl 类快捷键用 `isCtrlOrCmdPressed` 判断，macOS 上会换成 Cmd。
+菜单和触发它的按钮放在同一个 `Box` 里，或直接使用内置托管展开态的 `OreMenuButton` 与连体拆分组合按钮 `OreSplitButton`。`OreContextMenuArea(items) { … }` 用右键打开同样的菜单。两者都支持方向键、回车和 Esc。快捷键文字只是显示用，按键绑定需要自己注册；Ctrl 类快捷键用 `isCtrlOrCmdPressed` 判断，macOS 上会换成 Cmd。
 
-菜单与 `OreTooltip` 共享轻盈扁平的临时弹出层视觉（2 dp 轻微圆角以区别于常驻方形界面、1 px 极细轮廓线、单层柔和底影、无斑马纹）。设置 `dividerBefore = true` 可用 1 px 分割线区分命令组，标记 `destructive = true` 的危险操作会在悬停/聚焦时切换为醒目的实心危险底色。菜单打开时默认不预高亮任何选项（`initialIndex = -1`），仅在悬停或方向键导航时高亮；选择框的下拉菜单会用对勾和左侧强调条标示当前已选项，并与选择框同宽。
+菜单与 `OreTooltip` 共享轻盈扁平的临时弹出层视觉（2 dp 轻微圆角以区别于常驻方形界面、1 px 极细轮廓线、单层柔和底影、无斑马纹）。设置 `dividerBefore = true` 可用 1 px 分割线区分命令组，标记 `danger = true` 的危险操作会在悬停/聚焦时切换为醒目的实心危险底色。菜单打开时默认不预高亮任何选项（`initialIndex = -1`），仅在悬停或方向键导航时高亮；选择框的下拉菜单会用对勾和左侧指示条标示当前已选项，并与选择框同宽。
 
 ## 提示
 
@@ -152,7 +152,7 @@ OreTooltip("刷新列表", mode = OreTooltipMode.Immediate) {
 }
 ```
 
-立即模式的提示在指针移入时显示，指针一离开触发控件就关闭，不会锁定。`OreIconButton` 的操作说明就用这种提示。
+立即模式的提示在指针移入时显示，指针一离开触发控件就关闭，不会锁定。`OreIconButton` 的操作说明就用这种提示。需要点击弹出并承载交互表单/滑块时使用 `OrePopover`；需要点击问号图标展开常驻说明气泡时使用 `OreToggletip`。
 
 ## 窗口与对话框
 
@@ -197,7 +197,7 @@ fun SettingsTree() {
 }
 ```
 
-树的行按需创建，上万个条目也能流畅滚动；传入 `striped = true` 可开启柔和斑马纹。普通列表可以把 `OreListItem`（可选 `striped = index % 2 == 1`）放进 `LazyColumn`，再配一个 `OreScrollbar`（默认 `OreScrollbarStyle.Minimal` 为简约凹槽样式，也可切为经典倒角 Ore 风格的 `OreScrollbarStyle.Classic`）。
+树的行按需创建，上万个条目也能流畅滚动；传入 `striped = true` 可开启柔和斑马纹。普通列表可以把 `OreListItem`（留空 `onClick = null` 即为只读行，可选 `striped = index % 2 == 1`）放进 `LazyColumn`，再配一个 `OreScrollbar` / `OreHorizontalScrollbar`（默认 `OreScrollbarStyle.Minimal` 为简约凹槽样式，也可切为经典倒角 Ore 风格的 `OreScrollbarStyle.Classic`，横向容器自动支持 `Shift + 滚轮` 滚动）。多列数据管理表使用 `OreDataTable`（支持可选排序、复选多选与批量操作条，并可配 `OrePagination` 分页）；层级路径用 `OreBreadcrumb`，代码一键复制用 `OreCodeSnippet`（多行模式支持 `softWrap` 切换横向滚动/自动换行与展开后定高纵向滚动），加载态用 `OreLoading` / `OreInlineLoading`，纯文本外链与确认框用 `OreLink` + `ProvideConfirmUriHandler`。
 
 ## 配色与文字
 

@@ -5,6 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -47,5 +49,44 @@ fun OreText(
                 ),
         maxLines = maxLines,
         overflow = overflow,
+    )
+}
+
+@Composable
+fun OreText(
+    text: AnnotatedString,
+    modifier: Modifier = Modifier,
+    color: Color = LocalOreContentColor.current,
+    fontSize: TextUnit = TextUnit.Unspecified,
+    fontWeight: FontWeight? = null,
+    fontFamily: FontFamily? = null,
+    shadow: Shadow? = null,
+    textAlign: TextAlign? = null,
+    softWrap: Boolean = true,
+    maxLines: Int = Int.MAX_VALUE,
+    overflow: TextOverflow = TextOverflow.Clip,
+    onTextLayout: (TextLayoutResult) -> Unit = {},
+    style: TextStyle = LocalOreTextStyle.current ?: OreTheme.typography.body,
+) {
+    BasicText(
+        text = text,
+        modifier = modifier,
+        style =
+            OreTheme.typography.body
+                .merge(style)
+                .merge(
+                    TextStyle(
+                        color = color,
+                        fontSize = fontSize,
+                        fontWeight = fontWeight,
+                        fontFamily = fontFamily,
+                        shadow = shadow,
+                        textAlign = textAlign ?: TextAlign.Unspecified,
+                    )
+                ),
+        softWrap = softWrap,
+        maxLines = maxLines,
+        overflow = overflow,
+        onTextLayout = onTextLayout,
     )
 }
