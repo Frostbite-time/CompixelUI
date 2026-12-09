@@ -29,7 +29,7 @@ enum class OreSurfaceStyle {
     /** Transparent or subtly tinted surface framed by a 1dp hairline border. */
     Outlined,
     /**
-     * OreUI v2 Single Outer Casing: 1dp outer border, 1dp top highlight, soft side/bottom rim, and 2dp bottom ledge.
+     * OreUI v2 Single Outer Casing: 1dp outer border, soft inner face rim with bottom-corner accents, and 2dp ledge.
      */
     Shell,
 }
@@ -124,7 +124,6 @@ fun OreSurface(
                 modifier.oreShellFrame(
                     fill = fill,
                     frameEdge = edge,
-                    topHighlight = colors[OreColors.highlight],
                     faceEdge = colors[OreColors.panelRim],
                     ledgeColor = effectiveLedgeColor,
                     bottomLedge = effectiveLedge,

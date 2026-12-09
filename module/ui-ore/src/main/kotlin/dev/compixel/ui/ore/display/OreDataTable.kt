@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -48,6 +49,7 @@ import dev.compixel.ui.ore.layout.OreSurfaceStyle
 import dev.compixel.ui.ore.navigation.OreListItem
 import dev.compixel.ui.ore.scroll.OreScrollbar
 import dev.compixel.ui.ore.selection.OreCheckbox
+import dev.compixel.ui.ore.selection.OreRadioButton
 import dev.compixel.ui.ore.theme.LocalOreContentColor
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreSounds
@@ -61,7 +63,25 @@ enum class OreSortDirection {
 
 @Immutable data class OreTableSort(val columnId: String, val direction: OreSortDirection)
 
-/** Column specification shared by [OreDataTable]'s header and body rows so alignment stays pixel-locked. */
+/** How [OreMultiSelectDataTable] presents its batch action bar alongside [toolbar]. */
+enum class OreTableBatchBarMode {
+    /**
+     * Dedicated batch bar stays permanently visible whenever `batchActions` is provided, keeping any `toolbar` (such as
+     * search inputs) uncovered and guaranteeing zero vertical layout jump as selection changes.
+     */
+    Persistent,
+
+    /**
+     * Swaps the `toolbar` slot into the batch bar while at least one row is selected, using a matched minimum height so
+     * rows do not jump vertically.
+     */
+    ReplaceToolbar,
+}
+
+/**
+ * Column specification shared by [OreDataTable], [OreSingleSelectDataTable], and [OreMultiSelectDataTable] so header
+ * and body cells stay pixel-locked.
+ */
 @Immutable
 class OreTableColumn<T>(
     val id: String,
@@ -99,11 +119,10 @@ fun <T, R : Comparable<R>> oreSortableColumn(
 
 /**
  * Structured multi-column OreUI data table with sticky aligned headers, borderless zebra rows, optional tri-state
- * sorting, optional checkbox multi-selection with a Carbon-style batch action toolbar, and virtualized [LazyColumn]
- * scrolling when measured with a bounded height.
+ * sorting, optional [toolbar], and virtualized [LazyColumn] scrolling when measured with a bounded height.
  *
- * Omitting [onSelectionChange], [toolbar], and column comparators yields a clean lightweight multi-column list without
- * heavy table chrome.
+ * For built-in selection columns, compose [OreSingleSelectDataTable] (radio single-select) or [OreMultiSelectDataTable]
+ * (checkbox multi-select + batch action bar), which share the same underlying table engine.
  */
 @Composable
 fun <T> OreDataTable(
@@ -113,21 +132,301 @@ fun <T> OreDataTable(
     modifier: Modifier = Modifier,
     sort: OreTableSort? = null,
     onSortChange: ((OreTableSort?) -> Unit)? = null,
-    selectedKeys: Set<Any> = emptySet(),
-    onSelectionChange: ((Set<Any>) -> Unit)? = null,
     onRowClick: ((T) -> Unit)? = null,
     toolbar: (@Composable RowScope.() -> Unit)? = null,
-    batchActions: (@Composable RowScope.(selectedCount: Int, clearSelection: () -> Unit) -> Unit)? = null,
-    selectionSummary: (Int) -> String = { count -> "$count selected" },
-    selectAllDescription: String = "Select all rows",
-    emptyContent: @Composable () -> Unit = {
-        Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-            OreText("No items", color = OreTheme.colors[OreColors.mutedText], style = OreTheme.typography.caption)
-        }
-    },
+    emptyContent: @Composable () -> Unit = { DefaultTableEmptyContent() },
     listState: LazyListState = rememberLazyListState(),
     sound: SoundSpec = OreTheme.sounds[OreSounds.item],
     sortSound: SoundSpec = OreTheme.sounds[OreSounds.tab],
+) {
+    OreDataTableCore(
+        items = items,
+        columns = columns,
+        key = key,
+        modifier = modifier,
+        sort = sort,
+        onSortChange = onSortChange,
+        isRowSelected = { false },
+        onRowClick = onRowClick,
+        topBars =
+            toolbar?.let { bar ->
+                {
+                    TableToolbarStrip(content = bar)
+                    OreDivider()
+                }
+            },
+        leadingHeaderCell = null,
+        leadingRowCell = null,
+        bodyModifier = Modifier,
+        emptyContent = emptyContent,
+        listState = listState,
+        sound = sound,
+        sortSound = sortSound,
+    )
+}
+
+/**
+ * Single-selection OreUI data table sharing [OreDataTable]'s core engine, adding a dedicated leading [OreRadioButton]
+ * column. Selection changes when clicking the radio control (keeping row hover and click parity with
+ * [OreMultiSelectDataTable]); pass [onRowClick] separately if rows should also handle body clicks.
+ */
+@Composable
+fun <T> OreSingleSelectDataTable(
+    items: List<T>,
+    columns: List<OreTableColumn<T>>,
+    key: (T) -> Any,
+    selectedKey: Any?,
+    onSelectionChange: (Any?) -> Unit,
+    modifier: Modifier = Modifier,
+    sort: OreTableSort? = null,
+    onSortChange: ((OreTableSort?) -> Unit)? = null,
+    onRowClick: ((T) -> Unit)? = null,
+    toolbar: (@Composable RowScope.() -> Unit)? = null,
+    selectionActions: (@Composable RowScope.(selectedKey: Any?, clearSelection: () -> Unit) -> Unit)? = null,
+    selectionSummary: (Any?) -> String = { selected -> if (selected != null) "1 selected" else "0 selected" },
+    emptyContent: @Composable () -> Unit = { DefaultTableEmptyContent() },
+    listState: LazyListState = rememberLazyListState(),
+    sound: SoundSpec = OreTheme.sounds[OreSounds.item],
+    sortSound: SoundSpec = OreTheme.sounds[OreSounds.tab],
+) {
+    val hasTopChrome = toolbar != null || selectionActions != null
+    val clearSelection: () -> Unit = { onSelectionChange(null) }
+    OreDataTableCore(
+        items = items,
+        columns = columns,
+        key = key,
+        modifier = modifier,
+        sort = sort,
+        onSortChange = onSortChange,
+        isRowSelected = { it == selectedKey },
+        onRowClick = onRowClick,
+        topBars =
+            if (hasTopChrome) {
+                {
+                    if (toolbar != null) {
+                        TableToolbarStrip(content = toolbar)
+                        OreDivider()
+                    }
+                    if (selectionActions != null) {
+                        TableBatchBarStrip(
+                            selectedCount = if (selectedKey != null) 1 else 0,
+                            summary = selectionSummary(selectedKey),
+                            clearSelection = clearSelection,
+                            actions = { _, clear -> selectionActions(this, selectedKey, clear) },
+                        )
+                        OreDivider()
+                    }
+                }
+            } else {
+                null
+            },
+        leadingHeaderCell = { Spacer(Modifier.width(16.dp)) },
+        leadingRowCell = { _, rowKey, selected ->
+            Box(Modifier.width(16.dp), contentAlignment = Alignment.Center) {
+                OreRadioButton(
+                    selected = selected,
+                    onClick = { onSelectionChange(rowKey) },
+                )
+            }
+        },
+        bodyModifier = Modifier.selectableGroup(),
+        emptyContent = emptyContent,
+        listState = listState,
+        sound = sound,
+        sortSound = sortSound,
+    )
+}
+
+/**
+ * Multi-selection OreUI data table sharing [OreDataTable]'s core engine, adding a leading tri-state header
+ * [OreCheckbox], per-row selection checkboxes, and an optional batch action bar.
+ *
+ * By default ([OreTableBatchBarMode.Persistent]), the batch bar stays visible whenever [batchActions] is provided so
+ * any [toolbar] (such as search filters) remains accessible and rows never shift vertically when selection changes.
+ */
+@Composable
+fun <T> OreMultiSelectDataTable(
+    items: List<T>,
+    columns: List<OreTableColumn<T>>,
+    key: (T) -> Any,
+    selectedKeys: Set<Any>,
+    onSelectionChange: (Set<Any>) -> Unit,
+    modifier: Modifier = Modifier,
+    sort: OreTableSort? = null,
+    onSortChange: ((OreTableSort?) -> Unit)? = null,
+    onRowClick: ((T) -> Unit)? = null,
+    toolbar: (@Composable RowScope.() -> Unit)? = null,
+    batchActions: (@Composable RowScope.(selectedCount: Int, clearSelection: () -> Unit) -> Unit)? = null,
+    batchBarMode: OreTableBatchBarMode = OreTableBatchBarMode.Persistent,
+    selectionSummary: (Int) -> String = { count -> "$count selected" },
+    selectAllDescription: String = "Select all rows",
+    emptyContent: @Composable () -> Unit = { DefaultTableEmptyContent() },
+    listState: LazyListState = rememberLazyListState(),
+    sound: SoundSpec = OreTheme.sounds[OreSounds.item],
+    sortSound: SoundSpec = OreTheme.sounds[OreSounds.tab],
+) {
+    val visibleKeys = remember(items) { items.map(key).toSet() }
+    val selectedVisibleCount = visibleKeys.count { it in selectedKeys }
+    val headerCheckState =
+        when {
+            visibleKeys.isEmpty() || selectedVisibleCount == 0 -> ToggleableState.Off
+            selectedVisibleCount == visibleKeys.size -> ToggleableState.On
+            else -> ToggleableState.Indeterminate
+        }
+
+    fun toggleAll() {
+        if (selectedVisibleCount == visibleKeys.size && visibleKeys.isNotEmpty()) {
+            onSelectionChange(selectedKeys - visibleKeys)
+        } else {
+            onSelectionChange(selectedKeys + visibleKeys)
+        }
+    }
+
+    fun toggleRow(rowKey: Any) {
+        onSelectionChange(if (rowKey in selectedKeys) selectedKeys - rowKey else selectedKeys + rowKey)
+    }
+
+    val clearSelection: () -> Unit = { onSelectionChange(emptySet()) }
+    val hasTopChrome = toolbar != null || batchActions != null
+
+    OreDataTableCore(
+        items = items,
+        columns = columns,
+        key = key,
+        modifier = modifier,
+        sort = sort,
+        onSortChange = onSortChange,
+        isRowSelected = { it in selectedKeys },
+        onRowClick = onRowClick,
+        topBars =
+            if (hasTopChrome) {
+                {
+                    when (batchBarMode) {
+                        OreTableBatchBarMode.Persistent -> {
+                            if (toolbar != null) {
+                                TableToolbarStrip(content = toolbar)
+                                OreDivider()
+                            }
+                            if (batchActions != null) {
+                                TableBatchBarStrip(
+                                    selectedCount = selectedKeys.size,
+                                    summary = selectionSummary(selectedKeys.size),
+                                    clearSelection = clearSelection,
+                                    actions = batchActions,
+                                )
+                                OreDivider()
+                            }
+                        }
+                        OreTableBatchBarMode.ReplaceToolbar -> {
+                            if (selectedKeys.isNotEmpty() && batchActions != null) {
+                                TableBatchBarStrip(
+                                    selectedCount = selectedKeys.size,
+                                    summary = selectionSummary(selectedKeys.size),
+                                    clearSelection = clearSelection,
+                                    actions = batchActions,
+                                    minHeight = 26.dp,
+                                )
+                                OreDivider()
+                            } else if (toolbar != null) {
+                                TableToolbarStrip(content = toolbar)
+                                OreDivider()
+                            }
+                        }
+                    }
+                }
+            } else {
+                null
+            },
+        leadingHeaderCell = {
+            Box(Modifier.width(16.dp), contentAlignment = Alignment.Center) {
+                OreCheckbox(
+                    state = headerCheckState,
+                    onClick = ::toggleAll,
+                    modifier = Modifier.semantics { contentDescription = selectAllDescription },
+                    enabled = visibleKeys.isNotEmpty(),
+                )
+            }
+        },
+        leadingRowCell = { _, rowKey, selected ->
+            Box(Modifier.width(16.dp), contentAlignment = Alignment.Center) {
+                OreCheckbox(checked = selected, onCheckedChange = { toggleRow(rowKey) })
+            }
+        },
+        bodyModifier = Modifier,
+        emptyContent = emptyContent,
+        listState = listState,
+        sound = sound,
+        sortSound = sortSound,
+    )
+}
+
+@Composable
+private fun DefaultTableEmptyContent() {
+    Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
+        OreText("No items", color = OreTheme.colors[OreColors.mutedText], style = OreTheme.typography.caption)
+    }
+}
+
+@Composable
+private fun TableToolbarStrip(content: @Composable RowScope.() -> Unit) {
+    val colors = OreTheme.colors
+    Row(
+        Modifier.fillMaxWidth()
+            .heightIn(min = 26.dp)
+            .background(colors[OreColors.panel].copy(alpha = 0.65f))
+            .padding(horizontal = 6.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        content = content,
+    )
+}
+
+@Composable
+private fun TableBatchBarStrip(
+    selectedCount: Int,
+    summary: String,
+    clearSelection: () -> Unit,
+    actions: @Composable RowScope.(selectedCount: Int, clearSelection: () -> Unit) -> Unit,
+    minHeight: Dp = 24.dp,
+) {
+    val colors = OreTheme.colors
+    val active = selectedCount > 0
+    val contentColor = if (active) colors[OreColors.text] else colors[OreColors.mutedText]
+
+    CompositionLocalProvider(LocalOreContentColor provides contentColor) {
+        Row(
+            Modifier.fillMaxWidth()
+                .heightIn(min = minHeight)
+                .background(colors[OreColors.panel].copy(alpha = 0.50f))
+                .padding(horizontal = 6.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            OreText(summary, style = OreTheme.typography.label, color = contentColor)
+            Spacer(Modifier.weight(1f))
+            actions(this, selectedCount, clearSelection)
+        }
+    }
+}
+
+@Composable
+private fun <T> OreDataTableCore(
+    items: List<T>,
+    columns: List<OreTableColumn<T>>,
+    key: (T) -> Any,
+    modifier: Modifier,
+    sort: OreTableSort?,
+    onSortChange: ((OreTableSort?) -> Unit)?,
+    isRowSelected: (Any) -> Boolean,
+    onRowClick: ((T) -> Unit)?,
+    topBars: (@Composable () -> Unit)?,
+    leadingHeaderCell: (@Composable () -> Unit)?,
+    leadingRowCell: (@Composable (item: T, rowKey: Any, selected: Boolean) -> Unit)?,
+    bodyModifier: Modifier,
+    emptyContent: @Composable () -> Unit,
+    listState: LazyListState,
+    sound: SoundSpec,
+    sortSound: SoundSpec,
 ) {
     require(columns.isNotEmpty()) { "OreDataTable requires at least one column" }
     val colors = OreTheme.colors
@@ -151,70 +450,13 @@ fun <T> OreDataTable(
             }
         }
 
-    val selectable = onSelectionChange != null
-    val visibleKeys = remember(displayed, selectable) { if (selectable) displayed.map(key).toSet() else emptySet() }
-    val selectedVisibleCount = if (selectable) visibleKeys.count { it in selectedKeys } else 0
-    val headerCheckState =
-        when {
-            !selectable || visibleKeys.isEmpty() || selectedVisibleCount == 0 -> ToggleableState.Off
-            selectedVisibleCount == visibleKeys.size -> ToggleableState.On
-            else -> ToggleableState.Indeterminate
-        }
-
-    fun toggleAll() {
-        val cb = onSelectionChange ?: return
-        if (selectedVisibleCount == visibleKeys.size && visibleKeys.isNotEmpty()) {
-            cb(selectedKeys - visibleKeys)
-        } else {
-            cb(selectedKeys + visibleKeys)
-        }
-    }
-
-    fun toggleRow(rowKey: Any) {
-        val cb = onSelectionChange ?: return
-        cb(if (rowKey in selectedKeys) selectedKeys - rowKey else selectedKeys + rowKey)
-    }
-
-    val showBatchBar = selectable && selectedKeys.isNotEmpty() && batchActions != null
-    val showToolbar = showBatchBar || toolbar != null
-
     OreSurface(modifier.fillMaxWidth(), style = OreSurfaceStyle.Recessed) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val boundedHeight = constraints.hasBoundedHeight
             val scrollbarGutter = if (boundedHeight) 6.dp else 0.dp
 
             Column(Modifier.fillMaxWidth()) {
-                if (showToolbar) {
-                    if (showBatchBar && batchActions != null && onSelectionChange != null) {
-                        CompositionLocalProvider(LocalOreContentColor provides colors[OreColors.onPrimary]) {
-                            Row(
-                                Modifier.fillMaxWidth()
-                                    .background(colors[OreColors.primary])
-                                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                OreText(
-                                    selectionSummary(selectedKeys.size),
-                                    style = OreTheme.typography.label,
-                                    color = colors[OreColors.onPrimary],
-                                )
-                                Spacer(Modifier.weight(1f))
-                                batchActions(this, selectedKeys.size) { onSelectionChange(emptySet()) }
-                            }
-                        }
-                    } else if (toolbar != null) {
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .background(colors[OreColors.panel].copy(alpha = 0.65f))
-                                .padding(horizontal = 6.dp, vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            content = toolbar,
-                        )
-                    }
-                    OreDivider()
-                }
+                topBars?.invoke()
 
                 // Sticky column header row
                 Row(
@@ -224,16 +466,7 @@ fun <T> OreDataTable(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    if (selectable) {
-                        Box(Modifier.width(16.dp), contentAlignment = Alignment.Center) {
-                            OreCheckbox(
-                                state = headerCheckState,
-                                onClick = ::toggleAll,
-                                modifier = Modifier.semantics { contentDescription = selectAllDescription },
-                                enabled = visibleKeys.isNotEmpty(),
-                            )
-                        }
-                    }
+                    leadingHeaderCell?.invoke()
                     columns.forEach { column ->
                         TableHeaderCell(
                             column = column,
@@ -262,18 +495,18 @@ fun <T> OreDataTable(
                     Box(Modifier.fillMaxWidth().weight(1f)) {
                         LazyColumn(
                             state = listState,
-                            modifier = Modifier.fillMaxWidth().padding(end = scrollbarGutter),
+                            modifier = Modifier.fillMaxWidth().padding(end = scrollbarGutter).then(bodyModifier),
                         ) {
                             itemsIndexed(displayed, key = { _, item -> key(item) }) { index, item ->
                                 val rowKey = key(item)
-                                val selected = rowKey in selectedKeys
+                                val selected = isRowSelected(rowKey)
                                 TableBodyRow(
                                     item = item,
+                                    rowKey = rowKey,
                                     columns = columns,
                                     striped = index % 2 == 1,
-                                    selectable = selectable,
                                     selected = selected,
-                                    onToggleSelect = { toggleRow(rowKey) },
+                                    leadingCell = leadingRowCell,
                                     onRowClick = onRowClick?.let { click -> { click(item) } },
                                     sound = sound,
                                 )
@@ -282,17 +515,17 @@ fun <T> OreDataTable(
                         OreScrollbar(listState, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                     }
                 } else {
-                    Column(Modifier.fillMaxWidth()) {
+                    Column(Modifier.fillMaxWidth().then(bodyModifier)) {
                         displayed.forEachIndexed { index, item ->
                             val rowKey = key(item)
-                            val selected = rowKey in selectedKeys
+                            val selected = isRowSelected(rowKey)
                             TableBodyRow(
                                 item = item,
+                                rowKey = rowKey,
                                 columns = columns,
                                 striped = index % 2 == 1,
-                                selectable = selectable,
                                 selected = selected,
-                                onToggleSelect = { toggleRow(rowKey) },
+                                leadingCell = leadingRowCell,
                                 onRowClick = onRowClick?.let { click -> { click(item) } },
                                 sound = sound,
                             )
@@ -377,11 +610,11 @@ private fun <T> TableHeaderCell(
 @Composable
 private fun <T> TableBodyRow(
     item: T,
+    rowKey: Any,
     columns: List<OreTableColumn<T>>,
     striped: Boolean,
-    selectable: Boolean,
     selected: Boolean,
-    onToggleSelect: () -> Unit,
+    leadingCell: (@Composable (item: T, rowKey: Any, selected: Boolean) -> Unit)?,
     onRowClick: (() -> Unit)?,
     sound: SoundSpec,
 ) {
@@ -392,11 +625,7 @@ private fun <T> TableBodyRow(
         striped = striped,
         sound = sound,
     ) {
-        if (selectable) {
-            Box(Modifier.width(16.dp), contentAlignment = Alignment.Center) {
-                OreCheckbox(checked = selected, onCheckedChange = { onToggleSelect() })
-            }
-        }
+        leadingCell?.invoke(item, rowKey, selected)
         columns.forEach { column ->
             val cellAlignment =
                 when (column.alignment) {

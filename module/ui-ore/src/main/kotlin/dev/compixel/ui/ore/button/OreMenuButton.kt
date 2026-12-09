@@ -31,7 +31,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.selected as semanticsSelected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -62,7 +61,8 @@ import kotlin.math.roundToInt
 
 /**
  * Standardized OreUI menu button combining an [OreButton] trigger with an anchored [OreMenu]. Internally tracks
- * expanded state, keeps the trigger visually selected with a flipped chevron while open, and plays theme sounds.
+ * expanded state, flips its trailing chevron while open without altering the button's style color, and plays theme
+ * sounds.
  */
 @Composable
 fun OreMenuButton(
@@ -83,7 +83,6 @@ fun OreMenuButton(
             onClick = { expanded = !expanded },
             enabled = active,
             style = style,
-            selected = expanded && active,
             leadingIcon = leadingIcon,
             trailingIcon = { OreIcon(if (expanded && active) OreGlyph.ChevronUp else OreGlyph.ChevronDown) },
             sound = sound,
@@ -173,7 +172,6 @@ fun OreSplitButton(
                             hovered = primaryHovered,
                             pressed = primaryDepressed,
                             focused = primaryFocus.visible,
-                            selected = false,
                             ledge = ledge,
                             drawStartEdge = true,
                             drawEndEdge = true,
@@ -195,9 +193,9 @@ fun OreSplitButton(
                 }
             }
 
-            val menuSelected = expanded && menuActive
-            val menuInk = oreButtonContentColor(colors, style, menuActive, selected = menuSelected)
-            val menuIconShadow = oreButtonIconShadowColor(colors, style, menuActive, selected = menuSelected)
+            val menuOpen = expanded && menuActive
+            val menuInk = oreButtonContentColor(colors, style, menuActive, selected = false)
+            val menuIconShadow = oreButtonIconShadowColor(colors, style, menuActive, selected = false)
             CompositionLocalProvider(
                 LocalOreContentColor provides menuInk,
                 LocalOreIconShadowColor provides menuIconShadow,
@@ -205,10 +203,7 @@ fun OreSplitButton(
                 Box(
                     Modifier.fillMaxHeight()
                         .width(if (isInline) 15.dp else 18.dp)
-                        .semantics {
-                            contentDescription = menuDescription
-                            if (menuSelected) semanticsSelected = true
-                        }
+                        .semantics { contentDescription = menuDescription }
                         .oreTrackPointerFocus(menuFocus)
                         .oreSplitSegmentFrame(
                             colors = colors,
@@ -217,7 +212,6 @@ fun OreSplitButton(
                             hovered = menuHovered,
                             pressed = menuDepressed,
                             focused = menuFocus.visible,
-                            selected = menuSelected,
                             ledge = ledge,
                             drawStartEdge = false,
                             drawEndEdge = true,
@@ -233,7 +227,7 @@ fun OreSplitButton(
                     contentAlignment = Alignment.Center,
                 ) {
                     OreIcon(
-                        if (menuSelected) OreGlyph.ChevronUp else OreGlyph.ChevronDown,
+                        if (menuOpen) OreGlyph.ChevronUp else OreGlyph.ChevronDown,
                         Modifier.size(if (isInline) 7.dp else 8.dp),
                     )
                 }
@@ -256,7 +250,6 @@ private fun resolveSplitColors(
     enabled: Boolean,
     hovered: Boolean,
     pressed: Boolean,
-    selected: Boolean,
 ): SplitColors {
     if (!enabled) {
         val fill = lerp(colors[OreColors.panel], colors[OreColors.secondary], 0.45f)
@@ -269,8 +262,7 @@ private fun resolveSplitColors(
                 else lerp(colors[OreColors.frameEdge], colors[OreColors.panel], 0.42f),
         )
     }
-    val effective = if (selected && style == OreButtonStyle.Secondary) OreButtonStyle.Primary else style
-    return when (effective) {
+    return when (style) {
         OreButtonStyle.Primary,
         OreButtonStyle.InlinePrimary ->
             SplitColors(
@@ -325,31 +317,24 @@ private fun resolveSplitColors(
                 fill =
                     when {
                         pressed -> colors[OreColors.pressed]
-                        selected -> colors[OreColors.primaryContainer]
                         hovered -> colors[OreColors.rowHover]
                         else -> Color.Transparent
                     },
                 rim = Color.Transparent,
                 ledge = Color.Transparent,
-                outerEdge =
-                    when {
-                        selected -> colors[OreColors.indicator]
-                        hovered -> colors[OreColors.highlight]
-                        else -> colors[OreColors.border]
-                    },
+                outerEdge = if (hovered) colors[OreColors.highlight] else colors[OreColors.border],
             )
         OreButtonStyle.Ghost ->
             SplitColors(
                 fill =
                     when {
                         pressed -> colors[OreColors.canvas]
-                        selected -> colors[OreColors.primaryContainer]
                         hovered -> colors[OreColors.rowHover]
                         else -> Color.Transparent
                     },
                 rim = Color.Transparent,
                 ledge = Color.Transparent,
-                outerEdge = if (selected) colors[OreColors.indicator] else colors[OreColors.border].copy(alpha = 0.55f),
+                outerEdge = colors[OreColors.border].copy(alpha = 0.55f),
             )
         OreButtonStyle.Secondary ->
             SplitColors(
@@ -373,12 +358,11 @@ private fun Modifier.oreSplitSegmentFrame(
     hovered: Boolean,
     pressed: Boolean,
     focused: Boolean,
-    selected: Boolean,
     ledge: Dp,
     drawStartEdge: Boolean,
     drawEndEdge: Boolean,
 ): Modifier {
-    val resolved = resolveSplitColors(colors, style, enabled, hovered, pressed, selected)
+    val resolved = resolveSplitColors(colors, style, enabled, hovered, pressed)
     val isFlat = style == OreButtonStyle.Outlined || style == OreButtonStyle.Ghost
     val focusColor =
         when {

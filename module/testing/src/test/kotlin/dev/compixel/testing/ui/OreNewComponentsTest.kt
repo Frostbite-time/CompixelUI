@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import dev.compixel.host.UiSession
 import dev.compixel.platform.ClipboardPort
 import dev.compixel.platform.KeyInput
+import dev.compixel.platform.Modifiers
 import dev.compixel.platform.MouseButton
 import dev.compixel.platform.PointerAction
 import dev.compixel.platform.PointerInput
@@ -39,6 +40,8 @@ import dev.compixel.ui.ore.display.OreDataTable
 import dev.compixel.ui.ore.display.OreInlineLoading
 import dev.compixel.ui.ore.display.OreLoading
 import dev.compixel.ui.ore.display.OreLoadingStatus
+import dev.compixel.ui.ore.display.OreMultiSelectDataTable
+import dev.compixel.ui.ore.display.OreSingleSelectDataTable
 import dev.compixel.ui.ore.display.OreTableColumn
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.display.oreSortableColumn
@@ -430,14 +433,15 @@ class OreNewComponentsTest {
     }
 
     @Test
-    fun `OrePagination steps pages and OreDataTable sorts and renders batch bar`() {
+    fun `OrePagination steps pages and OreDataTable family supports multi-select persistent bar and single-select`() {
         val bounds = mutableMapOf<String, Rect>()
         var page by mutableIntStateOf(1)
         var selected by mutableStateOf<Set<Any>>(emptySet())
+        var singleSelected by mutableStateOf<Any?>("Alpha")
         var batchTriggered = 0
         val rows = listOf("Alpha" to 10, "Beta" to 50, "Gamma" to 25)
 
-        UiSession(Viewport(440, 280)) {
+        UiSession(Viewport(440, 360)) {
                 OreTheme {
                     Column(Modifier.fillMaxSize()) {
                         OrePagination(
@@ -447,13 +451,18 @@ class OreNewComponentsTest {
                             onPageChange = { page = it },
                             modifier = Modifier.onGloballyPositioned { bounds["pager"] = it.boundsInRoot() },
                         )
-                        OreDataTable(
+                        OreMultiSelectDataTable(
                             items = rows,
                             key = { it.first },
                             columns =
                                 listOf(
                                     oreSortableColumn<Pair<String, Int>, String>("name", "Name", { it.first }) {
-                                        OreText(it.first)
+                                        OreText(
+                                            it.first,
+                                            Modifier.onGloballyPositioned { c ->
+                                                bounds["multi-${it.first}"] = c.boundsInRoot()
+                                            },
+                                        )
                                     },
                                     oreSortableColumn<Pair<String, Int>, Int>("val", "Value", { it.second }) {
                                         OreText(it.second.toString())
@@ -462,7 +471,13 @@ class OreNewComponentsTest {
                             modifier = Modifier.fillMaxWidth().height(150.dp),
                             selectedKeys = selected,
                             onSelectionChange = { selected = it },
-                            batchActions = { _, clear ->
+                            toolbar = {
+                                OreText(
+                                    "Toolbar",
+                                    Modifier.onGloballyPositioned { bounds["toolbar"] = it.boundsInRoot() },
+                                )
+                            },
+                            batchActions = { count, clear ->
                                 OreButton(
                                     "Batch",
                                     {
@@ -470,10 +485,29 @@ class OreNewComponentsTest {
                                         clear()
                                     },
                                     Modifier.onGloballyPositioned { bounds["batch"] = it.boundsInRoot() },
+                                    enabled = count > 0,
                                 )
                             },
                         )
-                        // Lightweight read-only table without chrome also composes cleanly.
+                        OreSingleSelectDataTable(
+                            items = rows.take(2),
+                            key = { it.first },
+                            selectedKey = singleSelected,
+                            onSelectionChange = { singleSelected = it },
+                            modifier = Modifier.onGloballyPositioned { bounds["single-table"] = it.boundsInRoot() },
+                            columns =
+                                listOf(
+                                    OreTableColumn("k", "Key") {
+                                        OreText(
+                                            it.first,
+                                            Modifier.onGloballyPositioned { c ->
+                                                bounds["single-${it.first}"] = c.boundsInRoot()
+                                            },
+                                        )
+                                    }
+                                ),
+                        )
+                        // Base lightweight table without selection chrome composes cleanly too.
                         OreDataTable(
                             items = rows.take(2),
                             key = { it.first },
@@ -489,12 +523,27 @@ class OreNewComponentsTest {
                 clickAt(session, Rect(pager.right - 22f, pager.top, pager.right - 6f, pager.bottom))
                 assertEquals(2, page)
 
-                // Selecting a row programmatically reveals the batch action bar.
+                // Persistent batch bar is already present at 0 selected, keeping toolbar visible and row Y fixed.
+                val toolbarBefore = bounds.getValue("toolbar")
+                val rowBefore = bounds.getValue("multi-Alpha")
+                assertTrue("batch" in bounds)
+                // Selecting a row enables the batch button without covering the toolbar or shifting rows vertically.
                 selected = setOf("Alpha")
                 session.frame()
+                assertEquals(toolbarBefore, bounds.getValue("toolbar"))
+                assertEquals(rowBefore.top, bounds.getValue("multi-Alpha").top)
                 clickAt(session, bounds.getValue("batch"))
                 assertEquals(1, batchTriggered)
                 assertTrue(selected.isEmpty())
+
+                // Single-select table leaves row body clicks inert when onRowClick == null (matching multi-select),
+                // and switches selection when clicking the leading OreRadioButton.
+                val betaText = bounds.getValue("single-Beta")
+                val singleTable = bounds.getValue("single-table")
+                clickAt(session, betaText)
+                assertEquals("Alpha", singleSelected)
+                clickAt(session, Rect(singleTable.left + 8f, betaText.top, singleTable.left + 22f, betaText.bottom))
+                assertEquals("Beta", singleSelected)
             }
     }
 
@@ -551,6 +600,71 @@ class OreNewComponentsTest {
                 )
                 assertFalse(expanded)
                 assertEquals(1, sounds.size)
+            }
+    }
+
+    @Test
+    fun `OrePagination supports direct numeric page jump, Escape revert, and ghost menu dropdown on large page counts`() {
+        val bounds = mutableMapOf<String, Rect>()
+        var page by mutableIntStateOf(1)
+
+        UiSession(Viewport(440, 260)) {
+                OreTheme {
+                    Column(Modifier.fillMaxSize()) {
+                        OrePagination(
+                            page = page,
+                            totalItems = 10_000,
+                            pageSize = 20,
+                            onPageChange = { page = it },
+                            modifier = Modifier.onGloballyPositioned { bounds["pager"] = it.boundsInRoot() },
+                        )
+                    }
+                }
+            }
+            .use { session ->
+                fun press(key: UiKey, modifiers: Modifiers = Modifiers()) {
+                    session.key(KeyInput(key, true, modifiers))
+                    session.key(KeyInput(key, false, modifiers))
+                    session.frame()
+                }
+
+                val isMac = System.getProperty("os.name", "").lowercase().contains("mac")
+                val selectAllModifiers = if (isMac) Modifiers(meta = true) else Modifiers(control = true)
+                session.frame()
+                val pager = bounds.getValue("pager")
+                val inputArea = Rect(pager.right - 122f, pager.top + 4f, pager.right - 92f, pager.bottom - 4f)
+                val suffixArea = Rect(pager.right - 88f, pager.top + 4f, pager.right - 68f, pager.bottom - 4f)
+                val menuTrigger = Rect(pager.right - 65f, pager.top + 4f, pager.right - 53f, pager.bottom - 4f)
+
+                // Direct numeric page entry + Enter jumps straight to page 237.
+                clickAt(session, suffixArea)
+                assertTrue(session.hasTextInputFocus, "Clicking recessed page field must focus text input")
+                assertTrue(session.commitText("237"))
+                session.frame()
+                press(UiKey.ENTER)
+                assertEquals(237, page)
+
+                // Out-of-range page input clamps safely to totalPages (500) on Enter.
+                clickAt(session, inputArea)
+                press(UiKey.A, selectAllModifiers)
+                assertTrue(session.commitText("9999"))
+                session.frame()
+                press(UiKey.ENTER)
+                assertEquals(500, page)
+
+                // Escape discards draft without changing page.
+                clickAt(session, inputArea)
+                press(UiKey.A, selectAllModifiers)
+                assertTrue(session.commitText("42"))
+                session.frame()
+                press(UiKey.ESCAPE)
+                assertEquals(500, page)
+
+                // Right-hand ghost menu button opens OreMenu even on 500 pages and selects first entry (page 1).
+                clickAt(session, menuTrigger)
+                press(UiKey.DOWN)
+                press(UiKey.ENTER)
+                assertEquals(1, page)
             }
     }
 }

@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.BitmapPainter
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.boundsInWindow
@@ -31,12 +32,17 @@ import dev.compixel.platform.*
 import dev.compixel.ui.ore.button.OreButton
 import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.button.OreIconButton
+import dev.compixel.ui.ore.display.OreBadge
+import dev.compixel.ui.ore.display.OreCallout
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OrePixelArt
 import dev.compixel.ui.ore.display.OreText
+import dev.compixel.ui.ore.display.OreTone
 import dev.compixel.ui.ore.input.OreIntField
 import dev.compixel.ui.ore.input.OreTextField
+import dev.compixel.ui.ore.inventory.OreSlot
+import dev.compixel.ui.ore.inventory.OreSlotGroup
 import dev.compixel.ui.ore.layout.OreSurface
 import dev.compixel.ui.ore.layout.OreSurfaceStyle
 import dev.compixel.ui.ore.overlay.OreMenu
@@ -1184,5 +1190,143 @@ class OreVisualFeedbackTest {
                 pump(4)
                 assertEquals(30, intValue.value, "Shift+wheel over OreIntField should still step by +10")
             }
+    }
+
+    @Test
+    fun `OreSlotGroup draws 1dp bright perimeter on all four sides, 2dp interior lattice, and 1dp top slot shadow`() {
+        val colors = OreColors.defaults
+        val rimArgb = colors[OreColors.slotRim].toArgb()
+        val gridArgb = colors[OreColors.slotGrid].toArgb()
+        val shadowArgb = colors[OreColors.slotEdge].toArgb()
+        val slotArgb = colors[OreColors.slot].toArgb()
+
+        UiSession(Viewport(36, 36, 1f)) {
+                OreTheme(colors = colors) {
+                    OreSlotGroup {
+                        Column {
+                            repeat(2) {
+                                Row {
+                                    repeat(2) { OreSlot(Modifier.size(18.dp)) {} }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .use { session ->
+                Surface.makeRasterN32Premul(36, 36).use { surface ->
+                    repeat(3) { frame ->
+                        session.frame(1_000_000_000L + frame * 16_000_000L)?.use {
+                            surface.canvas.clear(0)
+                            it.draw(surface.canvas)
+                        }
+                    }
+                    val image =
+                        surface.makeImageSnapshot().use {
+                            it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                        }
+                    // All 4 outer edges are 1dp bright rim (slotRim), with 1dp top cast shadow inside top of pocket
+                    assertEquals(rimArgb, image.getRGB(8, 0), "Top outer edge must be 1dp slotRim")
+                    assertEquals(shadowArgb, image.getRGB(8, 1), "Top 1dp inside pocket must be cast shadow (slotEdge)")
+                    assertEquals(slotArgb, image.getRGB(8, 2), "Pocket body below top shadow must be slot fill")
+                    assertEquals(rimArgb, image.getRGB(8, 35), "Bottom outer edge must be 1dp slotRim")
+                    assertEquals(slotArgb, image.getRGB(8, 34), "Row above bottom outer rim must be slot fill")
+                    assertEquals(rimArgb, image.getRGB(0, 8), "Left outer edge must be 1dp slotRim")
+                    assertEquals(slotArgb, image.getRGB(1, 8), "Column right of left outer rim must be slot fill")
+                    assertEquals(rimArgb, image.getRGB(35, 8), "Right outer edge must be 1dp slotRim")
+                    assertEquals(slotArgb, image.getRGB(34, 8), "Column left of right outer rim must be slot fill")
+
+                    // Interior vertical seam between col 0 and col 1: exact 2dp lattice (x=17 and x=18)
+                    assertEquals(slotArgb, image.getRGB(16, 8))
+                    assertEquals(gridArgb, image.getRGB(17, 8), "Interior vertical seam x=17 must be slotGrid")
+                    assertEquals(gridArgb, image.getRGB(18, 8), "Interior vertical seam x=18 must be slotGrid")
+                    assertEquals(slotArgb, image.getRGB(19, 8))
+
+                    // Interior horizontal seam between row 0 and row 1: exact 2dp lattice (y=17..18) + 1dp shadow
+                    // (y=19)
+                    assertEquals(slotArgb, image.getRGB(8, 16))
+                    assertEquals(gridArgb, image.getRGB(8, 17), "Interior horizontal seam y=17 must be slotGrid")
+                    assertEquals(gridArgb, image.getRGB(8, 18), "Interior horizontal seam y=18 must be slotGrid")
+                    assertEquals(shadowArgb, image.getRGB(8, 19), "Row 1 top 1dp inside pocket must be cast shadow")
+                    assertEquals(slotArgb, image.getRGB(8, 20))
+                }
+            }
+    }
+
+    @Test
+    fun `marked OreSlot preserves recessed well depth and full 1dp top shadow`() {
+        val colors = OreColors.defaults
+        val well = colors[OreColors.markedSlot]
+        val wellArgb = well.toArgb()
+        val shadowArgb = lerp(well, Color.Black, .38f).toArgb()
+
+        UiSession(Viewport(18, 18, 1f)) {
+                OreTheme(colors = colors) { OreSlotGroup { OreSlot(Modifier.size(18.dp), marked = true) {} } }
+            }
+            .use { session ->
+                Surface.makeRasterN32Premul(18, 18).use { surface ->
+                    repeat(3) { frame ->
+                        session.frame(1_000_000_000L + frame * 16_000_000L)?.use {
+                            surface.canvas.clear(0)
+                            it.draw(surface.canvas)
+                        }
+                    }
+                    val image =
+                        surface.makeImageSnapshot().use {
+                            it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                        }
+                    assertTrue(
+                        well.luminance() < colors[OreColors.slotGrid].luminance(),
+                        "Marked slot well must remain darker than interior slotGrid lattice",
+                    )
+                    assertEquals(shadowArgb, image.getRGB(8, 1), "Marked slot must keep crisp 1dp top shadow")
+                    assertEquals(shadowArgb, image.getRGB(16, 1), "Top-right pixel inside pocket stays topShadow")
+                    assertEquals(wellArgb, image.getRGB(8, 8), "Marked slot body must use markedSlot well")
+                    assertEquals(wellArgb, image.getRGB(16, 2), "Top-right body pixel stays clean markedSlot well")
+                }
+            }
+    }
+
+    @Test
+    fun `OreTone Neutral callout and badge stay visually distinct from OreColors panel in dark and light schemes`() {
+        for (scheme in listOf("default", "light")) {
+            val colors = OreColors.scheme(scheme)
+            val panelArgb = colors[OreColors.panel].toArgb()
+            UiSession(Viewport(120, 48, 1f)) {
+                    OreTheme(colors = colors) {
+                        Column(
+                            Modifier.fillMaxSize().background(colors[OreColors.panel]).padding(4.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            OreCallout(Modifier.height(16.dp), tone = OreTone.Neutral, icon = null) {}
+                            OreBadge("MIT", Modifier.height(14.dp), tone = OreTone.Neutral)
+                        }
+                    }
+                }
+                .use { session ->
+                    Surface.makeRasterN32Premul(120, 48).use { surface ->
+                        repeat(3) { frame ->
+                            session.frame(1_000_000_000L + frame * 16_000_000L)?.use {
+                                surface.canvas.clear(0)
+                                it.draw(surface.canvas)
+                            }
+                        }
+                        val image =
+                            surface.makeImageSnapshot().use {
+                                it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                            }
+                        assertNotEquals(
+                            panelArgb,
+                            image.getRGB(60, 12),
+                            "$scheme: Neutral OreCallout background must separate from OreColors.panel",
+                        )
+                        assertNotEquals(
+                            panelArgb,
+                            image.getRGB(6, 26),
+                            "$scheme: Neutral OreBadge background must separate from OreColors.panel",
+                        )
+                    }
+                }
+        }
     }
 }

@@ -33,7 +33,10 @@ object OreColors : ColorSchema("ore") {
     val border = color("border", "borders", Color(0xFF4C4F5D))
     /** Outermost window shell, tactile button, and elevated card casing. */
     val frameEdge = color("frameEdge", "borders", Color(0xFF0A090E))
-    /** Soft side/bottom face inner edge inside the outermost shell. */
+    /**
+     * Soft translucent inner rim inside the outermost shell (overlaps subtly at the bottom-left & bottom-right
+     * corners).
+     */
     val panelRim = color("panelRim", "borders", Color(0x1AFFFFFF))
     /** 2dp vertical bottom ledge under the outermost shell. */
     val panelLedge = color("panelLedge", "borders", Color(0xFF14151D))
@@ -91,11 +94,11 @@ object OreColors : ColorSchema("ore") {
     val inlineBorder = color("inlineBorder", "inline", Color(0xFF14151D))
     val inlineRim = color("inlineRim", "inline", Color(0x24FFFFFF))
 
-    // --- Inventory Slots (16dp well + 2dp grid divider = 18dp pitch) ---
-    val slot = color("slot", "slots", Color(0xFF242631))
-    val slotGrid = color("slotGrid", "slots", Color(0xFF171922))
-    val slotEdge = color("slotEdge", "slots", Color(0xFF14151D))
-    val slotRim = color("slotRim", "slots", Color(0xFF525461))
+    // --- Inventory Slots (16dp recessed well + 2dp raised lattice = 18dp pitch, 1dp outer rim) ---
+    val slot = color("slot", "slots", Color(0xFF20222D))
+    val slotGrid = color("slotGrid", "slots", Color(0xFF323544))
+    val slotEdge = color("slotEdge", "slots", Color(0xFF14161F))
+    val slotRim = color("slotRim", "slots", Color(0xFF4F5262))
     val slotAmount = color("slotAmount", "slots", Color.White)
     val slotAmountShadow = color("slotAmountShadow", "slots", Color(0xFF413F54))
 
@@ -193,7 +196,7 @@ object OreColors : ColorSchema("ore") {
         }
 
     val markedSlot =
-        derived("markedSlot", "slots", slot, primary, default = Color(0xFF2D3C34)) { lerp(it[slot], it[primary], .24f) }
+        derived("markedSlot", "slots", slot, primary, default = Color(0xFF232D40)) { lerp(it[slot], it[primary], .16f) }
     val slotHover =
         derived("slotHover", "slots", slot, default = Color(0xFF353745)) {
             if (it[slot].luminance() < 0.25f) lerp(it[slot], Color.White, .10f) else lerp(it[slot], Color.White, .20f)
@@ -241,7 +244,7 @@ object OreColors : ColorSchema("ore") {
                     pressed to Color(0xFFB8B8B8),
                     border to Color(0xFF8B8B8B),
                     frameEdge to Color(0xFF2B2B2B),
-                    panelRim to Color(0xFFAFAFAF),
+                    panelRim to Color(0x66FFFFFF),
                     panelLedge to Color(0xFF555555),
                     highlight to Color(0xFFFFFFFF),
                     shadow to Color(0xFF6A6A6A),
@@ -303,12 +306,12 @@ object OreColors : ColorSchema("ore") {
                     onWarning to Color.White,
                     warningContainer to Color(0xFFE6DAC0),
                     onWarningContainer to Color(0xFF5E4306),
-                    slot to Color(0xFF8B8B8B),
-                    slotGrid to Color(0xFF707070),
-                    slotEdge to Color(0xFF6A6A6A),
+                    slot to Color(0xFF9A9CA6),
+                    slotGrid to Color(0xFFC2C4CC),
+                    slotEdge to Color(0xFF7E808A),
                     slotRim to Color(0xFFEFEFEF),
                     slotAmountShadow to Color(0xFF3F3F3F),
-                    markedSlot to Color(0xFF7E9A7A),
+                    markedSlot to Color(0xFF8C9791),
                     slotHover to Color(0xFFA2A2A2),
                     slotHoverEdge to Color(0xFF3A8026),
                     scrollTrack to Color(0xFF9E9E9E),

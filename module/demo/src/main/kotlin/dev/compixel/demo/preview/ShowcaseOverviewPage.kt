@@ -228,7 +228,7 @@ private fun OverviewThumbnail(entry: ShowcaseEntry) {
                 Box(Modifier.fillMaxWidth().height(4.dp).background(colors[OreColors.panel]))
             }
         }
-        "contained-list" -> {
+        "list" -> {
             Column(Modifier.size(56.dp, 22.dp)) {
                 Row(Modifier.fillMaxWidth().height(7.dp).background(colors[OreColors.rowSelected])) {
                     Box(Modifier.size(2.dp, 7.dp).background(accent))

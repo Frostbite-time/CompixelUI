@@ -9,6 +9,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.compixel.ui.ore.theme.LocalOreContentColor
@@ -37,14 +39,26 @@ internal data class OreToneColors(
 
 internal fun oreToneColors(colors: ColorValues, tone: OreTone): OreToneColors =
     when (tone) {
-        OreTone.Neutral ->
+        OreTone.Neutral -> {
+            val panel = colors[OreColors.panel]
+            val dark = panel.luminance() < 0.25f
+            val container = if (dark) lerp(panel, colors[OreColors.raised], 0.65f) else lerp(panel, Color.White, 0.34f)
+            val border =
+                if (dark) lerp(colors[OreColors.border], colors[OreColors.mutedText], 0.38f)
+                else colors[OreColors.shadow]
+            val content =
+                if (dark) lerp(colors[OreColors.mutedText], colors[OreColors.text], 0.35f)
+                else colors[OreColors.mutedText]
+            val solid = if (dark) colors[OreColors.border] else colors[OreColors.shadow]
+            val onSolid = if (solid.luminance() > 0.24f) colors[OreColors.text] else Color.White
             OreToneColors(
-                container = colors[OreColors.panel],
-                border = colors[OreColors.border],
-                content = colors[OreColors.mutedText],
-                solid = colors[OreColors.panel],
-                onSolid = colors[OreColors.mutedText],
+                container = container,
+                border = border,
+                content = content,
+                solid = solid,
+                onSolid = onSolid,
             )
+        }
         OreTone.Primary ->
             OreToneColors(
                 container = colors[OreColors.primaryContainer],

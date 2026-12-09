@@ -137,11 +137,10 @@ class DemoModel {
     var mixedSelection by mutableStateOf(setOf(0, 2))
     var tooltipClicks by mutableIntStateOf(0)
     var windowOpen by mutableStateOf(true)
-    var windowBackgroundClicks by mutableIntStateOf(0)
     val windowState =
         dev.compixel.ui.ore.overlay.OreWindowState(
-            initialPosition = DpOffset(14.dp, 86.dp),
-            initialSize = DpSize(244.dp, 138.dp),
+            initialPosition = DpOffset(180.dp, 128.dp),
+            initialSize = DpSize(248.dp, 168.dp),
         )
     var uiShellTab by mutableIntStateOf(0)
     var accordionOpen by mutableStateOf(setOf(0, 1))

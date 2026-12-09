@@ -13,7 +13,7 @@ Ore UI 是 CompixelUI 的 Minecraft 风格组件集：像素字体、立体按�
 | 包 | 组件 |
 | --- | --- |
 | `layout` | `OreScreen`、`OrePanel`、`OreSurface`、`OreCard`、`OreToolbar`、`OreSection`、`OreDivider`、`OreVerticalDivider` |
-| `display` | `OreText`、`OreIcon`、`OreGlyph`、`OreBadge`、`OreCallout`、`OreProgressBar`、`OreCodeSnippet`、`OreLoading`、`OreInlineLoading`、`OreDataTable` |
+| `display` | `OreText`、`OreIcon`、`OreGlyph`、`OreBadge`、`OreCallout`、`OreProgressBar`、`OreCodeSnippet`、`OreLoading`、`OreInlineLoading`、`OreDataTable`、`OreSingleSelectDataTable`、`OreMultiSelectDataTable` |
 | `button` | `OreButton`、`OreIconButton`、`OreMenuButton`、`OreSplitButton` |
 | `input` | `OreTextField`、`OreIntField`、`OreLongField`、`OreDoubleField`、`OreSlider`、`OreColorPicker` |
 | `selection` | `OreCheckbox`、`OreSwitch`、`OreRadioButton`、`OreSegmentedButton`、`OreSelect`、`OreChip`、`OreChipGroup` |
@@ -197,7 +197,7 @@ fun SettingsTree() {
 }
 ```
 
-树的行按需创建，上万个条目也能流畅滚动；传入 `striped = true` 可开启柔和斑马纹。普通列表可以把 `OreListItem`（留空 `onClick = null` 即为只读行，可选 `striped = index % 2 == 1`）放进 `LazyColumn`，再配一个 `OreScrollbar` / `OreHorizontalScrollbar`（默认 `OreScrollbarStyle.Minimal` 为简约凹槽样式，也可切为经典倒角 Ore 风格的 `OreScrollbarStyle.Classic`，横向容器自动支持 `Shift + 滚轮` 滚动）。多列数据管理表使用 `OreDataTable`（支持可选排序、复选多选与批量操作条，并可配 `OrePagination` 分页）；层级路径用 `OreBreadcrumb`，代码一键复制用 `OreCodeSnippet`（多行模式支持 `softWrap` 切换横向滚动/自动换行与展开后定高纵向滚动），加载态用 `OreLoading` / `OreInlineLoading`，纯文本外链与确认框用 `OreLink` + `ProvideConfirmUriHandler`。
+树的行按需创建，上万个条目也能流畅滚动；传入 `striped = true` 可开启柔和斑马纹。普通列表可以把 `OreListItem`（留空 `onClick = null` 即为只读行，可选 `striped = index % 2 == 1`）放进 `LazyColumn`，再配一个 `OreScrollbar` / `OreHorizontalScrollbar`（默认 `OreScrollbarStyle.Minimal` 为简约凹槽样式，也可切为经典倒角 Ore 风格的 `OreScrollbarStyle.Classic`，横向容器自动支持 `Shift + 滚轮` 滚动）。多列数据表按组合提供基础表 `OreDataTable`、内置单选框列的 `OreSingleSelectDataTable` 与内置多选复选框+常驻批量操作栏的 `OreMultiSelectDataTable`（共享同一排序/虚拟化内核，可配 `OrePagination` 分页）；层级路径用 `OreBreadcrumb`，代码一键复制用 `OreCodeSnippet`（多行模式支持 `softWrap` 切换横向滚动/自动换行与展开后定高纵向滚动），加载态用 `OreLoading` / `OreInlineLoading`，纯文本外链与确认框用 `OreLink` + `ProvideConfirmUriHandler`。
 
 ## 配色与文字
 

@@ -61,6 +61,7 @@ class SceneBridge(
     private var generation = 0L
     private var lastFrameTime = Long.MIN_VALUE
     private var settleLayout = true
+    private var densityChanged = false
     private var seenHotReloadGeneration: String? = System.getProperty(HOTSWAP_GENERATION_PROPERTY)
     private var hotReloadRevision by mutableLongStateOf(0L)
     private val buttons = mutableSetOf<MouseButton>()
@@ -187,6 +188,7 @@ class SceneBridge(
     fun resize(viewport: Viewport) {
         checkOpen()
         if (viewport == this.viewport) return
+        if (viewport.density != this.viewport.density) densityChanged = true
         this.viewport = viewport
         info.containerSize = IntSize(viewport.width, viewport.height)
         scene.density = Density(viewport.density)
@@ -261,6 +263,12 @@ class SceneBridge(
         if (!pending) return@running false
         if (settleLayout) {
             settleLayout = false
+            if (densityChanged) {
+                densityChanged = false
+                // Apply updated LocalDensity before layout so BoxWithConstraints never observes (newSize, oldDensity).
+                Snapshot.sendApplyNotifications()
+                recomposer.performFrame(timeNanos)
+            }
             // The content was composed outside a frame. Lay it out before its first frame callbacks: transitions
             // register their animations during layout, and one that sees none in its first frame ends at once, as an
             // entering AnimatedVisibility would.

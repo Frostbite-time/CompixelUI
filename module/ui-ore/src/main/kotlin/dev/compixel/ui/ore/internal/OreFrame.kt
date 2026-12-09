@@ -87,14 +87,13 @@ internal fun DrawScope.drawKeycapBlock(
 }
 
 /**
- * OreUI v2 Single Outer Casing (`OrePanel`, `OreDialog`, `OreWindow`): strict 90° top-down lighting with 1dp crisp
- * outer casing, 2dp vertical bottom ledge, 1dp luminous [topHighlight] ONLY along the top edge, and soft [faceEdge]
- * along the sides and bottom of the face.
+ * OreUI v2 Single Outer Casing (`OrePanel`, `OreDialog`, `OreWindow`): 1dp crisp outer casing, 2dp vertical bottom
+ * ledge, and a subtle translucent [faceEdge] rim along all four sides whose side and bottom passes naturally overlap at
+ * the bottom-left and bottom-right corners for quiet corner accent depth.
  */
 internal fun Modifier.oreShellFrame(
     fill: Color,
     frameEdge: Color,
-    topHighlight: Color,
     faceEdge: Color,
     ledgeColor: Color,
     bottomLedge: Dp = 2.dp,
@@ -125,11 +124,10 @@ internal fun Modifier.oreShellFrame(
     if (ledge > 0f) drawRect(ledgeColor, Offset(left, top + capH), Size(iw, ledge))
     drawRect(fill, Offset(left, top), Size(iw, capH))
 
-    // Strict 90° top-down catch highlight across top edge; subtle face edge on left/right/bottom
-    if (drawTopEdge && capH >= px) drawRect(topHighlight, Offset(left, top), Size(iw, px))
-    val sideTop = top + if (drawTopEdge && capH >= px) px else 0f
-    val sideH = (capH - if (drawTopEdge && capH >= px) px else 0f).coerceAtLeast(0f)
     if (faceEdge.alpha > 0f) {
+        if (drawTopEdge && capH >= px) drawRect(faceEdge, Offset(left, top), Size(iw, px))
+        val sideTop = top + if (drawTopEdge && capH >= px) px else 0f
+        val sideH = (capH - if (drawTopEdge && capH >= px) px else 0f).coerceAtLeast(0f)
         if (drawLeft && iw >= px && sideH > 0f) drawRect(faceEdge, Offset(left, sideTop), Size(px, sideH))
         if (drawRight && iw >= px && sideH > 0f) drawRect(faceEdge, Offset(left + iw - px, sideTop), Size(px, sideH))
         if (drawBottomEdge && capH >= 3 * px) {

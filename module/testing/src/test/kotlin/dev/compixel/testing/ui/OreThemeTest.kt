@@ -59,7 +59,7 @@ class OreThemeTest {
         val light = ColorSchemes(pack("light", "primary" to "#3355AA"), ColorSchemeSettings()).colors(owner, "light")
         val primary = Color(0xFF3355AA)
         assertEquals(primary, light[OreColors.trackFilled])
-        assertEquals(lerp(light[OreColors.slot], primary, .24f), light[OreColors.markedSlot])
+        assertEquals(lerp(light[OreColors.slot], primary, .16f), light[OreColors.markedSlot])
         assertTrue(light.follows(OreColors.primaryHover))
         assertEquals(OreColors.scheme("light")[OreColors.dangerHover], light[OreColors.dangerHover])
     }

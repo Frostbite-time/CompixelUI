@@ -13,7 +13,7 @@ Each package below is under `dev.compixel.ui.ore`.
 | Package | Components |
 | --- | --- |
 | `layout` | `OreScreen`, `OrePanel`, `OreSurface`, `OreCard`, `OreToolbar`, `OreSection`, `OreDivider`, `OreVerticalDivider` |
-| `display` | `OreText`, `OreIcon`, `OreGlyph`, `OreBadge`, `OreCallout`, `OreProgressBar`, `OreCodeSnippet`, `OreLoading`, `OreInlineLoading`, `OreDataTable` |
+| `display` | `OreText`, `OreIcon`, `OreGlyph`, `OreBadge`, `OreCallout`, `OreProgressBar`, `OreCodeSnippet`, `OreLoading`, `OreInlineLoading`, `OreDataTable`, `OreSingleSelectDataTable`, `OreMultiSelectDataTable` |
 | `button` | `OreButton`, `OreIconButton`, `OreMenuButton`, `OreSplitButton` |
 | `input` | `OreTextField`, `OreIntField`, `OreLongField`, `OreDoubleField`, `OreSlider`, `OreColorPicker` |
 | `selection` | `OreCheckbox`, `OreSwitch`, `OreRadioButton`, `OreSegmentedButton`, `OreSelect`, `OreChip`, `OreChipGroup` |
@@ -197,7 +197,7 @@ fun SettingsTree() {
 }
 ```
 
-Tree rows are created lazily, so ten thousand entries scroll smoothly; pass `striped = true` to enable subtle zebra row striping. For flat lists, put `OreListItem` rows (pass `onClick = null` for read-only display rows, and optional `striped = index % 2 == 1`) in a `LazyColumn` and add an `OreScrollbar` / `OreHorizontalScrollbar` (pass `style = OreScrollbarStyle.Minimal` for the default quiet recessed bar, or `OreScrollbarStyle.Classic` for the beveled Ore keycap scrollbar; horizontal scrollables also support `Shift + wheel`). For multi-column datasets with sorting, checkbox selection, and batch actions, use `OreDataTable` (paired with `OrePagination` for paged slices); for path navigation, use `OreBreadcrumb`; for copyable text, use `OreCodeSnippet` (multi-line mode supports `softWrap` for horizontal scroll vs. word wrap and bounded vertical scrolling when expanded); for async states, use `OreLoading` and `OreInlineLoading`; and for text links with optional confirmation modals, use `OreLink` + `ProvideConfirmUriHandler`.
+Tree rows are created lazily, so ten thousand entries scroll smoothly; pass `striped = true` to enable subtle zebra row striping. For flat lists, put `OreListItem` rows (pass `onClick = null` for read-only display rows, and optional `striped = index % 2 == 1`) in a `LazyColumn` and add an `OreScrollbar` / `OreHorizontalScrollbar` (pass `style = OreScrollbarStyle.Minimal` for the default quiet recessed bar, or `OreScrollbarStyle.Classic` for the beveled Ore keycap scrollbar; horizontal scrollables also support `Shift + wheel`). For multi-column datasets, compose `OreDataTable` (lightweight base table), `OreSingleSelectDataTable` (built-in `OreRadioButton` selection column), or `OreMultiSelectDataTable` (checkbox selection + persistent or replace-toolbar batch bar), all sharing the same sorting and virtualized core (paired with `OrePagination` for paged slices); for path navigation, use `OreBreadcrumb`; for copyable text, use `OreCodeSnippet` (multi-line mode supports `softWrap` for horizontal scroll vs. word wrap and bounded vertical scrolling when expanded); for async states, use `OreLoading` and `OreInlineLoading`; and for text links with optional confirmation modals, use `OreLink` + `ProvideConfirmUriHandler`.
 
 ## Colors and text
 

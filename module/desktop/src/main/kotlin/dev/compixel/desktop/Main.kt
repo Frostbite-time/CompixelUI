@@ -1,5 +1,8 @@
 package dev.compixel.desktop
 
+import androidx.compose.ui.unit.DpOffset
+import androidx.compose.ui.unit.DpSize
+import androidx.compose.ui.unit.dp
 import dev.compixel.demo.preview.DemoModel
 import dev.compixel.demo.preview.DemoPage
 import dev.compixel.demo.preview.Fixture
@@ -124,6 +127,10 @@ private fun smoke(directory: File) {
                                         model.page = page
                                         model.locale = "zh_cn"
                                         model.dialog = false
+                                        if (page == DemoPage.Windows) {
+                                            model.windowState.position = DpOffset(180.dp, 128.dp)
+                                            model.windowState.size = DpSize(248.dp, 168.dp)
+                                        }
                                     },
                                 ),
                             )

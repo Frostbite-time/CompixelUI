@@ -106,181 +106,189 @@ fun OreDemoScreen(
     val hasNative = nativeContent != null
     val allEntries = remember(hasNative) { showcaseCatalog.filter { hasNative || !it.requiresNativeItems } }
     OreTheme(OreColors.scheme(model.scheme), fontStyle = model.fontStyle) {
-        OreScreen(
-            "CompixelUI",
-            maxWidth = 640.dp,
-            maxHeight = 460.dp,
-            actions = {
-                val isPixel = model.fontStyle == OreFontStyle.Pixel
-                OreTooltip(
-                    if (isPixel) model.tr("Font: Pixel · Click to switch to Modern", "当前字体：像素体 · 点击切换现代体")
-                    else model.tr("Font: Modern · Click to switch to Pixel", "当前字体：现代体 · 点击切换像素体"),
-                    mode = OreTooltipMode.Immediate,
-                ) {
-                    OreButton(
-                        if (isPixel) model.tr("Pixel", "像素体") else model.tr("Modern", "现代体"),
-                        { model.fontStyle = if (isPixel) OreFontStyle.Modern else OreFontStyle.Pixel },
-                        style = OreButtonStyle.InlineTonal,
-                    )
-                }
-                val isDark = model.scheme == "default"
-                OreTooltip(
-                    if (isDark) model.tr("Theme: Dark · Click to switch to Light", "当前主题：深色 · 点击切换浅色")
-                    else model.tr("Theme: Light · Click to switch to Dark", "当前主题：浅色 · 点击切换深色"),
-                    mode = OreTooltipMode.Immediate,
-                ) {
-                    OreButton(
-                        if (isDark) model.tr("Dark", "深色") else model.tr("Light", "浅色"),
-                        { model.scheme = if (isDark) "light" else "default" },
-                        style = OreButtonStyle.InlineTonal,
-                    )
-                }
-                OreTooltip(
-                    if (zh) "当前语言：简体中文 · 点击切换 English" else "Language: English · Click to switch to 简体中文",
-                    mode = OreTooltipMode.Immediate,
-                ) {
-                    OreButton(
-                        if (zh) "中文" else "EN",
-                        { model.locale = if (zh) "en_us" else "zh_cn" },
-                        style = OreButtonStyle.InlineTonal,
-                    )
-                }
-            },
-            footer = {
-                OreBadge("ORE UI", tone = OreTone.Primary)
-                OreBadge("MIT", tone = OreTone.Neutral)
-                Spacer(Modifier.weight(1f))
-                FooterLinkIcon(
-                    tooltip = model.tr("GitHub · Frostbite-time/CompixelUI", "GitHub · 开源仓库"),
-                    description = "GitHub",
-                    modifier = Modifier.demoBounds(model, "apply"),
-                    onClick = {
-                        model.pendingLink = DemoExternalLink.GitHub
-                        model.dialog = true
-                    },
-                ) { tint ->
-                    OreIcon(DemoGitHubIcon, Modifier.size(12.dp), color = tint)
-                }
-            },
-        ) {
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                val sidebarWidth = if (maxWidth >= 320.dp) 118.dp else 88.dp
-                Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val navigationScroll = rememberScrollState()
-                    val filterText = if (model.page == DemoPage.Overview) model.query else model.navFilter
-                    val filteredEntries = allEntries.filter { it.matches(filterText) }
-                    Column(
-                        Modifier.width(sidebarWidth).fillMaxHeight(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+        Box(Modifier.fillMaxSize()) {
+            OreScreen(
+                "CompixelUI",
+                maxWidth = 640.dp,
+                maxHeight = 460.dp,
+                actions = {
+                    val isPixel = model.fontStyle == OreFontStyle.Pixel
+                    OreTooltip(
+                        if (isPixel) model.tr("Font: Pixel · Click to switch to Modern", "当前字体：像素体 · 点击切换现代体")
+                        else model.tr("Font: Modern · Click to switch to Pixel", "当前字体：现代体 · 点击切换像素体"),
+                        mode = OreTooltipMode.Immediate,
                     ) {
-                        // Carbon Side-Navigation Find box (also supplies `profile` bounds on Overview for acceptance
-                        // tests).
-                        OreTextField(
-                            value = filterText,
-                            onValueChange = { next ->
-                                model.navFilter = next
-                                if (model.page == DemoPage.Overview) model.query = next
-                            },
-                            modifier =
-                                Modifier.fillMaxWidth()
-                                    .then(
-                                        if (model.page != DemoPage.Settings) Modifier.demoBounds(model, "profile")
-                                        else Modifier
-                                    ),
-                            placeholder = model.tr("Find…", "查找…"),
-                            leadingIcon = { OreIcon(OreGlyph.MagnifyingGlass) },
+                        OreButton(
+                            if (isPixel) model.tr("Pixel", "像素体") else model.tr("Modern", "现代体"),
+                            { model.fontStyle = if (isPixel) OreFontStyle.Modern else OreFontStyle.Pixel },
+                            style = OreButtonStyle.InlineTonal,
                         )
-                        Box(Modifier.weight(1f).fillMaxWidth()) {
-                            Column(
-                                Modifier.fillMaxSize().padding(end = 7.dp).verticalScroll(navigationScroll),
-                                verticalArrangement = Arrangement.spacedBy(1.dp),
-                            ) {
-                                DemoNavEntry(
-                                    selected = model.page == DemoPage.Overview,
-                                    text = model.tr("Overview", "总览"),
-                                    onClick = { model.page = DemoPage.Overview },
-                                )
-                                if (filteredEntries.isNotEmpty()) {
-                                    OreDivider(Modifier.padding(vertical = 3.dp))
-                                    OreText(
-                                        model.tr("SHOWCASES", "展厅列表"),
-                                        Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
-                                        style = OreTheme.typography.caption,
-                                        color = OreTheme.colors[OreColors.mutedText],
+                    }
+                    val isDark = model.scheme == "default"
+                    OreTooltip(
+                        if (isDark) model.tr("Theme: Dark · Click to switch to Light", "当前主题：深色 · 点击切换浅色")
+                        else model.tr("Theme: Light · Click to switch to Dark", "当前主题：浅色 · 点击切换深色"),
+                        mode = OreTooltipMode.Immediate,
+                    ) {
+                        OreButton(
+                            if (isDark) model.tr("Dark", "深色") else model.tr("Light", "浅色"),
+                            { model.scheme = if (isDark) "light" else "default" },
+                            style = OreButtonStyle.InlineTonal,
+                        )
+                    }
+                    OreTooltip(
+                        if (zh) "当前语言：简体中文 · 点击切换 English" else "Language: English · Click to switch to 简体中文",
+                        mode = OreTooltipMode.Immediate,
+                    ) {
+                        OreButton(
+                            if (zh) "中文" else "EN",
+                            { model.locale = if (zh) "en_us" else "zh_cn" },
+                            style = OreButtonStyle.InlineTonal,
+                        )
+                    }
+                },
+                footer = {
+                    OreBadge("ORE UI", tone = OreTone.Primary)
+                    OreBadge("MIT", tone = OreTone.Neutral)
+                    Spacer(Modifier.weight(1f))
+                    FooterLinkIcon(
+                        tooltip = model.tr("GitHub · Frostbite-time/CompixelUI", "GitHub · 开源仓库"),
+                        description = "GitHub",
+                        modifier = Modifier.demoBounds(model, "apply"),
+                        onClick = {
+                            model.pendingLink = DemoExternalLink.GitHub
+                            model.dialog = true
+                        },
+                    ) { tint ->
+                        OreIcon(DemoGitHubIcon, Modifier.size(12.dp), color = tint)
+                    }
+                },
+            ) {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    val sidebarWidth = if (maxWidth >= 320.dp) 118.dp else 88.dp
+                    Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val navigationScroll = rememberScrollState()
+                        val filterText = if (model.page == DemoPage.Overview) model.query else model.navFilter
+                        val filteredEntries = allEntries.filter { it.matches(filterText) }
+                        Column(
+                            Modifier.width(sidebarWidth).fillMaxHeight(),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            // Carbon Side-Navigation Find box (also supplies `profile` bounds on Overview for
+                            // acceptance
+                            // tests).
+                            OreTextField(
+                                value = filterText,
+                                onValueChange = { next ->
+                                    model.navFilter = next
+                                    if (model.page == DemoPage.Overview) model.query = next
+                                },
+                                modifier =
+                                    Modifier.fillMaxWidth()
+                                        .then(
+                                            if (model.page != DemoPage.Settings) Modifier.demoBounds(model, "profile")
+                                            else Modifier
+                                        ),
+                                placeholder = model.tr("Find…", "查找…"),
+                                leadingIcon = { OreIcon(OreGlyph.MagnifyingGlass) },
+                            )
+                            Box(Modifier.weight(1f).fillMaxWidth()) {
+                                Column(
+                                    Modifier.fillMaxSize().padding(end = 7.dp).verticalScroll(navigationScroll),
+                                    verticalArrangement = Arrangement.spacedBy(1.dp),
+                                ) {
+                                    DemoNavEntry(
+                                        selected = model.page == DemoPage.Overview,
+                                        text = model.tr("Overview", "总览"),
+                                        onClick = { model.page = DemoPage.Overview },
                                     )
-                                    filteredEntries.forEach { entry ->
-                                        DemoNavEntry(
-                                            selected = model.page == entry.page,
-                                            text = entry.title(zh),
-                                            onClick = { model.page = entry.page },
+                                    if (filteredEntries.isNotEmpty()) {
+                                        OreDivider(Modifier.padding(vertical = 3.dp))
+                                        OreText(
+                                            model.tr("SHOWCASES", "展厅列表"),
+                                            Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                                            style = OreTheme.typography.caption,
+                                            color = OreTheme.colors[OreColors.mutedText],
                                         )
+                                        filteredEntries.forEach { entry ->
+                                            DemoNavEntry(
+                                                selected = model.page == entry.page,
+                                                text = entry.title(zh),
+                                                onClick = { model.page = entry.page },
+                                            )
+                                        }
                                     }
                                 }
+                                OreScrollbar(navigationScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                             }
-                            OreScrollbar(navigationScroll, Modifier.align(Alignment.CenterEnd).fillMaxHeight())
                         }
-                    }
-                    OreVerticalDivider()
-                    Box(Modifier.weight(1f).fillMaxHeight()) {
-                        when (model.page) {
-                            DemoPage.Overview -> ShowcaseOverviewPage(model, hasNative) { en, cn -> model.tr(en, cn) }
-                            DemoPage.Settings -> SettingsPage(model)
-                            DemoPage.Catalog -> CatalogPage(model)
-                            DemoPage.Buttons -> ButtonsPage(model)
-                            DemoPage.Icons -> IconsPage(model)
-                            DemoPage.Fields -> FieldsPage(model)
-                            DemoPage.Toggles,
-                            DemoPage.Sliders -> SwitchAndSliderPage(model)
-                            DemoPage.Lists -> ListsPage(model)
-                            DemoPage.Slots -> SlotsPage(model, slotItem)
-                            DemoPage.Surfaces -> SurfacesPage(model)
-                            DemoPage.Selection -> SelectionPage(model)
-                            DemoPage.Menus -> MenusPage(model)
-                            DemoPage.Numbers -> NumbersPage(model)
-                            DemoPage.Colors -> ColorsPage(model)
-                            DemoPage.Tree -> TreePage(model)
-                            DemoPage.Tooltips -> TooltipsPage(model, tooltipItem)
-                            DemoPage.Windows -> WindowsPage(model)
-                            DemoPage.Items ->
-                                if (nativeContent != null) nativeContent(Modifier.fillMaxSize()) else ButtonsPage(model)
-                            DemoPage.Accordion -> AccordionPage(model)
-                            DemoPage.Progress -> ProgressPage(model)
-                            DemoPage.Notifications -> NotificationsPage(model)
-                            DemoPage.Tabs -> TabsPage(model)
-                            DemoPage.UiShell -> UiShellPage(model)
-                            DemoPage.Modal -> ModalPage(model)
-                            DemoPage.Breadcrumb -> BreadcrumbPage(model)
-                            DemoPage.CodeSnippet -> CodeSnippetPage(model)
-                            DemoPage.DataTable -> DataTablePage(model)
-                            DemoPage.Link -> LinkPage(model)
-                            DemoPage.Loading -> LoadingPage(model)
-                            DemoPage.Pagination -> PaginationPage(model)
-                            DemoPage.Popover -> PopoverPage(model)
+                        OreVerticalDivider()
+                        Box(Modifier.weight(1f).fillMaxHeight()) {
+                            when (model.page) {
+                                DemoPage.Overview ->
+                                    ShowcaseOverviewPage(model, hasNative) { en, cn -> model.tr(en, cn) }
+                                DemoPage.Settings -> SettingsPage(model)
+                                DemoPage.Catalog -> CatalogPage(model)
+                                DemoPage.Buttons -> ButtonsPage(model)
+                                DemoPage.Icons -> IconsPage(model)
+                                DemoPage.Fields -> FieldsPage(model)
+                                DemoPage.Toggles,
+                                DemoPage.Sliders -> SwitchAndSliderPage(model)
+                                DemoPage.Lists -> ListsPage(model)
+                                DemoPage.Slots -> SlotsPage(model, slotItem)
+                                DemoPage.Surfaces -> SurfacesPage(model)
+                                DemoPage.Selection -> SelectionPage(model)
+                                DemoPage.Menus -> MenusPage(model)
+                                DemoPage.Numbers -> NumbersPage(model)
+                                DemoPage.Colors -> ColorsPage(model)
+                                DemoPage.Tree -> TreePage(model)
+                                DemoPage.Tooltips -> TooltipsPage(model, tooltipItem)
+                                DemoPage.Windows -> WindowsPage(model)
+                                DemoPage.Items ->
+                                    if (nativeContent != null) nativeContent(Modifier.fillMaxSize())
+                                    else ButtonsPage(model)
+                                DemoPage.Accordion -> AccordionPage(model)
+                                DemoPage.Progress -> ProgressPage(model)
+                                DemoPage.Notifications -> NotificationsPage(model)
+                                DemoPage.Tabs -> TabsPage(model)
+                                DemoPage.UiShell -> UiShellPage(model)
+                                DemoPage.Modal -> ModalPage(model)
+                                DemoPage.Breadcrumb -> BreadcrumbPage(model)
+                                DemoPage.CodeSnippet -> CodeSnippetPage(model)
+                                DemoPage.DataTable -> DataTablePage(model)
+                                DemoPage.Link -> LinkPage(model)
+                                DemoPage.Loading -> LoadingPage(model)
+                                DemoPage.Pagination -> PaginationPage(model)
+                                DemoPage.Popover -> PopoverPage(model)
+                            }
                         }
                     }
                 }
             }
-        }
-        if (model.dialog) {
-            val link = model.pendingLink
-            OreConfirmLinkDialog(
-                url = link.url,
-                onDismissRequest = { model.dialog = false },
-                text =
-                    OreConfirmLinkText(
-                        title = model.tr("Open ${link.titleEn}?", "打开 ${link.titleZh}？"),
-                        description =
-                            model.tr(
-                                "You are about to open an external page in your default browser:",
-                                "即将在系统默认浏览器中打开以下外部页面：",
-                            ),
-                        cancel = model.tr("Cancel", "取消"),
-                        copy = model.tr("Copy link", "复制链接"),
-                        copied = model.tr("Copied", "已复制"),
-                        open = model.tr("Open", "打开浏览器"),
-                        close = model.tr("Close", "关闭"),
-                    ),
-            )
+            if (model.page == DemoPage.Windows && model.windowOpen) {
+                DemoFloatingInspectorWindow(model)
+            }
+            if (model.dialog) {
+                val link = model.pendingLink
+                OreConfirmLinkDialog(
+                    url = link.url,
+                    onDismissRequest = { model.dialog = false },
+                    text =
+                        OreConfirmLinkText(
+                            title = model.tr("Open ${link.titleEn}?", "打开 ${link.titleZh}？"),
+                            description =
+                                model.tr(
+                                    "You are about to open an external page in your default browser:",
+                                    "即将在系统默认浏览器中打开以下外部页面：",
+                                ),
+                            cancel = model.tr("Cancel", "取消"),
+                            copy = model.tr("Copy link", "复制链接"),
+                            copied = model.tr("Copied", "已复制"),
+                            open = model.tr("Open", "打开浏览器"),
+                            close = model.tr("Close", "关闭"),
+                        ),
+                )
+            }
         }
     }
 }
@@ -1164,20 +1172,13 @@ private fun ListsPage(model: DemoModel) {
     val selectedDevice = demoListRows.firstOrNull { it.id == model.selected } ?: demoListRows.first()
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ShowcasePageHeader(
-            title = model.tr("Contained list", "容器列表"),
+            title = model.tr("List", "列表"),
             subtitle =
                 model.tr(
                     "Borderless zebra or plain rows with leading accent selection bar, disabled rows, and trailing actions.",
-                    "无边框斑马纹 / 纯净行、左侧选中强调条、禁用行与行尾紧凑操作，专注 OreListItem 体验。",
+                    "无边框斑马纹 / 纯净行、左侧选中强调条、禁用行与行尾紧凑操作。",
                 ),
             apiTag = "OreListItem",
-            trailing = {
-                OreText(
-                    "${demoListRows.size} " + model.tr("rows", "项"),
-                    style = OreTheme.typography.caption,
-                    color = colors[OreColors.mutedText],
-                )
-            },
         )
         Row(
             Modifier.fillMaxWidth(),
@@ -1411,7 +1412,18 @@ private fun SlotsPage(model: DemoModel, item: (@Composable (Int, Modifier) -> Un
                 },
             ) {
                 Row(
-                    Modifier.height(slotSize * model.scrollRows + 3.dp).componentBounds(model, "slots-paged"),
+                    Modifier.height(slotSize * model.scrollRows).componentBounds(model, "slots-paged").onPointerEvent(
+                        PointerEventType.Scroll
+                    ) { event ->
+                        val delta = event.changes.sumOf { it.scrollDelta.y.toDouble() }
+                        if (delta != 0.0 && event.changes.none { it.isConsumed }) {
+                            val next = (model.scrollPage + if (delta > 0.0) 1 else -1).coerceIn(0, maximum)
+                            if (next != model.scrollPage) {
+                                model.scrollPage = next
+                                event.changes.forEach { it.consume() }
+                            }
+                        }
+                    },
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     OreSlotGroup {
@@ -2514,78 +2526,157 @@ private fun TooltipsPage(model: DemoModel, item: (@Composable (Modifier) -> Unit
 @Composable
 private fun WindowsPage(model: DemoModel) {
     val colors = OreTheme.colors
-    var pinnedNote by remember { mutableStateOf(true) }
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            ShowcasePageHeader(
-                title = model.tr("Floating window", "浮动窗口"),
-                subtitle =
-                    model.tr(
-                        "Non-modal draggable & 8-way resizable OreWindow overlaid on an interactive workspace.",
-                        "非模态可拖拽、八向缩放的 OreWindow 浮窗，背景页面保持完整可交互。",
-                    ),
-                apiTag = "OreWindow",
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        ShowcasePageHeader(
+            title = model.tr("Floating window", "浮动窗口"),
+            subtitle =
+                model.tr(
+                    "Non-modal draggable & 8-way resizable OreWindow overlaid freely across the full screen.",
+                    "非模态可拖拽、八向缩放的 OreWindow 浮窗，可在整个屏幕范围内自由移动，背景保持可交互。",
+                ),
+            apiTag = "OreWindow",
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            OreButton(
+                model.tr("Open window", "打开窗口"),
+                { model.windowOpen = true },
+                Modifier.componentBounds(model, "window-open"),
+                style = OreButtonStyle.Primary,
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                OreButton(
-                    model.tr("Open window", "打开窗口"),
-                    { model.windowOpen = true },
-                    Modifier.componentBounds(model, "window-open"),
-                    style = OreButtonStyle.Primary,
-                )
-                OreButton(
-                    model.tr("Reset layout", "重置位置"),
-                    {
-                        model.windowState.position = DpOffset(14.dp, 86.dp)
-                        model.windowState.size = DpSize(244.dp, 138.dp)
-                        model.windowOpen = true
-                    },
-                    style = OreButtonStyle.Secondary,
-                )
-                Spacer(Modifier.weight(1f))
-                OreButton(
-                    model.tr(
-                        "Background click (${model.windowBackgroundClicks})",
-                        "背景点击（${model.windowBackgroundClicks}）",
-                    ),
-                    { model.windowBackgroundClicks++ },
-                    style = OreButtonStyle.Outlined,
-                )
-            }
-            OreSurface(Modifier.weight(1f).fillMaxWidth(), style = OreSurfaceStyle.Recessed) {
-                Box(Modifier.fillMaxSize().padding(8.dp), contentAlignment = Alignment.BottomEnd) {
-                    OreText(
-                        model.tr(
-                            "Drag titlebar to move · drag any edge or corner to resize",
-                            "拖动标题栏移动 · 拖动四边或四角缩放",
-                        ),
-                        style = OreTheme.typography.caption,
-                        color = colors[OreColors.mutedText],
-                    )
-                }
-            }
+            OreButton(
+                model.tr("Reset layout", "重置位置"),
+                {
+                    model.windowState.position = DpOffset(180.dp, 128.dp)
+                    model.windowState.size = DpSize(248.dp, 168.dp)
+                    model.windowOpen = true
+                },
+                style = OreButtonStyle.Secondary,
+            )
         }
-        if (model.windowOpen)
-            OreWindow(
-                model.tr("Preview window", "预览浮窗"),
-                { model.windowOpen = false },
-                model.windowState,
-                closeLabel = model.tr("Close", "关闭"),
-                moveLabel = model.tr("Move window", "移动窗口"),
-                resizeLabel = model.tr("Resize window", "缩放窗口"),
+        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomEnd) {
+            OreText(
+                model.tr(
+                    "Drag titlebar to move · drag any edge or corner to resize",
+                    "拖动标题栏移动 · 拖动四边或四角缩放",
+                ),
+                style = OreTheme.typography.caption,
+                color = colors[OreColors.mutedText],
+            )
+        }
+    }
+}
+
+@Composable
+private fun DemoFloatingInspectorWindow(model: DemoModel) {
+    val colors = OreTheme.colors
+    var snapToGrid by remember { mutableStateOf(true) }
+    var showGuides by remember { mutableStateOf(false) }
+    var priority by remember { mutableIntStateOf(1) }
+    var opacity by remember { mutableFloatStateOf(0.92f) }
+    var savedCount by remember { mutableIntStateOf(0) }
+    val bodyScroll = rememberScrollState()
+    OreWindow(
+        model.tr("Quick inspector", "快捷检查器"),
+        { model.windowOpen = false },
+        model.windowState,
+        minimumSize = DpSize(176.dp, 124.dp),
+        closeLabel = model.tr("Close", "关闭"),
+        moveLabel = model.tr("Move window", "移动窗口"),
+        resizeLabel = model.tr("Resize window", "缩放窗口"),
+    ) {
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(bodyScroll),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 OreText(
-                    model.tr("The page behind this window remains interactive.", "浮窗之外的背景页面仍可自由点击。"),
+                    model.tr("Layer properties", "图层属性"),
+                    style = OreTheme.typography.label,
                     color = colors[OreColors.mutedText],
                 )
-                OreTextField(
-                    model.query,
-                    { model.query = it },
-                    Modifier.fillMaxWidth().componentBounds(model, "window-field"),
-                    placeholder = model.tr("Type here", "在此输入"),
+                OreBadge(
+                    text =
+                        if (savedCount > 0) model.tr("Applied #$savedCount", "已应用 #$savedCount")
+                        else model.tr("Live", "实时"),
+                    tone = if (savedCount > 0) OreTone.Success else OreTone.Info,
                 )
-                OreCheckbox(pinnedNote, { pinnedNote = it }, label = model.tr("Keep on top", "保持置顶"))
             }
+            OreTextField(
+                model.query,
+                { model.query = it },
+                Modifier.fillMaxWidth().componentBounds(model, "window-field"),
+                placeholder = model.tr("Layer name...", "输入图层名称..."),
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OreText(
+                    model.tr("Opacity", "不透明度"),
+                    style = OreTheme.typography.caption,
+                    color = colors[OreColors.mutedText],
+                )
+                OreSlider(
+                    value = opacity,
+                    onValueChange = { opacity = it },
+                    modifier = Modifier.weight(1f),
+                    valueRange = 0.2f..1f,
+                )
+                OreText(
+                    "${(opacity * 100).roundToInt()}%",
+                    style = OreTheme.typography.mono,
+                    color = colors[OreColors.mutedText],
+                )
+            }
+            OreSegmentedButton(
+                options =
+                    listOf(
+                        model.tr("Low", "低"),
+                        model.tr("Normal", "中"),
+                        model.tr("High", "高"),
+                    ),
+                selectedIndex = priority,
+                onSelectionChange = { priority = it },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                OreCheckbox(snapToGrid, { snapToGrid = it }, label = model.tr("Snap grid", "网格吸附"))
+                OreCheckbox(showGuides, { showGuides = it }, label = model.tr("Guides", "参考线"))
+            }
+        }
+        OreDivider()
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OreButton(
+                model.tr("Reset", "重置"),
+                {
+                    model.query = ""
+                    opacity = 0.92f
+                    priority = 1
+                    snapToGrid = true
+                    showGuides = false
+                    savedCount = 0
+                },
+                style = OreButtonStyle.InlineTonal,
+            )
+            OreButton(
+                model.tr("Apply", "应用"),
+                { savedCount++ },
+                style = OreButtonStyle.InlinePrimary,
+            )
+        }
     }
 }
 

@@ -22,6 +22,7 @@ import dev.compixel.ui.ore.layout.OreDivider
 import dev.compixel.ui.ore.layout.OreSurface
 import dev.compixel.ui.ore.layout.OreSurfaceStyle
 import dev.compixel.ui.ore.scroll.OreScrollbar
+import dev.compixel.ui.ore.selection.OreSwitch
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 import dev.compixel.ui.resources.VectorIcon
@@ -153,6 +154,8 @@ internal fun IconsPage(model: DemoModel) {
     val colors = OreTheme.colors
     var iconFilter by remember { mutableStateOf("") }
     var selectedGlyph by remember { mutableStateOf(OreGlyph.Gear) }
+    var showShadow by remember { mutableStateOf(true) }
+    val iconShadow: Color? = if (showShadow) null else Color.Transparent
     val scroll = rememberScrollState()
     val filteredFamilies =
         remember(iconFilter) {
@@ -171,13 +174,26 @@ internal fun IconsPage(model: DemoModel) {
 
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         ShowcasePageHeader(
-            title = model.tr("Icons (50 SVG)", "图标库（50 枚 16px 矢量）"),
+            title = model.tr("Icons", "图标库"),
             subtitle =
                 model.tr(
                     "Built-in OreGlyph vectors rendered via OreIcon, plus custom OrePixelArt bitmaps.",
-                    "全部 50 枚内置 OreGlyph 矢量图标（OreIcon 渲染）与自定义 OrePixelArt 像素画。",
+                    "内置 OreGlyph 矢量图标（OreIcon 渲染）与自定义 OrePixelArt 像素画。",
                 ),
             apiTag = "OreIcon",
+            trailing = {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    OreText(
+                        model.tr("Shadow", "图标阴影"),
+                        style = OreTheme.typography.caption,
+                        color = colors[OreColors.mutedText],
+                    )
+                    OreSwitch(showShadow, { showShadow = it })
+                }
+            },
         )
         Row(
             Modifier.fillMaxWidth(),
@@ -188,7 +204,7 @@ internal fun IconsPage(model: DemoModel) {
                 value = iconFilter,
                 onValueChange = { iconFilter = it },
                 modifier = Modifier.weight(1f),
-                placeholder = model.tr("Filter 50 glyphs by name or ID…", "按名称或 ID 搜索 50 枚图标…"),
+                placeholder = model.tr("Filter glyphs by name or ID…", "按名称或 ID 搜索图标…"),
                 leadingIcon = { OreIcon(OreGlyph.MagnifyingGlass) },
             )
             OreBadge("$totalShown / ${OreGlyph.entries.size}", tone = OreTone.Neutral)
@@ -213,7 +229,7 @@ internal fun IconsPage(model: DemoModel) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     for (dpSize in listOf(8, 12, 16, 20)) {
-                        OreIcon(selectedGlyph, Modifier.size(dpSize.dp), shadowColor = Color.Transparent)
+                        OreIcon(selectedGlyph, Modifier.size(dpSize.dp), shadowColor = iconShadow)
                     }
                 }
                 Row(
@@ -224,25 +240,25 @@ internal fun IconsPage(model: DemoModel) {
                         selectedGlyph,
                         Modifier.size(14.dp),
                         colors[OreColors.primary],
-                        shadowColor = Color.Transparent,
+                        shadowColor = iconShadow,
                     )
                     OreIcon(
                         selectedGlyph,
                         Modifier.size(14.dp),
                         colors[OreColors.warning],
-                        shadowColor = Color.Transparent,
+                        shadowColor = iconShadow,
                     )
                     OreIcon(
                         selectedGlyph,
                         Modifier.size(14.dp),
                         colors[OreColors.danger],
-                        shadowColor = Color.Transparent,
+                        shadowColor = iconShadow,
                     )
                     OreIcon(
                         selectedGlyph,
                         Modifier.size(14.dp),
                         colors[OreColors.mutedText],
-                        shadowColor = Color.Transparent,
+                        shadowColor = iconShadow,
                     )
                 }
             }
@@ -268,7 +284,7 @@ internal fun IconsPage(model: DemoModel) {
                             style = OreTheme.typography.label,
                             color = colors[OreColors.mutedText],
                         )
-                        GlyphSamples(family.glyphs, selectedGlyph) { selectedGlyph = it }
+                        GlyphSamples(family.glyphs, selectedGlyph, iconShadow) { selectedGlyph = it }
                     }
                 }
                 OreDivider()
@@ -286,10 +302,15 @@ internal fun IconsPage(model: DemoModel) {
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            OreIcon(DemoNetworkArt, Modifier.size(10.dp))
-                            OreIcon(DemoNetworkArt, Modifier.size(14.dp))
-                            OreIcon(DemoNetworkArt, Modifier.size(20.dp))
-                            OreIcon(DemoNetworkArt, Modifier.size(16.dp), colors[OreColors.primary])
+                            OreIcon(DemoNetworkArt, Modifier.size(10.dp), shadowColor = iconShadow)
+                            OreIcon(DemoNetworkArt, Modifier.size(14.dp), shadowColor = iconShadow)
+                            OreIcon(DemoNetworkArt, Modifier.size(20.dp), shadowColor = iconShadow)
+                            OreIcon(
+                                DemoNetworkArt,
+                                Modifier.size(16.dp),
+                                colors[OreColors.primary],
+                                shadowColor = iconShadow,
+                            )
                             Column {
                                 OreText("DemoNetworkArt", style = OreTheme.typography.label)
                                 OreText(
@@ -308,7 +329,12 @@ internal fun IconsPage(model: DemoModel) {
 }
 
 @Composable
-private fun GlyphSamples(glyphs: List<OreGlyph>, selected: OreGlyph, onSelect: (OreGlyph) -> Unit) {
+private fun GlyphSamples(
+    glyphs: List<OreGlyph>,
+    selected: OreGlyph,
+    shadowColor: Color?,
+    onSelect: (OreGlyph) -> Unit,
+) {
     val colors = OreTheme.colors
     glyphs.chunked(3).forEach { row ->
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -330,7 +356,7 @@ private fun GlyphSamples(glyphs: List<OreGlyph>, selected: OreGlyph, onSelect: (
                             glyph,
                             Modifier.size(12.dp),
                             color = if (isSelected) colors[OreColors.indicator] else colors[OreColors.text],
-                            shadowColor = Color.Transparent,
+                            shadowColor = shadowColor,
                         )
                         Column(Modifier.weight(1f)) {
                             OreText(
