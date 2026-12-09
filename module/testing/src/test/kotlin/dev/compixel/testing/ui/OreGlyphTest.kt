@@ -102,7 +102,6 @@ class OreGlyphTest {
                 val expected = CompixelIcons.open(glyph.iconId).use { it.readBytes() }
                 assertContentEquals(expected, Files.readAllBytes(file), glyph.iconId)
             }
-            assertTrue(Files.isRegularFile(packRoot.resolve("assets/compixel/icons/PIXELARTICONS-MIT.txt")))
             // Second unpack should stay idempotent.
             CompixelIcons.unpackTo(packRoot)
         } finally {

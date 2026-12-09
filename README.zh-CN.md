@@ -74,6 +74,6 @@ CompixelUI 是前置库，当你玩的模组需要它时再安装。在 [Release
 
 ## 许可
 
-CompixelUI 以 [MIT 许可证](LICENSE)发布。随附的库保留各自的许可，见[第三方声明](THIRD-PARTY-NOTICES.md)。文字默认使用内置的 **Compixel** 像素字体（[Monocraft](https://github.com/IdreesInc/Monocraft) + [GNU Unifont](https://unifoundry.com/unifoundry/)，[Compixel-OFL.txt](module/ui-ore/src/main/resources/dev/compixel/ui/ore/Compixel-OFL.txt)），并随附可选的 **Compixel Modern** 现代字体（[Chakra Petch](https://github.com/cadsondemak/chakra-petch) + [IBM Plex Sans SC](https://github.com/IBM/plex)，[CompixelModern-OFL.txt](module/ui-ore/src/main/resources/dev/compixel/ui/ore/CompixelModern-OFL.txt)），均遵循 SIL 开放字体许可证 1.1；内置矢量图标包含衍生自 [Pixelarticons](https://github.com/halfmage/pixelarticons) 的图标，遵循 [MIT 许可证](module/ui-ore/src/main/resources/assets/compixel/icons/PIXELARTICONS-MIT.txt)。
+CompixelUI 以 [MIT 许可证](LICENSE)发布。随附的库保留各自的许可，见[第三方声明](THIRD-PARTY-NOTICES.md)。文字默认使用内置的 **Compixel** 像素字体（[Monocraft](https://github.com/IdreesInc/Monocraft) + [GNU Unifont](https://unifoundry.com/unifoundry/)，[OFL 1.1](licenses/assets/compixel-font/LICENSE.txt)），并随附可选的 **Compixel Modern** 现代字体（[Chakra Petch](https://github.com/cadsondemak/chakra-petch) + [IBM Plex Sans SC](https://github.com/IBM/plex)，[OFL 1.1](licenses/assets/compixel-modern-font/LICENSE.txt)），均遵循 SIL 开放字体许可证 1.1；内置矢量图标包含衍生自 [Pixelarticons](https://github.com/halfmage/pixelarticons) 的图标，遵循 [MIT 许可证](licenses/assets/pixelarticons/LICENSE.txt)。
 
 CompixelUI 不是 Minecraft 官方产品，与 Mojang 和 Microsoft 无关。

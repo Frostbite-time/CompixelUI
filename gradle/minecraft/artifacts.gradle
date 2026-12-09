@@ -23,12 +23,17 @@ ext.configureMinecraftArtifacts = { Map spec ->
         from spec.rendererFixtures.collect { it.output }
         duplicatesStrategy = DuplicatesStrategy.EXCLUDE
     }
-    [development, tasks.named('jar')].each { archive -> archive.configure {
-        from(rootProject.file('THIRD-PARTY-NOTICES.md')) { into 'META-INF/compixel-third-party' }
-        ['common', 'runtime'].each { group ->
-            from(rootProject.file("licenses/$group")) { into "META-INF/compixel-third-party/licenses/$group" }
+    [
+        [archive: development, groups: ['common', 'runtime']],
+        [archive: tasks.named('jar'), groups: ['common', 'runtime', 'assets']],
+    ].each { specEntry ->
+        specEntry.archive.configure {
+            from(rootProject.file('THIRD-PARTY-NOTICES.md')) { into 'META-INF/compixel-third-party' }
+            specEntry.groups.each { group ->
+                from(rootProject.file("licenses/$group")) { into "META-INF/compixel-third-party/licenses/$group" }
+            }
         }
-    } }
+    }
     tasks.named('processDevelopmentResources') {
         def values = [mod_version: project.mod_version, mod_license: project.mod_license, mod_authors: project.mod_authors,
             mod_url: project.mod_url, mod_issues_url: project.mod_issues_url]

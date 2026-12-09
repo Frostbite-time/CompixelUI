@@ -394,8 +394,8 @@ tasks.register('verifyRuntimeArchive') {
                 if (zip.getEntry("META-INF/compixel-third-party/${entry.directory}/LICENSE.txt") == null)
                     throw new GradleException("Missing license for ${entry.coordinate}")
             }
-            if (entries.any { it.startsWith('META-INF/compixel-third-party/licenses/javadoc/') })
-                throw new GradleException('Documentation licenses leaked into the bundle')
+            if (entries.any { it.startsWith('META-INF/compixel-third-party/licenses/javadoc/') || it.startsWith('META-INF/compixel-third-party/licenses/assets/') })
+                throw new GradleException('Unrelated license group leaked into the bundle')
         }
         verifyNestedLibraries(file)
         StoredJar.verify(file, embeddedFile.get().asFile)
