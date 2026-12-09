@@ -57,6 +57,7 @@ import dev.compixel.ui.ore.selection.OreCheckbox
 import dev.compixel.ui.ore.selection.OreRadioButton
 import dev.compixel.ui.ore.selection.OreSwitch
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreDesign
 import dev.compixel.ui.ore.theme.OreTheme
 import java.awt.image.BufferedImage
 import java.io.ByteArrayInputStream
@@ -1324,6 +1325,71 @@ class OreVisualFeedbackTest {
                             panelArgb,
                             image.getRGB(6, 26),
                             "$scheme: Neutral OreBadge background must separate from OreColors.panel",
+                        )
+                    }
+                }
+        }
+    }
+
+    @Test
+    fun `OreDesign preview carousel switches across all 4 cards cleanly`() {
+        val dumpDir = System.getenv("COMPIXEL_DUMP_PREVIEW_DIR")?.let(::File)?.also { it.mkdirs() }
+        val design = OreDesign()
+        for (scheme in listOf("default", "light")) {
+            val colors = OreColors.scheme(scheme)
+            val preview = design.preview()
+            UiSession(Viewport(520, 520, 2f)) {
+                    OreTheme(colors = colors) {
+                        Box(
+                            Modifier.fillMaxSize().background(colors[OreColors.panel]),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            preview()
+                        }
+                    }
+                }
+                .use { session ->
+                    Surface.makeRasterN32Premul(520, 520).use { surface ->
+                        var time = 1_000_000_000L
+                        fun settle(frames: Int = 30): BufferedImage {
+                            repeat(frames) {
+                                time += 16_000_000L
+                                session.frame(time)?.use {
+                                    surface.canvas.clear(0)
+                                    it.draw(surface.canvas)
+                                }
+                            }
+                            return surface.makeImageSnapshot().use {
+                                it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                            }
+                        }
+
+                        val pageHashes = mutableSetOf<Int>()
+                        for (page in 1..4) {
+                            val image = settle(35)
+                            dumpDir?.let { ImageIO.write(image, "png", File(it, "preview_${scheme}_p$page.png")) }
+                            var hash = 1
+                            for (y in 90 until 420 step 8) {
+                                for (x in 50 until 470 step 8) {
+                                    hash = 31 * hash + image.getRGB(x, y)
+                                }
+                            }
+                            pageHashes += hash
+                            if (page < 4) {
+                                // Click the trailing '>' button in the OrePreview footer (bottom-right of centered
+                                // 236×234dp panel at 2× density: panel right ≈ 496, footer center y ≈ 466).
+                                val clickX = 474f
+                                val clickY = 466f
+                                session.pointer(PointerInput(PointerAction.MOVE, clickX, clickY))
+                                session.pointer(PointerInput(PointerAction.PRESS, clickX, clickY, MouseButton.LEFT))
+                                session.pointer(PointerInput(PointerAction.RELEASE, clickX, clickY, MouseButton.LEFT))
+                                session.pointer(PointerInput(PointerAction.MOVE, 10f, 10f))
+                            }
+                        }
+                        assertEquals(
+                            4,
+                            pageHashes.size,
+                            "$scheme: all 4 OrePreview carousel cards must render distinct content",
                         )
                     }
                 }
