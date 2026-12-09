@@ -1,26 +1,35 @@
-# Items and tooltips
+# Items and native drawing
 
 [简体中文](../zh-CN/items.md) · [All guides](../README.md)
 
-CompixelUI draws real Minecraft items inside Compose, with the same models, animations and enchantment glint as an inventory, plus the game's own item tooltips.
+CompixelUI brings Minecraft's native item icons, rich item tooltips, and arbitrary custom native rendering (such as 3D entities or block models) straight into Compose layouts, participating normally in clipping, scaling, opacity and z-order.
 
-![An item catalog with the tooltip of an enchanted sword](../assets/items-en.png)
+![Item catalog with 48 items and a vanilla enchanted Diamond Sword tooltip](../assets/items-en.png)
 
-## Show items
+## Item icons: `ItemIcon` & `MinecraftItemIcon`
 
-Take a snapshot of each stack on the game thread with `ItemIcon.snapshot`, then hand the icons to Compose:
+Displaying item icons takes two steps: capture an immutable `ItemIcon` snapshot on the game thread, then render it inside `@Composable` with `MinecraftItemIcon`:
 
 ```kotlin
-class ItemCatalogScreen(stacks: List<ItemStack>) : ComposeScreen(Component.literal("Item catalog")) {
-    private val icons = stacks.map { ItemIcon.snapshot(it) }
+class ItemCatalogScreen : ComposeScreen(Component.literal("Item Catalog")) {
+    // Capture immutable snapshots on the game thread (constructor or gameState block)
+    private val icons = listOf(
+        ItemStack(Items.DIAMOND_SWORD),
+        ItemStack(Items.ENCHANTED_GOLDEN_APPLE),
+        ItemStack(Items.COMPASS),
+    ).map { ItemIcon.snapshot(it) }
 
     @Composable
     override fun Content() {
-        OreScreen("Item catalog", maxWidth = 176.dp, maxHeight = 110.dp) {
-            LazyVerticalGrid(GridCells.FixedSize(18.dp)) {
-                items(icons) { icon ->
-                    MinecraftItemTooltip(icon) {
-                        OreSlot { MinecraftItemIcon(icon, Modifier.fillMaxSize()) }
+        OreScreen(title = "Item Catalog", onClose = ::requestClose) {
+            OreSlotGroup {
+                Row {
+                    icons.forEach { icon ->
+                        MinecraftItemTooltip(icon) {
+                            OreSlot {
+                                MinecraftItemIcon(icon, Modifier.size(16.dp))
+                            }
+                        }
                     }
                 }
             }
@@ -29,97 +38,101 @@ class ItemCatalogScreen(stacks: List<ItemStack>) : ComposeScreen(Component.liter
 }
 ```
 
-The screen is created on the game thread, so its constructor can take the snapshots. Icons that change with the game belong in a `gameState` block instead, which runs on the game thread.
+- `ItemIcon.snapshot(stack)` must run on the game thread and `stack` cannot be empty; reuse the same `ItemIcon` instance while the item hasn't changed rather than recreating it every frame.
+- `MinecraftItemIcon` defaults to a minimum size of `16 × 16 dp` and can be resized with `Modifier.size(...)`.
+- For live container slots backed by a menu, use `ComposeMenuSlots` in [Container screens](inventory.md).
 
-- `MinecraftItemIcon` behaves like any other composable: size, clip, rotate or fade it.
-- `MinecraftItemTooltip` shows the tooltip after the pointer rests for 500 ms, drawn by Minecraft itself, so lines added by other mods appear too.
-- An icon holds its own copy of the stack. Reuse it while the stack stays the same, and take a new snapshot when it changes.
+### Custom 16×16 icons: `ItemIcon.drawn`
 
-The types are in `dev.compixel.forge.item`.
-
-## Animation
-
-Icons follow the game on their own: enchantment glint, animated textures, compasses, clocks and cooldowns. Pass a refresh policy to `snapshot` to change that:
-
-| Policy | Redraws the icon |
-| --- | --- |
-| `NativeRefresh.AUTO` (default) | Every game tick while the item animates, as with glint or animated textures; otherwise when its look changes |
-| `NativeRefresh.GAME_TICK` | Every game tick |
-| `NativeRefresh.FRAME` | Every frame |
-| `NativeRefresh.every(ms)` | At a fixed interval, 16 to 60,000 ms |
-| `NativeRefresh.STATIC` | Never; the first image stays |
-
-Animated icons redraw once per game tick, the rate at which Minecraft animates its textures. Choose `GAME_TICK` for items whose custom renderer animates without changing its model, and `FRAME` only for drawings that must move faster.
-
-`NativeRefresh` lives in `dev.compixel.forge.drawing` and is shared by item icons and rectangular drawings.
-
-## Draw your own icons
-
-`ItemIcon.drawn` turns any `GuiGraphics` drawing inside a 16×16 area into an icon, for things that aren't items, such as fluids or energy:
+To draw non-`ItemStack` content inside a slot or icon box (such as fluid sprites or custom atlases), use `ItemIcon.drawn` in a local `16 × 16` native coordinate space:
 
 ```kotlin
-val water = ItemIcon.drawn("Water", { graphics ->
-    graphics.fill(0, 0, 16, 16, 0xFF3F76E4.toInt())
-})
+val fluidIcon = ItemIcon.drawn(
+    description = "Molten Redstone",
+    refresh = NativeRefresh.GAME_TICK,
+    drawing = { graphics ->
+        graphics.blit(0, 0, 0, 16, 16, sprite)
+    },
+)
 ```
 
-The drawing runs on the render thread and repeats every game tick unless you pass another policy. Drawn icons have no item tooltip; wrap them in an [OreTooltip](ore-ui.md#tooltips) instead.
+> On Minecraft `26.1.2+`, the graphics context parameter is `GuiGraphicsExtractor`.
 
-## Rectangular native drawing
+## Native tooltips: `MinecraftItemTooltip`
 
-Use `NativeDrawing` for a panel, preview or other native content larger than a 16×16 icon. Create its handle on the game thread and reuse it in Compose:
+Wrap any composable with `MinecraftItemTooltip(icon)` to show Minecraft's native rich tooltip on hover (preserving enchantments, attributes, formatting and modded tooltip components):
 
 ```kotlin
-import dev.compixel.forge.drawing.NativeDrawing
-import dev.compixel.forge.drawing.NativeRefresh
-import dev.compixel.forge.drawing.MinecraftNativeDrawing
-
-val panel = NativeDrawing.create("Native panel", { context ->
-    context.graphics.fill(0, 0, context.width, context.height, 0xFF203040.toInt())
-    context.graphics.fill(4, 4, context.width - 4, 12, 0xFF80D4C0.toInt())
-}, NativeRefresh.STATIC)
-
-// Inside a CompixelUI screen or HUD:
-MinecraftNativeDrawing(panel, Modifier.size(180.dp, 48.dp))
+MinecraftItemTooltip(
+    icon = swordIcon,
+    delayMillis = 500, // Hover delay in ms (default 500; pass 0 for immediate display)
+    enabled = true,
+) {
+    OreSlot { MinecraftItemIcon(swordIcon) }
+}
 ```
 
-The callback runs on the render thread. `context.graphics` is the version's `GuiGraphics` (1.20.1, 1.21.1) or `GuiGraphicsExtractor` (26.x), with coordinates from the component's top-left corner; `width` and `height` are in GUI units, `pixelWidth` and `pixelHeight` in pixels.
+Tooltips dismiss automatically on click, key press, scroll, window focus loss or when a modal dialog opens.
 
-Give the component a size, since a native drawing has none of its own. Clip, alpha and transform modifiers work as usual, and the image clips whatever the callback draws past its edges.
+## Arbitrary native rectangles: `NativeDrawing` & `MinecraftNativeDrawing`
 
-The callback may read the game's state but not Compose state. To draw different data, create a new handle; reusing a handle at one size shares its image. Drawings refresh every game tick by default, and only while they are on screen.
+![Live 3D armored player entity rendered via NativeDrawing beside gear slots and stat bars](../assets/native-drawing-en.png)
 
-Pass `nativeDrawingOptions = NativeDrawingOptions(cacheCapacity, preparationsPerFrame)` to a screen or HUD layer to keep hidden drawings cached (0–128, none by default) or to change how many drawings may run per frame (1–64, 4 by default).
-
-## Large grids
-
-Icons are drawn into atlas pages of up to 64 icons each. A page redraws only its due icons, so an animated item doesn't redraw the icons beside it.
-
-Set `nativeItemOptions` when creating a `ComposeScreen`, `ComposeMenuScreen`, `ComposeInventoryScreen` or `ComposeHudLayer` to tune this for that screen or layer:
+To embed an arbitrary-sized native Minecraft render region (such as a 3D entity preview, block render or legacy rendering code) in Compose, create a `NativeDrawing` on the game thread and pass it to `MinecraftNativeDrawing`:
 
 ```kotlin
-class CatalogScreen(title: Component) :
-    ComposeScreen(title, nativeItemOptions = NativeItemOptions(cacheCapacity = 512)) { … }
+val entityPreview = NativeDrawing.create(
+    description = "Player preview",
+    refresh = NativeRefresh.FRAME,
+) { ctx ->
+    // ctx.graphics: native graphics context (GuiGraphics on 1.20.1/1.21.1, GuiGraphicsExtractor on 26.1.2+)
+    // ctx.width / ctx.height: local logical dimensions starting at (0, 0)
+    val player = Minecraft.getInstance().player ?: return@create
+    InventoryScreen.renderEntityInInventoryFollowsAngle(
+        ctx.graphics, 0, 0, ctx.width, ctx.height, 44, 0.0625f, -0.35f, -0.1f, player,
+    )
+}
 
-class StorageScreen(menu: StorageMenu, inventory: Inventory, title: Component) :
-    ComposeInventoryScreen<StorageMenu>(
-        menu,
-        title,
-        nativeItemOptions = NativeItemOptions(cacheCapacity = 1024),
-    ) { … }
+@Composable
+override fun Content() {
+    OreSurface(Modifier.size(92.dp, 132.dp), style = OreSurfaceStyle.Recessed) {
+        MinecraftNativeDrawing(entityPreview, Modifier.fillMaxSize())
+    }
+}
 ```
 
-`NativeItemOptions` is in `dev.compixel.forge.item`.
+- `NativeDrawing.create` must run on the game thread; the draw callback also runs on the game thread and must not read or write Compose state.
+- Reuse the same `NativeDrawing` instance while its configuration hasn't changed; replace it with a new instance to force a static redraw.
 
-| Option | Default | Range | Meaning |
-| --- | --- | --- | --- |
-| `cacheCapacity` | 128; 256 for inventory screens | 1–1024 | Icons kept while fewer are on screen. An icon that scrolls out of view stays cached while it fits, and returns without being drawn again |
-| `preparationsPerFrame` | 64 | 1–1024 | Maximum number of icons drawn in one frame |
-| `imageSize` | The pixels each icon is laid out with | 16–256 | Pixel size used to draw each 16×16 icon. By default an icon is drawn with the pixels it is laid out with, so it stays sharp at any size and matches Minecraft's own items at 16 dp. A fixed size draws each icon once and scales it on screen |
+## Refresh policy: `NativeRefresh`
 
-A screen that shows more icons than `preparationsPerFrame` fills in over a few frames. A page of 64 icons at 16 dp takes about 1 MB of GPU memory at GUI scale 2 and 4 MB at scale 4.
+Both `ItemIcon` and `NativeDrawing` use `NativeRefresh` to decide when to redraw (only visible entries on screen are refreshed):
 
-## See also
+| Policy | Typical use | Behavior |
+| --- | --- | --- |
+| `NativeRefresh.AUTO` | Default for `ItemIcon.snapshot` | Dynamic items (enchantment glint, animated sprites, custom renderers) refresh per game tick; static items redraw only when changed |
+| `NativeRefresh.STATIC` | Known static content | Drawn once, unless resized or resource packs reload |
+| `NativeRefresh.GAME_TICK` | Default for `ItemIcon.drawn` / `NativeDrawing` | Refreshes on Minecraft texture ticks (pauses when world/ticks freeze) |
+| `NativeRefresh.FRAME` | High-FPS live previews (e.g. rotating 3D entity) | Redraws every render frame; use sparingly for large batches |
+| `NativeRefresh.every(millis)` | Timed updates (`16..60_000 ms`) | Redraws on a fixed millisecond interval |
 
-- [Container screens](inventory.md) show items, counts and tooltips for real menu slots on their own.
-- [HUD layers](hud.md) can show item icons too; tooltips need a screen.
+## Cache & frame-budget tuning
+
+For large catalogs displaying hundreds of items, tune budgets via constructor parameters on `ComposeScreen`, `ComposeInventoryScreen`, `ComposeMenuScreen` or `ComposeHudLayer`:
+
+```kotlin
+class HugeCatalogScreen : ComposeScreen(
+    title = Component.literal("Recipe Index"),
+    nativeItemOptions = NativeItemOptions(
+        imageSize = null,          // null = pixel-exact layout size; 16..256 fixes a uniform raster size
+        cacheCapacity = 256,       // Off-screen retained icons (default 128 on screens, 256 on inventories)
+        preparationsPerFrame = 64, // Max icons prepared per frame (default 64)
+    ),
+    nativeDrawingOptions = NativeDrawingOptions(
+        cacheCapacity = 0,         // Off-screen retained native drawings (default 0)
+        preparationsPerFrame = 4,  // Max native drawings prepared per frame (default 4)
+    ),
+)
+```
+
+During profiling, inspect `nativeItemStatistics`, `nativeTooltipStatistics` and `nativeDrawingStatistics` on the host.

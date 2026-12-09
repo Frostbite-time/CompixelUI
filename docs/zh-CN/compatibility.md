@@ -2,31 +2,23 @@
 
 [English](../en/compatibility.md) · [全部指南](../README.md)
 
-## Minecraft 版本
+## Minecraft 版本与平台矩阵
 
-| Minecraft | 加载器 | Java | 图形后端 |
-| --- | --- | --- | --- |
-| 1.20.1 | Forge 47.2.18 及以上 | 17 | OpenGL |
-| 1.21.1 | NeoForge 21.1.1 及以上 | 21 | OpenGL |
-| 26.1.2 | NeoForge 26.1.2.0-beta 及以上 | 25 | OpenGL |
-| 26.2 | NeoForge 26.2.0.0-beta 及以上 | 25 | OpenGL、Vulkan |
-| 26.3 | NeoForge 26.3.0.0-beta 及以上 | 25 | OpenGL、Vulkan |
+| Minecraft | 加载器 | 最低加载器版本 | Java | 图形后端 | Maven 制品名（`dev.compixel`） |
+| --- | --- | --- | :---: | --- | --- |
+| 1.20.1 | Forge | `47.2.18` | 17 | OpenGL / CPU | `compixel-forge-1.20.1` |
+| 1.21.1 | NeoForge | `21.1.1` | 21 | OpenGL / CPU | `compixel-neoforge-1.21.1` |
+| 26.1.2 | NeoForge | `26.1.2.0-beta` | 25 | OpenGL / CPU | `compixel-neoforge-26.1.2` |
+| 26.2 | NeoForge | `26.2.0.0-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.2` |
+| 26.3 | NeoForge | `26.3.0.0-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.3` |
 
-每个 Minecraft 版本都有单独构建的 CompixelUI，请使用与之对应的那一份。各版本的 API 包名和类名相同（包括 `dev.compixel.forge`），不同的只是周边的 Minecraft 与加载器类型。
+- 每个 Minecraft 版本都有对应的独立构建，但公开 API 的包名与类名保持一致（包括 `dev.compixel.forge`）。
+- 每个版本同时发布 `sources`、`javadoc` 与 `development`（F8 组件展厅）分类器；请在 `repositories` 中保留 `google()` 以解析 AndroidX 编译依赖。
+- 运行时内置 Windows、Linux 与 macOS 的 `x64` / `arm64` 原生库。
 
-CompixelUI 使用 Kotlin 2.4.10 和 Compose 1.13.0 构建。
+### Forge 1.20.1 开发期配置
 
-## Maven 坐标
-
-| 坐标 | 内容 |
-| --- | --- |
-| `dev.compixel:compixel-<加载器>-<Minecraft>` | 库本身；所需的 Compose 运行时由 Gradle 自动添加 |
-
-1.20.1 的加载器为 `forge`，其余为 `neoforge`。每个版本还发布 `sources`、`javadoc` 和 `development`（F8 预览）分类器。请在 `repositories` 中添加 `google()`，以便 Gradle 解析运行时声明的 AndroidX 编译依赖。
-
-### Forge 1.20.1
-
-1.20.1 的产物使用 SRG 名称，请像其他 Forge 模组一样通过重映射配置添加。ModDevGradle Legacy 的 `mod…` 配置不会带上传递依赖，所以还要通过普通配置添加同一坐标，以引入 Compose 运行时和编译所需的 Kotlin 库；经普通配置引入的 CompixelUI 库同样会被重映射。
+Forge 1.20.1 的制品采用 SRG 名称。使用 ModDevGradle Legacy 时，`mod…` 配置不携带传递依赖，因此需同时通过普通配置引入同一坐标，以补全 Compose 运行时与编译期依赖：
 
 ```groovy
 dependencies {
@@ -41,36 +33,36 @@ dependencies {
 }
 ```
 
-`localRuntime`、`modLocalRuntime` 和 `additionalRuntimeClasspath` 均是 ModDevGradle Legacy MDK 中设置的配置。
+## 外部 Kotlin 运行时
 
-## Kotlin
+CompixelUI **不打包** Kotlin 标准库，要求运行环境提供 **Kotlin `>= 2.2.21`** 以及兼容的 `kotlinx-coroutines-core` 与 `kotlinx-serialization-core`（CompixelUI 基于 Kotlin `2.4.10` 与 Compose `1.13.0` 构建）：
 
-CompixelUI 需要 Kotlin 2.2.21 或更高版本，以及兼容的 Coroutines 和 Serialization 运行库。
+- **玩家**：安装适配目标 Minecraft 版本的 Kotlin 运行时模组（1.20.1–26.2 可直接使用 **Kotlin for Forge**；26.3 需搭配支持 26.3 的 Kotlin 运行时提供方）。缺少或版本过低时，启动界面会给出清晰的中英文故障提示。
+- **模组开发者**：开发期运行 `runClient` 时，在 `1.20.1` / `1.21.1` 中将 Kotlin 库放入 `additionalRuntimeClasspath`，在 `26.x` 中可直接放入 `localRuntime`，或直接加载 Kotlin 运行时模组。
 
-- **玩家**：安装适配对应 Minecraft 版本的 Kotlin 运行时模组（例如 Kotlin for Forge 或其他兼容提供方）。若缺少或版本过低，游戏启动时会弹出报错页面说明原因与解决方法。
-- **模组开发者**：`compileOnly` 会通过 Maven 自动解析编译所需的 Kotlin 与 AndroidX 依赖；`runClient` 时可自行引入标准 Kotlin 库（`kotlin-stdlib`、`kotlinx-coroutines-core-jvm`、`kotlinx-serialization-core-jvm`：1.20.1/1.21.1 放在 `additionalRuntimeClasspath`，26.x 可直接放在 `localRuntime`），或直接加载 Kotlin 运行时模组。
+## 图形后端
 
-## 图形
+CompixelUI 默认跟随游戏当前的图形接口（OpenGL；Minecraft `26.2` 与 `26.3` 启用 Vulkan 时自动使用 Vulkan）。可通过 JVM 参数 `-Dcompixel.backend=<值>` 手动指定：
 
-CompixelUI 使用与游戏相同的图形接口：OpenGL；当 Minecraft 26.2 或 26.3 运行在 Vulkan 上时则使用 Vulkan。可以用 `-Dcompixel.backend` 指定 `opengl`、`vulkan` 或 `cpu`；`cpu` 是用于排查问题的慢速参考渲染器。
+| 参数值 | 说明 |
+| --- | --- |
+| `auto`（默认） | 自动跟随游戏后端 |
+| `opengl` | 强制使用 OpenGL GPU 后端 |
+| `vulkan` | 强制使用 Vulkan GPU 后端（仅 `26.2`、`26.3`） |
+| `cpu` | 软件光栅化参考后端，较慢，适合排查显卡驱动问题 |
 
-每个文件都包含 Windows、Linux 和 macOS 的 x64 与 arm64 原生库。
+## 加载器与版本 API 差异
 
-## 加载器差异
+| 差异项 | Forge 1.20.1 | NeoForge 1.21.1 | NeoForge 26.1.2 / 26.2 / 26.3 |
+| --- | --- | --- | --- |
+| 模组元数据 | `mods.toml`（`mandatory = true`） | `neoforge.mods.toml`（`type = "required"`） | `neoforge.mods.toml`（`type = "required"`） |
+| 容器界面注册 | `FMLClientSetupEvent` + `MenuScreens.register` | `RegisterMenuScreensEvent` | `RegisterMenuScreensEvent` |
+| HUD 层注册 | `RegisterGuiOverlaysEvent`（`IGuiOverlay`） | `RegisterGuiLayersEvent`（`LayeredDraw.Layer`） | `RegisterGuiLayersEvent`（`GuiLayer`） |
+| 原生绘图上下文 | `GuiGraphics` | `GuiGraphics` | `GuiGraphicsExtractor` |
+| 菜单同步原版编解码器 | `MinecraftSyncCodecs.buffer` | `MinecraftSyncCodecs.registry` | `MinecraftSyncCodecs.registry` |
 
-| | Forge 1.20.1 | NeoForge |
-| --- | --- | --- |
-| 元数据 | `mods.toml`，`mandatory = true` | `neoforge.mods.toml`，`type = "required"` |
-| 菜单界面 | 在 `enqueueWork` 中调用 `MenuScreens.register` | `RegisterMenuScreensEvent` |
-| HUD 层 | `RegisterGuiOverlaysEvent` | `RegisterGuiLayersEvent` |
-| 菜单同步中的 Minecraft 值 | `MinecraftSyncCodecs.buffer` | `MinecraftSyncCodecs.registry` |
+## 键盘、输入法与第三方模组
 
-## 键盘与文字输入
-
-- 字母和标点按键跟随玩家的键盘布局。文本框支持选择和剪贴板。
-- 在 26.x 上，获得焦点的文本框会像原版输入框一样打开 Minecraft 的文字输入，输入法的组字过程显示在文本框内。
-- 在 1.20.1 和 1.21.1 上，组字过程显示在操作系统的输入法窗口中。
-
-## 其他模组
-
-容器界面保留了原生容器界面及其事件，配方查看器等容器扩展可以照常工作。其他模组添加到界面上的控件绘制在 Compose 内容之上，并优先接收输入。
+- **输入与 IME**：字母和标点跟随系统键盘布局，支持选区与剪贴板。在 `26.x` 上，输入框聚焦后直接对接原版输入法，拼音/假名组字过程实时内嵌在文本框内；在 `1.20.1` 和 `1.21.1` 上，组字显示在系统输入法窗口中。
+- **配方查看器与其他模组**：容器界面保留原生 `AbstractContainerScreen` 及其钩子，兼容 JEI / REI / EMI 等容器扩展；其他模组添加到界面上的控件会绘制在 Compose 内容之上并优先响应输入。
+- **物理服务端**：可安全安装在独立服务端，服务端不会触碰任何客户端图形或 Compose 代码。

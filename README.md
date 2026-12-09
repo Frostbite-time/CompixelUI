@@ -4,7 +4,7 @@
 
 # CompixelUI
 
-**Build Minecraft mod interfaces with Jetpack Compose.**
+**Build Minecraft mod UIs with Jetpack Compose.**
 
 English · [简体中文](README.zh-CN.md)
 
@@ -12,25 +12,24 @@ English · [简体中文](README.zh-CN.md)
 
 ![A waypoint browser built with CompixelUI in Minecraft: a grid of location previews and a details panel](docs/assets/hero-en.png)
 
-CompixelUI brings Jetpack Compose to Minecraft Java Edition. Write screens, inventories and HUDs as declarative Kotlin, style them with Minecraft-flavored controls, and mix in real item icons and tooltips, all drawn on the GPU inside the game.
+CompixelUI brings Jetpack Compose to Minecraft: Java Edition. Write screens, container screens and HUDs in declarative Kotlin.
 
-| Ore UI controls | Items and tooltips |
+| Ore UI Workspace | Items & Native Tooltips |
 | --- | --- |
-| ![A menu opened from a button](docs/assets/gallery-ore-en.png) | ![An item grid showing a Minecraft tooltip](docs/assets/gallery-items-en.png) |
-| **Container screens** | **HUD layers** |
-| ![A chest laid out with Compose](docs/assets/gallery-storage-en.png) | ![A quest panel over the game view](docs/assets/gallery-hud-en.png) |
+| ![An Ore UI workspace screen with navigation rail, cards and list](docs/assets/gallery-ore-en.png) | ![An item catalog grid showing a vanilla enchanted Diamond Sword tooltip](docs/assets/gallery-items-en.png) |
+| **Container Screens** | **HUD Layers** |
+| ![A storage chest container screen laid out with Compose](docs/assets/gallery-storage-en.png) | ![An objectives tracker and coordinates HUD layer over the game view](docs/assets/gallery-hud-en.png) |
 
 ## Features
 
-- **Ore UI**: buttons, text and number fields, sliders, tabs, menus, nested tooltips, windows, trees and more, in a crisp Minecraft style.
-- **Real items**: any `ItemStack` with its animation, enchantment glint and native tooltip, inside ordinary composables.
-- **Resource images and fonts**: use Minecraft resource paths as Compose painters and font families, with resource-pack overrides and automatic reloads.
-- **Container screens**: arrange real menu slots with Compose. Clicking, dragging, shift-clicking and other mods' hooks keep working.
-- **HUD layers**: Compose content over the game view.
-- **Menu sync**: server menu state on the client, and typed requests back to the server.
-- **OpenGL and Vulkan**: follows the game's renderer, including Vulkan on Minecraft 26.2 and 26.3.
+- **Ore UI component library**: a full set of controls inspired by Minecraft: Bedrock Edition's Ore UI — shells, buttons, text and numeric inputs, sliders, tabs, data tables and pagination, code snippets, menus, popovers, nested tooltips, floating windows and tree views.
+- **Themes, sounds & live editor**: built-in Dark and Light color schemes, an in-game color editor with a live 4-page preview, and resource-pack color and sound schemes that reload in place with `F3+T`.
+- **Vector icons & dual fonts**: 50 pixel-aligned SVG vector icons (`OreGlyph` / `OreIcon`) overridable via resource packs, plus two bundled fonts — **Compixel** (pixel) and **Compixel Modern** (modern).
+- **Real items, native drawing & containers**: embed any `ItemStack` (with animations, enchantment glint and vanilla tooltips) or custom native rendering (such as 3D entity previews) directly in Compose; lay out real menu slots with `OreSlotGroup` while clicks, drags, shift-clicks and recipe viewer hooks keep working.
+- **HUD layers & menu sync**: draw Compose overlays over the game view, backed by batched, chunked server-authoritative menu synchronization and typed client actions.
+- **OpenGL & Vulkan support**: follows the game's active graphics backend (with Vulkan supported on 26.2 and 26.3).
 
-## A first screen
+## First screen
 
 ```kotlin
 import androidx.compose.runtime.getValue
@@ -54,26 +53,27 @@ class CounterScreen : ComposeScreen(Component.literal("Counter")) {
 
 ## Supported versions
 
-| Minecraft | Loader | Graphics |
+| Minecraft | Loader | Graphics backend |
 | --- | --- | --- |
-| 1.20.1 | Forge 47.2.18 or newer | OpenGL |
-| 1.21.1 | NeoForge 21.1.1 or newer | OpenGL |
-| 26.1.2 | NeoForge 26.1.2.0-beta or newer | OpenGL |
-| 26.2 | NeoForge 26.2.0.0-beta or newer | OpenGL, Vulkan |
-| 26.3 | NeoForge 26.3.0.0-beta or newer | OpenGL, Vulkan |
+| 1.20.1 | Forge 47.2.18 and newer | OpenGL |
+| 1.21.1 | NeoForge 21.1.1 and newer | OpenGL |
+| 26.1.2 | NeoForge 26.1.2.0-beta and newer | OpenGL |
+| 26.2 | NeoForge 26.2.0.0-beta and newer | OpenGL, Vulkan |
+| 26.3 | NeoForge 26.3.0.0-beta and newer | OpenGL, Vulkan |
 
 ## For players
 
-CompixelUI is a library mod. Install it when a mod you play asks for it: download the file for your Minecraft version from [Releases](https://github.com/Frostbite-time/CompixelUI/releases), alongside a compatible Kotlin runtime mod such as [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge).
+CompixelUI is a library mod — install it when a mod you play requires it. Download the file matching your Minecraft version from [Releases](https://github.com/Frostbite-time/CompixelUI/releases), along with a compatible Kotlin runtime mod (such as [Kotlin for Forge](https://modrinth.com/mod/kotlin-for-forge)).
 
 ## Documentation
 
-- [Getting started](docs/en/getting-started.md): add the dependency and open a screen
-- [Ore UI](docs/en/ore-ui.md) · [Color schemes](docs/en/themes.md) · [Items and tooltips](docs/en/items.md) · [Images and fonts](docs/en/resources.md) · [Container screens](docs/en/inventory.md) · [Screen transitions](docs/en/transitions.md) · [HUD layers](docs/en/hud.md) · [Menu synchronization](docs/en/menu-sync.md)
+- [Getting started](docs/en/getting-started.md): add dependencies and open your first screen
+- [Ore UI](docs/en/ore-ui.md) · [Color schemes](docs/en/themes/colors.md) · [Sound schemes](docs/en/themes/sounds.md)
+- [Items and native drawing](docs/en/items.md) · [Images, icons and fonts](docs/en/resources.md) · [Container screens](docs/en/inventory.md) · [Screen transitions](docs/en/transitions.md) · [HUD layers](docs/en/hud.md) · [Menu synchronization](docs/en/menu-sync.md)
 - [Compatibility](docs/en/compatibility.md) · [Contributing](docs/en/contributing.md) · [Architecture](docs/en/architecture.md)
 
 ## License
 
-CompixelUI is released under the [MIT License](LICENSE). Bundled libraries keep their own licenses; see [third-party notices](THIRD-PARTY-NOTICES.md). Text uses the bundled Compixel font, which combines [Monocraft](https://github.com/IdreesInc/Monocraft) by Idrees Hassan with [GNU Unifont](https://unifoundry.com/unifont/), under the [SIL Open Font License 1.1](module/ui-ore/src/main/resources/dev/compixel/ui/ore/Compixel-OFL.txt).
+CompixelUI is released under the [MIT License](LICENSE). Bundled libraries keep their own licenses; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Default text uses the bundled **Compixel** pixel font ([Monocraft](https://github.com/IdreesInc/Monocraft) + [GNU Unifont](https://unifoundry.com/unifoundry/), [Compixel-OFL.txt](module/ui-ore/src/main/resources/dev/compixel/ui/ore/Compixel-OFL.txt)), alongside the optional **Compixel Modern** font ([Chakra Petch](https://github.com/cadsondemak/chakra-petch) + [IBM Plex Sans SC](https://github.com/IBM/plex), [CompixelModern-OFL.txt](module/ui-ore/src/main/resources/dev/compixel/ui/ore/CompixelModern-OFL.txt)), both under the SIL Open Font License 1.1. Built-in vector glyphs include icons derived from [Pixelarticons](https://github.com/halfmage/pixelarticons) under the [MIT License](module/ui-ore/src/main/resources/assets/compixel/icons/PIXELARTICONS-MIT.txt).
 
 CompixelUI is not an official Minecraft product and is not associated with Mojang or Microsoft.

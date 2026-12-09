@@ -2,11 +2,11 @@
 
 [English](../en/getting-started.md) · [全部指南](../README.md)
 
-本指南为一个 NeoForge 1.21.1 模组接入 CompixelUI，并打开第一个界面。其他 Minecraft 版本的步骤相同，差异见[兼容性](compatibility.md)。
+本指南以 **NeoForge 1.21.1** 为例，带你接入 CompixelUI、打开第一个界面，并掌握与游戏线程交互的基本方式。其他 Minecraft 版本的差异见[兼容性](compatibility.md)。
 
 ## 1. 添加依赖
 
-在模组的 `build.gradle` 中：
+在模组的 `build.gradle` 中配置 Kotlin 与 Compose 插件、仓库和依赖：
 
 ```groovy
 plugins {
@@ -26,7 +26,8 @@ dependencies {
     compileOnly "dev.compixel:compixel-neoforge-1.21.1:${compixel_version}"
     localRuntime "dev.compixel:compixel-neoforge-1.21.1:${compixel_version}"
 
-    // 为 runClient 提供标准 Kotlin 库（若开发环境已加载 Kotlin 运行时模组可省去）。
+    // CompixelUI 不打包 Kotlin：开发期运行客户端需提供 Kotlin 运行库
+    // （若已在 localRuntime 中加载 Kotlin 运行时模组，可省去下面三行）
     additionalRuntimeClasspath "org.jetbrains.kotlin:kotlin-stdlib:2.4.10"
     additionalRuntimeClasspath "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2"
     additionalRuntimeClasspath "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3"
@@ -35,31 +36,35 @@ dependencies {
 kotlin { jvmToolchain(21) }
 ```
 
-在 `gradle.properties` 中，填入 [Releases](https://github.com/Frostbite-time/CompixelUI/releases) 上的最新版本：
+在 `gradle.properties` 中填入 [Releases](https://github.com/Frostbite-time/CompixelUI/releases) 上的最新版本：
 
 ```properties
 compixel_version=<version>
 kotlin.stdlib.default.dependency=false
 ```
 
-`compileOnly` 会自动引入 Compose 运行时、AndroidX 编译依赖（来自 `google()`）以及 Kotlin 库；`additionalRuntimeClasspath` 在 `runClient` 中提供标准 Kotlin 库（如果你的开发环境已经在 `localRuntime` 中加载了 Kotlin 运行时模组，可直接使用它）。CompixelUI 作为独立模组安装，不要用 Jar-in-Jar 打进你的 JAR。
+- `compileOnly` 会通过 Maven 自动引入 Compose、Skiko 与 AndroidX 编译依赖（来自 `google()`）。
+- **CompixelUI 不内置 Kotlin 运行库**，请勿使用 Jar-in-Jar 把 CompixelUI 或 Kotlin 打进你的模组 JAR。
+- **可选（F8 组件展厅）**：希望在开发客户端按 `F8` 预览全部内置控件时，再加一行 `localRuntime "dev.compixel:compixel-neoforge-1.21.1:${compixel_version}:development"`。
 
-## 2. 声明依赖
+## 2. 声明模组依赖
 
-在 `src/main/resources/META-INF/neoforge.mods.toml` 中，换成你的模组 ID，版本与上面相同：
+在 `src/main/resources/META-INF/neoforge.mods.toml` 中声明对 `compixel` 的依赖（将 `examplemod` 替换为你的模组 ID）：
 
 ```toml
 [[dependencies.examplemod]]
 modId = "compixel"
 type = "required"
-versionRange = "[<version>]"
+versionRange = "[0.3.0,)"
 ordering = "AFTER"
 side = "CLIENT"
 ```
 
-如果用到[菜单同步](menu-sync.md)，它也在服务端运行，请改为 `side = "BOTH"`。
+如果模组还使用了[菜单同步](menu-sync.md)或[容器快捷转移路由](inventory.md)，请改为 `side = "BOTH"`。
 
-## 3. 打开界面
+## 3. 打开第一个界面
+
+继承 `ComposeScreen` 并实现 `@Composable fun Content()`。打开屏幕时，CompixelUI 会自动应用 `OreDesign` 主题，无需手动包裹 `OreTheme`：
 
 ```kotlin
 import androidx.compose.runtime.Composable
@@ -68,6 +73,7 @@ import androidx.compose.ui.unit.dp
 import dev.compixel.forge.ComposeScreen
 import dev.compixel.host.gameState
 import dev.compixel.ui.ore.button.OreButton
+import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.layout.OreScreen
 import net.minecraft.network.chat.Component
@@ -78,9 +84,18 @@ class CounterScreen : ComposeScreen(Component.literal("计数器")) {
     @Composable
     override fun Content() {
         val clicks by gameState { count }
-        OreScreen("计数器", maxWidth = 160.dp, maxHeight = 78.dp) {
+        OreScreen(
+            title = "计数器",
+            maxWidth = 176.dp,
+            maxHeight = 88.dp,
+            onClose = ::requestClose,
+        ) {
             OreText("已点击 $clicks 次")
-            OreButton("点我", onClick = { gameThread.post { count++ } })
+            OreButton(
+                text = "点我",
+                onClick = { gameThread.post { count++ } },
+                style = OreButtonStyle.Primary,
+            )
         }
     }
 }
@@ -88,13 +103,17 @@ class CounterScreen : ComposeScreen(Component.literal("计数器")) {
 
 ![点击三次后的计数器界面](../assets/counter-zh-CN.png)
 
-在客户端代码中用 `Minecraft.getInstance().setScreen(CounterScreen())` 打开它，例如在按键绑定的处理函数里。`ComposeScreen` 就是普通的 Minecraft 界面，`OreScreen` 负责绘制面板和标题。界面代码放在仅客户端加载的类里，专用服务器就不会加载它。
+在客户端代码中像原版 `Screen` 一样打开它（如按键回调中）：
 
-界面和它的内容都运行在游戏线程，Compose 只重绘变化的部分。在 `Content` 或其他可组合项中调用 `gameState`，它会立即读取数据，之后每刻更新；`gameThread.post` 提交的代码在 Compose 处理完点击后执行。这里计数保存在界面里：点击时加一，下一帧 `clicks` 就显示新的计数。
+```kotlin
+Minecraft.getInstance().setScreen(CounterScreen())
+```
 
-## 4. 显示游戏数据
+在界面按钮回调里请通过 `requestClose()` 关闭界面，它会正确返回上一级 `parent` 并触发[进出场动画](transitions.md)。界面类放在仅客户端加载的代码中，专用服务器就不会触碰它。
 
-`gameState` 的代码块和提交的代码块都运行在游戏线程，可以使用玩家、物品堆等游戏对象。下面的界面显示玩家主手中的物品，点击按钮时丢出一个：
+## 4. 安全读写游戏状态
+
+Compose 仅在所读取的状态变化时重组。不要在 `@Composable` 中直接访问 `Player`、实体、方块实体或可变 `ItemStack`，而是使用成对的 `gameState` 与 `gameThread.post`：
 
 ```kotlin
 data class HeldItem(val name: String, val count: Int)
@@ -106,40 +125,45 @@ class HandScreen : ComposeScreen(Component.literal("手持物品")) {
             val stack = Minecraft.getInstance().player?.mainHandItem ?: ItemStack.EMPTY
             HeldItem(stack.hoverName.string, stack.count)
         }
-        OreScreen("手持物品", maxWidth = 180.dp, maxHeight = 84.dp) {
+        OreScreen("手持物品", maxWidth = 196.dp, maxHeight = 90.dp, onClose = ::requestClose) {
             OreText("${held.name} × ${held.count}")
-            OreButton("丢出一个", onClick = { gameThread.post { Minecraft.getInstance().player?.drop(false) } })
+            OreButton("丢出一个", onClick = {
+                gameThread.post { Minecraft.getInstance().player?.drop(false) }
+            })
         }
     }
 }
 ```
 
-用 `Minecraft.getInstance().setScreen(HandScreen())` 打开它。
-
-| API | 何时运行 |
+| API | 用法与行为 |
 | --- | --- |
-| `val x by gameState(intervalTicks, keys) { … }` | 在可组合项中调用。代码块立即在游戏线程读取第一个值，之后每 `intervalTicks` 刻（默认 1）以及提交的代码执行后更新。键或间隔改变时立即读取新的值；离开组合时结束订阅。 |
-| `gameThread.post { … }` | 把代码块交给游戏线程，任意线程都可调用，通常在 UI 回调中。界面已关闭或已有 64 个代码块排队时返回 `false`。 |
-| `Content()` | 在游戏线程，它读取的值变化时 |
+| `val x by gameState(intervalTicks, keys) { ... }` | 在游戏线程采样游戏数据并转成 Compose `State`。默认每 `1` 刻更新一次，也在 `gameThread.post` 执行后立即刷新；`keys` 变化时立刻重采。 |
+| `gameThread.post { ... }` | 将回调切回游戏线程执行（深层子组件可用 `LocalGameThread.current.post`）。点击或按键期间提交的任务会在本次事件返回前执行并立刻刷新 UI；其他时机则在下一刻执行。 |
 
-点击、按键或输入文字时提交的代码，会在这次事件返回前执行，随后重新读取所有 `gameState`，和原版按钮一样立即生效，下一帧就能看到结果。其他时候提交的代码（例如在协程里）在下一刻执行，那一刻同样会重新读取全部状态。由代码块提交的代码块要等到下一轮。
+使用时的三条约定：
 
-读取 `gameState` 属性只取最新值，不会运行代码块；值变化时，Compose 重绘读取它的部分。代码块应返回数字、字符串、数据类等不可变值，不要返回实体、菜单、物品堆等游戏对象；值没有变化时不会重绘。代码块只读取游戏状态，需要彼此一致的值放在同一个代码块里读取。需要服务端处理的请求，仍在提交的代码块中通过[菜单同步](menu-sync.md)或你自己的数据包发送。
+1. `gameState` 闭包只做读取，返回基本类型、`String` 或不可变 `data class`（不要返回 `Player`、菜单或 `ItemStack`）。
+2. 彼此需要一致的值放在同一个 `gameState` 闭包中一次读完；值不变时不会触发重绘。
+3. 涉及服务端数据的修改，在 `gameThread.post` 中通过[菜单同步](menu-sync.md)或你的网络包发给服务端处理。
 
-每个 `gameState` 在内容首次组合时就读取真实值，第一帧不需要占位值。界面关闭时，尚未执行的代码会被丢弃，内容保留最后的值用于退场；再次打开时重新读取。在按钮中调用 `requestClose()` 可以关闭界面，界面会在这次点击返回前关闭。
+`ComposeMenuScreen`、`ComposeInventoryScreen` 与 `ComposeHudLayer` 均使用同一套 `gameState` / `gameThread.post`（配合 `androidx.compose.runtime.getValue`）。
 
-会变化的游戏数据通过 `gameState` 读取：在可组合项里直接读取玩家或物品堆，Compose 不会知道它们何时变化。关闭或切换界面用 `gameThread.post` 或 `requestClose()`，让操作在 Compose 处理完回调后执行。`ComposeMenuScreen`、`ComposeInventoryScreen` 和 `ComposeHudLayer` 以同样的方式用于[菜单与容器界面](inventory.md#显示菜单状态)和 [HUD 层](hud.md)。使用委托时导入 `dev.compixel.host.gameState` 和 `androidx.compose.runtime.getValue`。
+## 5. 可选：自定义缩放比例
 
-## 5. 发布
+默认 `1 dp` 对应 Minecraft 的 `1` 个 GUI 逻辑单位，界面大小自动跟随玩家视频设置中的 GUI 缩放。如果高密度界面希望在高缩放档位下更紧凑，可重写 `guiUnitsPerDp`：
 
-玩家安装你的模组时，还需要一并安装对应 Minecraft 版本的 CompixelUI（可在 [Releases](https://github.com/Frostbite-time/CompixelUI/releases) 下载）以及兼容的 Kotlin 运行时模组（例如 Kotlin for Forge）。
+```kotlin
+override fun guiUnitsPerDp(framebufferWidth: Int, framebufferHeight: Int, guiScale: Int): Float =
+    if (guiScale > 1) (guiScale - 1f) / guiScale else 1f
+```
+
+## 6. 发布说明
+
+玩家安装你的模组时，需同时安装对应 Minecraft 版本的 **CompixelUI**（见 [Releases](https://github.com/Frostbite-time/CompixelUI/releases)）以及兼容的 **Kotlin 运行时模组**（例如 Kotlin for Forge）。
 
 ## 下一步
 
-- [Ore UI](ore-ui.md)：所有控件及示例
-- [物品与提示](items.md)：在界面中显示真实物品
-- [图片与字体](resources.md)：来自资源包的图片与字体
-- [容器界面](inventory.md)：带槽位的菜单
-- [进出场动画](transitions.md)：为界面添加入场与退场动画
-- [HUD 层](hud.md)：游戏画面上的 Compose 内容
-- [菜单同步](menu-sync.md)：服务端状态与客户端请求
+- [Ore UI](ore-ui.md)：全套内置控件与 F8 组件展厅
+- [配色](themes/colors.md) · [音效方案](themes/sounds.md)：主题系统与资源包定制
+- [物品与原生绘制](items.md) · [图片、图标与字体](resources.md)：物品图标、3D 原生绘制、SVG 与字体
+- [容器界面](inventory.md) · [进出场动画](transitions.md) · [HUD 层](hud.md) · [菜单同步](menu-sync.md)

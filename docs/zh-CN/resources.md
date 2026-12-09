@@ -1,18 +1,18 @@
-# 图片与字体资源
+# 图片、图标与字体
 
 [English](../en/resources.md) · [全部指南](../README.md)
 
-在 Compose 中直接使用 Minecraft 资源路径。CompixelUI 从当前资源包中读取图片和字体，资源重载时自动更新。
+在 Compose 中可直接使用 Minecraft 资源路径加载位图、单色 SVG 矢量图标与 TTF/OTF 字体。资源按当前资源包优先级解析，在多界面和 HUD 间自动共享，按 **F3+T** 重载资源包时原地更新且不丢失输入或滚动状态。
 
-## 显示图片
+> 下列函数可从 `dev.compixel.forge.resources` 导入（支持字符串与原生资源标识）；不依赖 Minecraft 的共享模块可从 `dev.compixel.ui.resources` 导入（接收带命名空间的字符串路径）。省略命名空间时默认解析为 `minecraft:`。
 
-将图片放在 `src/main/resources/assets/examplemod/textures/gui/logo.png`，然后使用它的资源路径：
+## 位图图片：`painterResource`
+
+将图片放到 `assets/examplemod/textures/gui/logo.png`，直接按完整路径（含扩展名、不含 `assets/`）加载为标准 Compose `Painter`：
 
 ```kotlin
 import androidx.compose.foundation.Image
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.FilterQuality
 import dev.compixel.forge.resources.painterResource
 
 @Composable
@@ -22,87 +22,116 @@ fun Logo() {
         contentDescription = "Logo",
         modifier = Modifier.size(32.dp),
     )
+
+    // 需要平滑缩放的高清插画可显式指定 FilterQuality（默认 None 保持像素锐利）
+    Image(
+        painter = painterResource("examplemod:textures/gui/banner.png", filterQuality = FilterQuality.Low),
+        contentDescription = "Banner",
+    )
 }
 ```
 
-在 `ComposeScreen`、菜单界面或 `ComposeHudLayer` 中调用即可。宿主自动提供资源系统，弹出菜单和对话框中也可以使用。消费者不需要准备加载器、写 `remember` 或注册重载监听器。
+除字符串外，也接受各版本的原生资源标识：
 
-返回值是标准 Compose `Painter`：`Image` 的尺寸、`contentScale`、透明度、`colorFilter`，以及 `Modifier.paint`，都照常工作。固有尺寸就是图片的像素尺寸。PNG、JPEG、WebP 等 Skia 支持的位图格式使用同一个 API。
-
-## 路径
-
-- `examplemod:textures/gui/logo.png` 对应 `assets/examplemod/textures/gui/logo.png`。
-- 路径包含扩展名，不包含 `assets/`。
-- 省略命名空间时使用 `minecraft`，例如 `"textures/block/stone.png"` 读取原版石头纹理。
-- Minecraft、你的模组、其他模组以及资源包中的图片遵循同一套查找规则。
-
-函数也接受游戏的原生资源标识：
-
-| Minecraft | 资源标识 |
+| Minecraft | 原生资源标识 |
 | --- | --- |
 | 1.20.1 | `ResourceLocation("examplemod", "textures/gui/logo.png")` |
 | 1.21.1 | `ResourceLocation.fromNamespaceAndPath("examplemod", "textures/gui/logo.png")` |
 | 26.x | `Identifier.fromNamespaceAndPath("examplemod", "textures/gui/logo.png")` |
 
-所有版本都导入 `dev.compixel.forge.resources.painterResource`。
+资源缺失或损坏时会显示紫黑棋盘占位图并记录警告，重载修复后自动恢复。
 
-## 缩放
+## SVG 矢量图标：`OreIcon` 与 `vectorIconResource`
 
-默认使用最近邻采样，让 Minecraft 像素图在缩放后保持清晰。需要平滑缩放插画时：
+![内置 50 枚像素对齐 SVG 矢量图标展厅](../assets/icons-gallery-zh-CN.png)
+
+### 使用内置图标与自定义 SVG
+
+`OreGlyph` 提供 50 枚覆盖导航、操作、控件、状态、安全与文件的内置 SVG 图标；也可以直接传入你模组的单色 SVG 资源路径（如 `assets/examplemod/icons/16/wrench.svg`）：
 
 ```kotlin
-val painter = painterResource(
-    "examplemod:textures/gui/illustration.png",
-    filterQuality = androidx.compose.ui.graphics.FilterQuality.Low,
-)
+import dev.compixel.forge.resources.vectorIconResource
+import dev.compixel.ui.ore.display.OreGlyph
+import dev.compixel.ui.ore.display.OreIcon
+
+// 内置图标（自动继承前景色、垂直投影与槽位尺寸）
+OreIcon(OreGlyph.Save)
+OreIcon(OreGlyph.Gear, modifier = Modifier.size(16.dp), color = OreTheme.colors[OreColors.indicator])
+OreIcon(OreGlyph.Star, shadowColor = Color.Transparent) // 按需关闭垂影
+
+// 模组自定义单色 SVG 路径
+OreIcon("examplemod:icons/16/wrench.svg")
+
+// 或手动加载为 VectorIcon
+val wrench = vectorIconResource("examplemod:icons/16/wrench.svg")
 ```
 
-## 资源包和重载
+若只需在代码中内联简单 16×16 像素图案，也可使用 `OrePixelArt` 配合 `OreIcon(art)`。
 
-Minecraft 选择优先级最高的资源。资源包提供相同的 `assets/<命名空间>/<路径>` 文件，就能替换图片。F3+T 或切换资源包会自动更新图片，包括尺寸变化。Compose 会话保持打开，已经输入的文字、滚动位置和菜单状态都会保留。
+### 资源包覆写内置图标
 
-资源缺失或无法解码时显示紫黑棋盘，并在日志中给出警告。之后的重载提供了有效文件，图片就会自动恢复。
+全部 50 枚内置图标均通过资源包栈加载，路径为 `assets/compixel/icons/16/<iconId>.svg`。资源包放入同名 SVG 并按 **F3+T** 即可覆盖：
 
-使用同一路径的可组合项共享一份解码后的图片。最后一个使用者离开组合时，图片移出缓存；已有的录制帧继续保留它的像素。消费者不需要关闭 `Painter` 或图片。
+- **导航（12）**：`arrow-up`、`arrow-right`、`arrow-down`、`arrow-left`、`chevron-up`、`chevron-right`、`chevron-down`、`chevron-left`、`menu`、`overflow-horizontal`、`overflow-vertical`、`home`
+- **基础操作（11）**：`add`、`subtract`、`close`、`checkmark`、`search`、`edit`、`delete`、`copy`、`undo`、`redo`、`renew`
+- **控件与窗口（9）**：`settings`、`settings-adjust`、`filter`、`sort`、`play`、`pause`、`stop`、`maximize`、`minimize`
+- **状态反馈（5）**：`checkmark-outline`、`information`、`error`、`warning`、`help`
+- **开关与安全（7）**：`locked`、`unlocked`、`view`、`view-off`、`pin`、`bookmark`、`star`
+- **文件与数据（6）**：`folder`、`document`、`save`、`download`、`upload`、`link`
 
-## 替换 Ore 字体
+## 双内置字体与自定义字体
 
-Ore 内置两套字体，均通过 Minecraft 资源管理器自动读取：
+### 切换与覆写内置字体
 
-```text
-assets/compixel/font/compixel.ttf
-assets/compixel/font/compixel_modern.ttf
+Ore 内置两套独立字体，资源包可分别通过以下路径替换为任意有效的 TTF / OTF 字体文件：
+
+| 字体样式 | 资源路径 | 特点 |
+| --- | --- | --- |
+| `OreFontStyle.Pixel`（默认） | `assets/compixel/font/compixel.ttf` | 像素字体，契合 Minecraft 原版画面 |
+| `OreFontStyle.Modern` | `assets/compixel/font/compixel_modern.ttf` | 方正现代体，适合密集表格与长段文本 |
+
+| 像素体（`OreFontStyle.Pixel`） | 现代体（`OreFontStyle.Modern`） |
+| :---: | :---: |
+| ![Minecraft 中的 Compixel 像素字体](../assets/font-pixel-zh-CN.png) | ![Minecraft 中的 Compixel Modern 现代字体](../assets/font-modern-zh-CN.png) |
+
+在代码中可按子树或单段文字切换字体：
+
+```kotlin
+// 切换子树默认字体
+OreTheme(fontStyle = OreFontStyle.Modern) {
+    OreText("这段区域使用现代体")
+}
+
+// 单段文字指定字体族
+OreText("现代正文", fontFamily = OreTheme.fonts.modern)
 ```
 
-`compixel.ttf` 为默认的 Java 版像素字体（`OreFontStyle.Pixel`），`compixel_modern.ttf` 为按需启用的方角现代字体（`OreFontStyle.Modern` / `OreTheme.fonts.modern`）。资源包可以分别覆盖其中任意一个文件。
+> 这两套字体是独立的 UI 字体文件，不会读取 Minecraft 原版的位图 `font/*.json`；只想修改 Ore 字体时，直接覆盖上述 `.ttf` 路径即可。
 
-自带字体在模组发布包中仍以 XZ 压缩保存。启动时 CompixelUI 将它解压到一个必需、隐藏且位于 MC 资源包栈底部的内置资源包中。MC 资源管理器对外提供普通 TTF 路径，并统一处理资源包优先级和重载。
-
-在该路径放入有效的 TTF 或 OTF 文件。F3+T 或切换资源包后，Ore 文本、输入框、菜单和对话框会原地更新，保留正在编辑的内容等界面状态。移除资源包后恢复自带字体；替换文件损坏时记录警告并回退到自带字体，下次重载时重试。
-
-这是独立的 UI 字体资源，不会转换 Minecraft 的 `font/*.json` 提供者或位图字形。只修改 MC 原生字体的资源包，还需要提供上述文件才能修改 Ore。
-
-`OreTypography` 中 `fontFamily` 为 null 的样式会继承该资源字体。自定义字号、行高可以保存在长期持有或记忆的 `OreTypography` 中；显式指定的字体族仍由使用方控制。桌面宿主继续使用自带字体。
-
-## 使用其他字体
-
-将字体放在 `assets/examplemod/font/body.ttf`，使用完整资源路径：
+### 加载自定义字体：`fontResource`
 
 ```kotlin
 import dev.compixel.forge.resources.fontResource
 
-val font = fontResource("examplemod:font/body.ttf")
-OreText("Hello", style = OreTheme.typography.body.copy(fontFamily = font))
+val mono = fontResource("examplemod:font/terminal.ttf", fallback = OreTheme.fonts.pixel)
+OreText("SYS-OK 0x4F2A", fontFamily = mono)
 ```
 
-`fontResource` 返回普通 Compose `FontFamily`，可用于 `TextStyle`、输入框或其他设计系统的排版，包括 Material3。它和 `painterResource` 一样接受游戏原生资源标识。文件缺失或损坏时使用 `FontFamily.Default`，也可以通过 `fallback` 指定回退字体。没有资源源的宿主同样使用该回退值。
+`fontResource` 返回标准 Compose `FontFamily`，文件缺失或损坏时自动回退到 `fallback`（默认 `FontFamily.Default`）。
 
-多个组合共享解码后的字体族。重载后，变化的字体字节会得到新的 Compose 字体标识，已有文本会使用新字体重新测量和绘制。使用方无需关闭返回的字体族。
+## 扩展：自定义资源类型
 
-## 共享内容和自定义宿主
+如果希望把模组自己的文本或二进制资源也纳入同一套共享缓存与 `F3+T` 热重载，可定义一个稳定的 `ResourceType<T>` 单例，通过 `LocalResources.current` 读取：
 
-不依赖 Minecraft 的共享内容可以导入 `dev.compixel.ui.resources.painterResource` 或 `dev.compixel.ui.resources.fontResource`，使用带命名空间的完整字符串路径。Minecraft 宿主会自动提供 `LocalResources`。
+```kotlin
+import dev.compixel.ui.resources.LocalResources
+import dev.compixel.ui.resources.ResourceType
 
-自定义宿主通过 `LocalResources` 提供 `UiResources`，并用自己的 `ResourceSource` 读取文件。资源源返回编码后的文件字节，路径不存在时返回 null。资源变化后，在宿主的 UI 线程调用 `UiResources.reload()`。这些 UI 契约位于 `ui-core`，宿主只负责文件访问和重载通知。
+private object Utf8TextResource : ResourceType<String> {
+    override fun decode(path: String, bytes: ByteArray): String = bytes.toString(Charsets.UTF_8)
+}
 
-其他资源类型可以实现 `ResourceType<T>`，通过 `UiResources.load(path, type)` 读取。解码器应使用稳定的实例。组合使用期间，每个路径与类型的组合共享一个解码结果；失败结果也会缓存，重载后重试。解码器及返回值负责其存储的生命周期，缓存淘汰不会关闭仍被使用方或录制帧持有的值。
+@Composable
+fun textResource(path: String): String? =
+    LocalResources.current?.load(path, Utf8TextResource)?.getOrNull()
+```

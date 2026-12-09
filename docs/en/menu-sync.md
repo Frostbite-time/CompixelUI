@@ -2,25 +2,25 @@
 
 [简体中文](../zh-CN/menu-sync.md) · [All guides](../README.md)
 
-Menu sync keeps the state of a server-side menu on the client, and carries typed requests from the client back to the server. CompixelUI batches, splits and acknowledges the traffic; your menu keeps its own rules about who may change what.
+Menu synchronization keeps server-side menu state mirrored on the client and delivers typed client action requests back to the server. Batching, chunking and acknowledgments are handled by CompixelUI; your server menu remains the authority on who can change what.
 
 ```mermaid
 sequenceDiagram
     participant S as Server menu
     participant C as Client menu
     S->>C: Full snapshot when the menu opens
-    loop While the menu is open
-        S->>C: Changed values, in batches
+    loop While open
+        S->>C: Changed values, batched
     end
-    C->>S: Request, such as set.enabled = false
-    S-->>C: Result: applied, rejected, …
+    C->>S: Request, e.g. set.enabled = false
+    S-->>C: Result: APPLIED / REJECTED ...
 ```
 
-Install CompixelUI on both the server and the client, and declare the dependency with `side = "BOTH"`. Menu sync has no UI code, so it runs on a dedicated server.
+Both server and client must have CompixelUI installed, with `side = "BOTH"` in your mod dependency metadata. Menu synchronization contains zero UI code and runs safely on dedicated servers.
 
-## Declare the state
+## Declare state & actions
 
-Implement `SyncedMenu` on your menu and describe its fields in a `SyncSchema`:
+Implement `SyncedMenu` on your menu, describe synced fields with `SyncSchema`, and register typed client requests with `MenuAction`:
 
 ```java
 abstract class PowerMenu extends AbstractContainerMenu implements SyncedMenu {
@@ -46,6 +46,7 @@ abstract class PowerMenu extends AbstractContainerMenu implements SyncedMenu {
         this.energy = energy;
         this.enabled = enabled;
     }
+
     public boolean requestEnabled(boolean value) { return sync.request(SET_ENABLED, value).queued(); }
 
     protected abstract boolean mayConfigure(ServerPlayer player);
@@ -53,34 +54,34 @@ abstract class PowerMenu extends AbstractContainerMenu implements SyncedMenu {
 }
 ```
 
-- On the server, call `captureMachine` whenever the machine changes. The new values reach every client viewing the menu.
-- On the client, call `requestEnabled` from the game thread, for example in the `handle` of a `ComposeMenuScreen`. `true` means the request was queued, not that it succeeded.
-- The action handler runs on the server. Check permissions there, then change the machine.
+- **Server**: call `captureMachine` whenever machine state changes; new values sync to every client viewing the menu.
+- **Client**: call `requestEnabled` on the game thread (for example inside `gameThread.post { ... }` from a button callback); returning `true` means the request was queued.
+- **Authorization**: action handlers run on the server — validate player permissions before mutating machine state.
 
-Imports are in `dev.compixel.sync.state` (schemas and codecs), `dev.compixel.sync.action` (requests and results), `dev.compixel.sync.session` (status) and `dev.compixel.forge.sync` (menu binding).
+Related types live in `dev.compixel.sync.state` (schemas and codecs), `dev.compixel.sync.action` (requests and results), `dev.compixel.sync.session` (status) and `dev.compixel.forge.sync` (menu binding).
 
-## Values
+## Values & codecs
 
-Getters must return immutable, non-null values. To change a value, replace it; don't mutate it in place.
+Getters must return non-null, immutable values; replace fields rather than mutating objects in place.
 
-| Codec | For |
+| Codec | Use |
 | --- | --- |
-| `SyncCodecs.INT`, `LONG`, `BOOLEAN`, `UUID` | Plain values |
+| `SyncCodecs.INT`, `LONG`, `BOOLEAN`, `UUID` | Primitives & UUID |
 | `SyncCodecs.STRING` | Strings |
 | `SyncCodecs.enumeration(MyEnum.class)` | Enums with up to 256 constants |
-| `SyncCodec.of(id, writer, reader)` | Your own types |
-| `MinecraftSyncCodecs.registry(id, streamCodec)` | Minecraft values such as `ItemStack` |
+| `SyncCodec.of(id, writer, reader)` | Custom types |
+| `MinecraftSyncCodecs.registry(id, streamCodec)` | Minecraft types such as `ItemStack` |
 
 ```java
 private static final SyncCodec<ItemStack> ITEM =
     MinecraftSyncCodecs.registry("example:item/1", ItemStack.OPTIONAL_STREAM_CODEC);
 ```
 
-On Forge 1.20.1, use `MinecraftSyncCodecs.buffer(id, codec)` with a `FriendlyByteBuf` codec instead. Change a codec's ID or the schema version whenever its wire format changes.
+On Forge 1.20.1, use `MinecraftSyncCodecs.buffer(id, codec)` with a `FriendlyByteBuf`-based codec instead. Bump the codec ID or schema version whenever the wire format changes.
 
-## Collections
+## Collections & incremental maps
 
-`keyedCollection` syncs a list whose entries have unique keys. For large collections with frequent small changes, use a `SyncMap` with `keyedMap`: only changed entries are sent.
+Use `keyedCollection` for small lists with unique keys. For large collections where only a few entries change at a time, pair `SyncMap` with `keyedMap` so only deltas are sent:
 
 ```java
 final class CatalogState {
@@ -100,25 +101,23 @@ final class CatalogState {
 }
 ```
 
-A map has no order; sort it where you display it. `current.forEachChange(previous, handler)` lists what changed between two versions. On the client, `sync.onUpdate(menu -> …)` runs once a complete update has arrived.
+`SyncMap` does not guarantee iteration order — sort entries when displaying them. Use `current.forEachChange(previous, handler)` to inspect changes between snapshots. On the client, `sync.onUpdate(menu -> ...)` fires whenever a complete update is applied.
 
-## Requests and results
+## Action results & rate limits
 
-`request(action, value)` returns an `ActionSubmission`. If it wasn't queued, `failure()` says why:
+`request(action, value)` returns an `ActionSubmission`. When queueing fails, `failure()` reports why (`actual()` and `limit()` provide the sizes; requests are not retried automatically):
 
-| Failure | Meaning |
+| Failure reason | Meaning |
 | --- | --- |
-| `BODY_BYTES`, `CODEC` | The value is too large or invalid for this action. |
-| `NOT_READY`, `CLOSED`, `TRANSPORT_UNAVAILABLE`, `UNKNOWN_ACTION` | The menu or connection can't take requests now. |
+| `BODY_BYTES`, `CODEC` | Payload exceeds the limit or failed encoding |
+| `NOT_READY`, `CLOSED`, `TRANSPORT_UNAVAILABLE`, `UNKNOWN_ACTION` | Menu or connection cannot accept the request right now |
 
-`actual()` and `limit()` give the sizes involved. Nothing is retried automatically.
+Action payloads default to an 8 KiB limit; for larger payloads, pass an explicit limit to `MenuAction.of(id, codec, maxBytes, handler)` and CompixelUI will split large payloads across packets automatically.
 
-An action's value can be up to 8 KiB. To allow more, declare a maximum with `MenuAction.of(id, codec, maxBytes, handler)`: larger values are sent in parts, and the server refuses any value above the maximum.
+Register `onActionResult(listener)` before opening the menu to receive server `ActionStatus` replies: `APPLIED`, `REJECTED`, `INVALID`, or `THROTTLED` (more than 16 requests per tick from the same player). Updated state still arrives through the normal sync stream.
 
-Register `onActionResult(listener)` before the menu opens to hear back from the server. Each `ActionResult` has an `ActionStatus`: `APPLIED`, `REJECTED`, `INVALID` or `THROTTLED`, the last for requests beyond 16 that one player starts in one tick. The new state itself arrives through normal syncing. Rejections are also logged, at most once per 100 ticks per menu.
+## Sync timing & progress
 
-## When the state arrives
+The server sends a full snapshot when the menu opens, followed by incremental updates. Large states (such as storage networks holding tens of thousands of item types) stream smoothly across ticks without starving other game traffic, and every update applies atomically so the UI never sees half-updated state.
 
-The server sends the state when the menu opens, then the values that change. A small state arrives together with the menu. A large one, such as a storage holding tens of thousands of different items, arrives in parts over the next ticks while the rest of the game's traffic keeps moving; a single value larger than a packet is split the same way. Each update takes effect all at once, so the UI never shows half of one.
-
-`hasSnapshot()` becomes true once the first complete state has arrived, and stays true while later updates arrive. `status()` returns a `SyncStatus`, and `statistics()` reports progress.
+Once the initial snapshot lands, `hasSnapshot()` becomes `true` (and stays `true` during subsequent updates); inspect `status()` and `statistics()` for live state and progress.

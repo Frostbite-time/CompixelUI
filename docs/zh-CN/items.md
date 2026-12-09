@@ -1,26 +1,35 @@
-# 物品与提示
+# 物品与原生绘制
 
 [English](../en/items.md) · [全部指南](../README.md)
 
-CompixelUI 能在 Compose 中绘制真实的 Minecraft 物品：模型、动画和附魔光效与物品栏里完全一致，还能显示游戏原版的物品提示。
+CompixelUI 可以把 Minecraft 原生渲染的物品图标、富文本物品提示，以及任意自定义原生画面（如 3D 实体、方块模型）直接放进 Compose 布局中，正常参与裁切、缩放、透明度与叠放次序。
 
-![物品目录，显示一把附魔钻石剑的提示](../assets/items-zh-CN.png)
+![包含 48 件物品与附魔钻石剑原版悬浮提示的物品目录](../assets/items-zh-CN.png)
 
-## 显示物品
+## 物品图标：`ItemIcon` 与 `MinecraftItemIcon`
 
-在游戏线程用 `ItemIcon.snapshot` 为每个物品堆拍下快照，再把图标交给 Compose：
+使用物品图标分两步：在游戏线程创建不可变的 `ItemIcon` 快照句柄，再在 `@Composable` 中用 `MinecraftItemIcon` 渲染：
 
 ```kotlin
-class ItemCatalogScreen(stacks: List<ItemStack>) : ComposeScreen(Component.literal("物品目录")) {
-    private val icons = stacks.map { ItemIcon.snapshot(it) }
+class ItemCatalogScreen : ComposeScreen(Component.literal("物品目录")) {
+    // 在构造函数或 gameState 读取闭包中（游戏线程）创建快照句柄
+    private val icons = listOf(
+        ItemStack(Items.DIAMOND_SWORD),
+        ItemStack(Items.ENCHANTED_GOLDEN_APPLE),
+        ItemStack(Items.COMPASS),
+    ).map { ItemIcon.snapshot(it) }
 
     @Composable
     override fun Content() {
-        OreScreen("物品目录", maxWidth = 176.dp, maxHeight = 110.dp) {
-            LazyVerticalGrid(GridCells.FixedSize(18.dp)) {
-                items(icons) { icon ->
-                    MinecraftItemTooltip(icon) {
-                        OreSlot { MinecraftItemIcon(icon, Modifier.fillMaxSize()) }
+        OreScreen(title = "物品目录", onClose = ::requestClose) {
+            OreSlotGroup {
+                Row {
+                    icons.forEach { icon ->
+                        MinecraftItemTooltip(icon) {
+                            OreSlot {
+                                MinecraftItemIcon(icon, Modifier.size(16.dp))
+                            }
+                        }
                     }
                 }
             }
@@ -29,97 +38,101 @@ class ItemCatalogScreen(stacks: List<ItemStack>) : ComposeScreen(Component.liter
 }
 ```
 
-界面在游戏线程创建，所以可以在构造时拍下快照。会随游戏变化的图标则应放进 `gameState` 的代码块，它在游戏线程运行。
+- `ItemIcon.snapshot(stack)` 必须在游戏线程调用且 `stack` 不能为空；物品未变时请尽量复用同一个 `ItemIcon` 实例，不要每帧重建。
+- `MinecraftItemIcon` 默认最小尺寸为 `16 × 16 dp`，可用 `Modifier.size(...)` 放大或缩小。
+- 若需要展示容器菜单里的实时槽位，请直接使用[容器界面](inventory.md)的 `ComposeMenuSlots`。
 
-- `MinecraftItemIcon` 和其他可组合项一样，可以调整大小、裁剪、旋转或设置透明度。
-- 指针停留 500 毫秒后，`MinecraftItemTooltip` 显示物品提示。提示由 Minecraft 自己绘制，其他模组添加的提示行也会出现。
-- 图标持有物品堆的一份副本。物品不变时重复使用同一个图标，变化后再拍新的快照。
+### 自定义 16×16 图标：`ItemIcon.drawn`
 
-这些类型位于 `dev.compixel.forge.item`。
-
-## 动画
-
-图标会自动跟随游戏：附魔光效、动态纹理、指南针、时钟和冷却遮罩。需要不同行为时，给 `snapshot` 传入刷新策略：
-
-| 策略 | 何时重绘 |
-| --- | --- |
-| `NativeRefresh.AUTO`（默认） | 物品有动画（如附魔光效、动态纹理）时每个游戏刻；否则在外观变化时 |
-| `NativeRefresh.GAME_TICK` | 每个游戏刻 |
-| `NativeRefresh.FRAME` | 每一帧 |
-| `NativeRefresh.every(ms)` | 固定间隔，16 到 60,000 毫秒 |
-| `NativeRefresh.STATIC` | 从不，保留第一帧画面 |
-
-有动画的图标每个游戏刻重绘一次，与 Minecraft 播放纹理动画的频率相同。如果某个物品的自定义渲染器在模型不变的情况下播放动画，请使用 `GAME_TICK`；只有需要比这更快变化的绘制才使用 `FRAME`。
-
-`NativeRefresh` 位于 `dev.compixel.forge.drawing`，供物品图标和矩形绘制共用。
-
-## 自绘图标
-
-`ItemIcon.drawn` 把 16×16 范围内的任意 `GuiGraphics` 绘制变成图标，适合流体、能量等不是物品的东西：
+想在槽位或图标位置绘制非 `ItemStack` 内容（如流体贴图、精灵图集）时，使用 `ItemIcon.drawn` 在 `16 × 16` 局部原生坐标系中绘制：
 
 ```kotlin
-val water = ItemIcon.drawn("水", { graphics ->
-    graphics.fill(0, 0, 16, 16, 0xFF3F76E4.toInt())
-})
+val fluidIcon = ItemIcon.drawn(
+    description = "液态红石",
+    refresh = NativeRefresh.GAME_TICK,
+    drawing = { graphics ->
+        graphics.blit(0, 0, 0, 16, 16, sprite)
+    },
+)
 ```
 
-绘制在渲染线程执行，默认每个游戏刻重绘一次，也可以传入其他策略。自绘图标没有物品提示，可以改用 [OreTooltip](ore-ui.md#提示) 包裹。
+> 在 Minecraft `26.1.2+` 中，绘制上下文类型相应为 `GuiGraphicsExtractor`。
 
-## 矩形原生绘制
+## 原生悬浮提示：`MinecraftItemTooltip`
 
-面板、预览或其他超过 16×16 图标范围的原生内容使用 `NativeDrawing`。在游戏线程创建句柄，再交给 Compose 重复使用：
+用 `MinecraftItemTooltip(icon)` 包裹任意组件，鼠标悬停后即可显示原版富文本物品提示（保留附魔、属性、颜色与模组自定义提示行）：
 
 ```kotlin
-import dev.compixel.forge.drawing.NativeDrawing
-import dev.compixel.forge.drawing.NativeRefresh
-import dev.compixel.forge.drawing.MinecraftNativeDrawing
-
-val panel = NativeDrawing.create("原生面板", { context ->
-    context.graphics.fill(0, 0, context.width, context.height, 0xFF203040.toInt())
-    context.graphics.fill(4, 4, context.width - 4, 12, 0xFF80D4C0.toInt())
-}, NativeRefresh.STATIC)
-
-// 在 CompixelUI 界面或 HUD 中：
-MinecraftNativeDrawing(panel, Modifier.size(180.dp, 48.dp))
+MinecraftItemTooltip(
+    icon = swordIcon,
+    delayMillis = 500, // 悬停延迟（毫秒），默认 500；传 0 立即显示
+    enabled = true,
+) {
+    OreSlot { MinecraftItemIcon(swordIcon) }
+}
 ```
 
-回调在渲染线程执行。`context.graphics` 是对应版本的 `GuiGraphics`（1.20.1、1.21.1）或 `GuiGraphicsExtractor`（26.x），坐标从组件左上角开始；`width` 和 `height` 以 GUI 单位计，`pixelWidth` 和 `pixelHeight` 以像素计。
+点击、按键、滚动、窗口失焦或弹出模态对话框时，提示会自动收起。
 
-原生绘制没有自己的尺寸，需要给组件指定尺寸。裁剪、透明度和变换修饰符照常使用，回调画到图像边缘之外的内容会被裁掉。
+## 任意矩形原生绘制：`NativeDrawing` 与 `MinecraftNativeDrawing`
 
-回调可以读取游戏状态，但不能读取 Compose 状态。要绘制不同的数据，就创建新的句柄；同一尺寸重复使用同一句柄会共用图像。默认每个游戏刻刷新一次，且只在显示时刷新。
+![通过 NativeDrawing 在 Compose 布局中实时渲染 3D 玩家角色与装备栏](../assets/native-drawing-zh-CN.png)
 
-给界面或 HUD 层传入 `nativeDrawingOptions = NativeDrawingOptions(cacheCapacity, preparationsPerFrame)`，可以缓存隐藏的绘制（0–128，默认不缓存），或调整每帧最多运行的绘制数（1–64，默认 4）。
-
-## 大量物品
-
-图标绘制在图集页中，每页最多 64 个。一页只重绘到期的图标，所以一个有动画的物品不会连带重绘旁边的图标。
-
-创建 `ComposeScreen`、`ComposeMenuScreen`、`ComposeInventoryScreen` 或 `ComposeHudLayer` 时，可以通过 `nativeItemOptions` 为该界面或 HUD 层单独调整：
+需要在 Compose 中嵌入任意尺寸的原版绘制区域（如 3D 实体预览、方块预览或既有渲染代码）时，在游戏线程创建 `NativeDrawing` 并交给 `MinecraftNativeDrawing`：
 
 ```kotlin
-class CatalogScreen(title: Component) :
-    ComposeScreen(title, nativeItemOptions = NativeItemOptions(cacheCapacity = 512)) { … }
+val entityPreview = NativeDrawing.create(
+    description = "玩家预览",
+    refresh = NativeRefresh.FRAME,
+) { ctx ->
+    // ctx.graphics: 原生绘图上下文（1.20.1/1.21.1 为 GuiGraphics，26.1.2+ 为 GuiGraphicsExtractor）
+    // ctx.width / ctx.height: 本地逻辑宽高（从 0,0 开始）
+    val player = Minecraft.getInstance().player ?: return@create
+    InventoryScreen.renderEntityInInventoryFollowsAngle(
+        ctx.graphics, 0, 0, ctx.width, ctx.height, 44, 0.0625f, -0.35f, -0.1f, player,
+    )
+}
 
-class StorageScreen(menu: StorageMenu, inventory: Inventory, title: Component) :
-    ComposeInventoryScreen<StorageMenu>(
-        menu,
-        title,
-        nativeItemOptions = NativeItemOptions(cacheCapacity = 1024),
-    ) { … }
+@Composable
+override fun Content() {
+    OreSurface(Modifier.size(92.dp, 132.dp), style = OreSurfaceStyle.Recessed) {
+        MinecraftNativeDrawing(entityPreview, Modifier.fillMaxSize())
+    }
+}
 ```
 
-`NativeItemOptions` 位于 `dev.compixel.forge.item`。
+- `NativeDrawing.create` 必须在游戏线程调用；绘制回调也运行在游戏线程，请勿在回调内读写 Compose 状态。
+- 画面配置未变化时请复用同一个 `NativeDrawing` 实例；需要强制重绘静态画面时，用新实例替换即可。
 
-| 参数 | 默认值 | 范围 | 含义 |
-| --- | --- | --- | --- |
-| `cacheCapacity` | 128；容器界面为 256 | 1–1024 | 屏幕上的图标少于此数量时保留的图标数。滚出视野的图标在容量内继续缓存，滚回时无需重绘 |
-| `preparationsPerFrame` | 64 | 1–1024 | 每帧最多绘制的图标数量 |
-| `imageSize` | 图标布局所占的像素 | 16–256 | 每个 16×16 图标绘制时使用的像素尺寸。默认按图标布局所占的像素绘制，因此任何尺寸都保持清晰，16 dp 时与原版物品一致。指定固定尺寸时，每个图标只绘制一次，并在屏幕上缩放 |
+## 刷新策略：`NativeRefresh`
 
-界面显示的图标多于 `preparationsPerFrame` 时，会在几帧内陆续显示完整。一页 64 个 16 dp 的图标在 GUI 缩放为 2 时约占 1 MB 显存，缩放为 4 时约 4 MB。
+`ItemIcon` 与 `NativeDrawing` 均通过 `NativeRefresh` 控制重绘频率（只对当前视口内可见的条目生效）：
 
-## 另见
+| 策略 | 适用场景 | 行为 |
+| --- | --- | --- |
+| `NativeRefresh.AUTO` | `ItemIcon.snapshot` 默认 | 动态物品（附魔光效、动态纹理、自定义渲染器）按游戏刻刷新；静态物品仅在变化时重绘 |
+| `NativeRefresh.STATIC` | 确定不变的静态内容 | 只绘制一次，除非尺寸变化或资源包重载 |
+| `NativeRefresh.GAME_TICK` | `ItemIcon.drawn` / `NativeDrawing` 默认 | 跟随游戏纹理刻刷新（暂停或 tick 冻结时停止） |
+| `NativeRefresh.FRAME` | 高帧率动态预览（如 3D 旋转实体） | 每渲染帧重绘，慎用于大批量条目 |
+| `NativeRefresh.every(millis)` | 定时更新画面（`16..60_000 ms`） | 按指定毫秒间隔重绘 |
 
-- [容器界面](inventory.md)会自动为真实槽位显示物品、数量和提示。
-- [HUD 层](hud.md)同样可以显示物品图标，但提示需要在界面中使用。
+## 缓存与每帧预算调优
+
+对于动辄展示数百件物品的目录界面，可在 `ComposeScreen`、`ComposeInventoryScreen`、`ComposeMenuScreen` 或 `ComposeHudLayer` 构造函数中调整预算参数：
+
+```kotlin
+class HugeCatalogScreen : ComposeScreen(
+    title = Component.literal("配方大全"),
+    nativeItemOptions = NativeItemOptions(
+        imageSize = null,          // null = 按实际像素精确绘制；填 16..256 可固定统一尺寸（适合连续缩放动画）
+        cacheCapacity = 256,       // 滚出视口后额外保留的图标数（普通界面默认 128，容器默认 256）
+        preparationsPerFrame = 64, // 单帧最多准备的图标数（默认 64）
+    ),
+    nativeDrawingOptions = NativeDrawingOptions(
+        cacheCapacity = 0,         // 非可见大区域绘制的保留数（默认 0）
+        preparationsPerFrame = 4,  // 单帧最多准备的原生绘制数（默认 4）
+    ),
+)
+```
+
+开发剖析时，可通过宿主的 `nativeItemStatistics`、`nativeTooltipStatistics` 与 `nativeDrawingStatistics` 查看实时命中与绘制统计。

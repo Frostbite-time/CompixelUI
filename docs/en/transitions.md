@@ -2,11 +2,11 @@
 
 [简体中文](../zh-CN/transitions.md) · [All guides](../README.md)
 
-`ScreenTransition` animates a screen's content in when the screen opens and out when it closes. It works the same in `ComposeScreen`, `ComposeMenuScreen` and `ComposeInventoryScreen`, and needs no other code.
+`ScreenTransition` animates content in when a screen opens and out when it closes. It works identically in `ComposeScreen`, `ComposeMenuScreen` and `ComposeInventoryScreen`.
 
 ## Animate a screen
 
-Wrap the content in `ScreenTransition` and pass Compose's enter and exit transitions. This is the counter from [Getting started](getting-started.md#3-open-a-screen):
+Wrap your screen content in `ScreenTransition` with standard Compose enter and exit transitions:
 
 ```kotlin
 import androidx.compose.animation.fadeIn
@@ -21,7 +21,7 @@ override fun Content() {
         enter = fadeIn() + scaleIn(initialScale = 0.9f),
         exit = fadeOut() + slideOutVertically { it / 8 },
     ) {
-        OreScreen("Counter", maxWidth = 160.dp, maxHeight = 78.dp) {
+        OreScreen("Counter", maxWidth = 224.dp, maxHeight = 88.dp) {
             OreText("Clicked $clicks times")
             OreButton("Click me", onClick = { gameThread.post { count++ } })
         }
@@ -29,11 +29,11 @@ override fun Content() {
 }
 ```
 
-Combine transitions with `+`. The entrance and the exit can differ; both fade by default. The screen takes input from its first frame, while it is still entering.
+Combine transitions with `+`. Enter and exit animations can differ and default to fade in/out. The screen accepts input from the very first frame while entering.
 
-## Animate parts on their own
+## Animate individual parts
 
-Inside `ScreenTransition`, `Modifier.animateEnterExit` adds a part's own transition, and the scope's `transition` drives effects of your own. A screen can also use several `ScreenTransition`s. Here the backdrop fades while the window slides in from below:
+Inside `ScreenTransition`, use `Modifier.animateEnterExit` to layer per-element transitions, or read `transition` from the scope to drive custom effects. For example, fading the backdrop while sliding the panel from below:
 
 ```kotlin
 ScreenTransition(enter = fadeIn(), exit = fadeOut()) {
@@ -50,22 +50,21 @@ ScreenTransition(enter = fadeIn(), exit = fadeOut()) {
 }
 ```
 
-## When the screen closes
+## Closing & covered behavior
 
-Whether the player presses Escape, the content calls `requestClose()` or the server closes the menu, the player gets control back at once: the next screen opens, or the game takes input again, while the content plays its exit.
+Whether the player presses Esc, your UI calls `requestClose()`, or the server closes a menu, control returns immediately (the next screen opens or gameplay resumes right away) while the closing screen finishes its exit animation:
 
-- The exit draws above the game view and beneath any screen that opens next. It takes no input.
-- Exits draw in the HUD layer `CompixelGuiLayers.SCREEN_EXITS`, above the other HUD layers. Register a layer of your own below it to draw beneath closing screens, for example an effect that should last until their exit has finished.
-- The content keeps showing its last game state, and `gameThread.post` returns `false`. In a container screen, slots keep showing their last items.
-- When every exit has finished, the screen releases its Compose session and its graphics.
-- Opening the same screen object during its exit stops the exit, and the screen enters from the start. A new screen, such as the same container opened again, enters while the old exit finishes beneath it.
-- An open Ore dialog fades with the screen, scrim included. Ore's menus and tooltips close at once.
-- A screen without `ScreenTransition` closes at once, and so does any screen while there is no world, such as on the title screen.
-- In a [HUD layer](hud.md), `ScreenTransition` only enters; the layer disappears at once when it stops.
+- Exit animations render above the game world and below any newly opened screen, and receive no input.
+- Exit animations draw on the HUD layer `CompixelGuiLayers.SCREEN_EXITS`; register custom HUD layers below it if they should appear underneath closing screens.
+- While exiting, the UI keeps its last rendered state and items, and `gameThread.post` returns `false`.
+- Open `OreDialog` instances fade out together with their scrim; `OreMenu` and `OreTooltip` close immediately.
+- Screens without `ScreenTransition` — and any screen closed outside a world (such as on the title screen) — close immediately.
+- Inside a [HUD layer](hud.md), `ScreenTransition` plays only its enter animation and disappears immediately when stopped.
+- When a recipe viewer or similar screen covers a container screen while the menu stays open, the container keeps its state and resumes directly without replaying the enter animation; if the menu closes while covered, it skips the exit animation and calls `menuClosed()`.
 
-## Popups and dialogs of your own
+## Sync custom popups & dialogs
 
-Popups and dialogs draw in layers of their own, which the transition's modifiers don't reach. Inside a `ScreenTransition`, `LocalOverlayVisibility` gives them the screen's visibility from 0 to 1; apply it as their alpha:
+`Popup` and `Dialog` render on separate layers outside the transition modifier. Read `LocalOverlayVisibility` inside `ScreenTransition` to fade them smoothly along with the screen:
 
 ```kotlin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -77,19 +76,11 @@ Popup(onDismissRequest = { menuOpen = false }) {
 }
 ```
 
-The value is 1 while the screen shows, so a popup that opens then appears at once. It fades with the screen's entrance and exit, and the exit waits for it. For a Compose `Dialog`, also multiply the alpha of its `scrimColor` by the value, as Ore's dialogs do.
+For custom `Dialog`s, multiply your scrim alpha by the same visibility value.
 
-## Covered screens
+## Ignore clicks during a long entrance
 
-A recipe viewer or another screen can cover a container screen while its menu stays open. The covered screen keeps its content: `remember` state, scroll positions and typed text stay, and it doesn't enter again when it shows again. It refreshes its game state when it returns.
-
-If the menu closes while the screen is covered, or the covering screen closes without returning to it, the screen releases its session without an exit, and `menuClosed()` runs.
-
-A `ComposeScreen` has no menu that tells whether it will come back, so a screen that replaces it closes it: it plays its exit beneath the new screen and enters again when it is shown again.
-
-## Ignore input during a long entrance
-
-To ignore clicks until a long entrance has finished, check the scope's `transition`:
+To wait for a longer entrance animation to finish before handling clicks, check `transition` in scope:
 
 ```kotlin
 ScreenTransition(enter = fadeIn(tween(800))) {

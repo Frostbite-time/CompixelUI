@@ -2,169 +2,159 @@
 
 [简体中文](../zh-CN/inventory.md) · [All guides](../README.md)
 
-`ComposeInventoryScreen` lays out a menu's real slots with Compose. Everything else stays native: clicking, dragging, double-click collecting, shift-clicking, the carried stack, slot tooltips, and the hooks that recipe viewers and other mods rely on.
+CompixelUI hosts server-driven `AbstractContainerMenu` screens so you can lay out item slots and surrounding controls with Compose while keeping vanilla clicks, drag-splitting, shift-clicks, hotbar swaps, carried items, vanilla tooltips, and recipe viewers (JEI / REI / EMI) working seamlessly.
 
-![A chest laid out with Compose, showing the tooltip of an enchanted book](../assets/storage-en.png)
+![Storage container screen with capacity bar, lock switch, marked slots and an Enchanted Book tooltip](../assets/storage-en.png)
 
-## Lay out a menu
+## 1. Standard container screens: `ComposeInventoryScreen`
 
-This screen is for a menu with 27 storage slots followed by the player's inventory, like a chest:
+Subclass `ComposeInventoryScreen<M>` and place slots inside `Content(slots)` with `slots.Slot(slotId)`. Hitboxes and tooltips automatically follow wherever Compose lays out each slot:
 
 ```kotlin
-class StorageScreen(menu: StorageMenu, inventory: Inventory, title: Component) :
-    ComposeInventoryScreen<StorageMenu>(menu, title) {
-    private val caption = title.string
+class StorageBoxScreen(menu: StorageBoxMenu, title: Component) :
+    ComposeInventoryScreen<StorageBoxMenu>(menu, title) {
 
     @Composable
-    override fun Content(slots: ComposeMenuSlots<StorageMenu>) {
-        OreScreen(caption, maxWidth = 176.dp, maxHeight = 190.dp, panelModifier = slots.areaModifier()) {
-            SlotGrid(slots, 0 until 27)
-            OreText("Inventory")
-            SlotGrid(slots, 27 until 54)
-            SlotGrid(slots, 54 until 63)
-        }
-    }
-}
+    override fun Content(slots: ComposeMenuSlots<StorageBoxMenu>) {
+        val used by gameState { (0 until 27).count { !container.slots[it].item.isEmpty } }
 
-@Composable
-fun SlotGrid(slots: ComposeMenuSlots<*>, ids: IntRange) {
-    Column {
-        for (row in ids.chunked(9)) Row { for (id in row) slots.Slot(id) }
-    }
-}
-```
-
-Register it like any other menu screen, from your client mod constructor:
-
-```kotlin
-modBus.addListener { event: RegisterMenuScreensEvent ->
-    event.register(ModMenus.STORAGE.get(), ::StorageScreen)
-}
-```
-
-- `slots.Slot(id)` places the menu slot with that index. Place each slot once; slots you leave out are hidden.
-- `slots.areaModifier()` marks the area other mods treat as the container, for example to place recipe viewer panels beside it.
-- Read the title and other game objects before composition, as `caption` does here.
-- The slots already show the menu's items, so this screen reads nothing itself.
-
-On Forge 1.20.1, register the screen with `MenuScreens.register` inside `FMLClientSetupEvent.enqueueWork`.
-
-`ComposeInventoryScreen` caches up to 256 icons across the whole screen; [Large grids](items.md#large-grids) shows how to change that.
-
-## Show the menu's state
-
-When the screen shows more than slots, read the menu with `gameState`. This version of `StorageScreen` shows how many storage slots are used and a lock switch, whose change runs on the game thread:
-
-```kotlin
-import androidx.compose.runtime.getValue
-import dev.compixel.host.gameState
-
-class StorageScreen(menu: StorageMenu, inventory: Inventory, title: Component) :
-    ComposeInventoryScreen<StorageMenu>(menu, title) {
-    private val caption = title.string
-
-    @Composable
-    override fun Content(slots: ComposeMenuSlots<StorageMenu>) {
-        val used by gameState { (0 until 27).count { container.getSlot(it).hasItem() } }
-        val locked by gameState { container.locked() }
         OreScreen(
-            caption,
-            maxWidth = 176.dp,
-            maxHeight = 210.dp,
-            onClose = ::requestClose,
+            title = "Storage",
+            maxWidth = 186.dp,
+            maxHeight = 216.dp,
+            actions = { OreBadge("$used / 27", tone = OreTone.Info) },
+            // Syncs panel bounds for outside-click dropping and recipe-viewer exclusion
             panelModifier = slots.areaModifier(),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OreText("$used / 27 used", Modifier.weight(1f))
-                OreSwitch(locked, onCheckedChange = { checked -> gameThread.post { container.requestLocked(checked) } })
+            OreSlotGroup {
+                Column {
+                    for (r in 0 until 3) Row { for (c in 0 until 9) slots.Slot(r * 9 + c) }
+                }
             }
-            SlotGrid(slots, 0 until 27)
-            OreText("Inventory")
-            SlotGrid(slots, 27 until 54)
-            SlotGrid(slots, 54 until 63)
+            OreText("Inventory", style = OreTheme.typography.caption, color = OreTheme.colors[OreColors.mutedText])
+            OreSlotGroup {
+                Column {
+                    for (r in 0 until 3) Row { for (c in 0 until 9) slots.Slot(27 + r * 9 + c) }
+                }
+            }
+            OreSlotGroup {
+                Row { for (c in 0 until 9) slots.Slot(54 + c) }
+            }
         }
     }
 }
 ```
 
-Here `locked` and `requestLocked` stand for your menu's own state, for example kept in sync with [menu sync](menu-sync.md).
+> **Always attach `slots.areaModifier()` to your panel**: without it, vanilla cannot tell when a player clicks outside the container (to drop the carried stack) and recipe viewers cannot avoid overlapping your panel.
 
-- Call `gameState` inside `Content`: its block reads immediately on the game thread, then every tick and after an input event that posted work.
-- `requestClose()` closes the screen from the UI, as the panel's close button does here.
-- `ComposeMenuScreen` works the same way for menus without slots; its `Content()` has no slots.
+Register the screen the same way as vanilla containers:
+- **NeoForge (1.21.1 / 26.x)**: inside `RegisterMenuScreensEvent`, call `event.register(ModMenus.STORAGE_BOX.get()) { menu, _, title -> StorageBoxScreen(menu, title) }`.
+- **Forge 1.20.1**: inside `FMLClientSetupEvent` (`event.enqueueWork`), call `MenuScreens.register(...)`.
 
-## Choose a screen class
+## 2. Slot styling & custom rendering
 
-| Class | For |
+### Default Ore slots
+
+```kotlin
+slots.Slot(
+    slotId = index,
+    modifier = Modifier, // Defaults to OreMetrics (18×18 dp)
+    showAmount = true,   // Set false on filter/ghost slots to hide stack counts
+    overlay = { state -> /* Optional overlay drawn above the item and count */ },
+)
+```
+
+Slots inside `OreSlotGroup` merge into a cohesive grid, while standalone slots render as individual recessed wells; empty armor or template slots keep their vanilla empty-slot icons automatically.
+
+### Fully custom slot content
+
+For non-standard sizes or custom frames (such as large output boxes or fluid slots), use the `content` overload — native clicks, drags and tooltips still work out of the box:
+
+```kotlin
+slots.Slot(slotId = outputIndex, modifier = Modifier.size(26.dp)) { state ->
+    Box(
+        Modifier.fillMaxSize().background(if (state.hovered) Color(0xFF3E4458) else Color(0xFF222531)),
+        contentAlignment = Alignment.Center,
+    ) {
+        state.icon?.let { MinecraftItemIcon(it, Modifier.size(20.dp)) }
+        if (state.amount.isNotEmpty()) {
+            OreSlotAmount(state.amount, Modifier.align(Alignment.BottomEnd), contentSize = 20.dp)
+        }
+    }
+}
+```
+
+## 3. Modal overlays & screen lifecycle
+
+- **Disable slot hit-testing behind modals**: when an `OreDialog` or blocking overlay is open inside a container screen, call `slots.Interaction(enabled = !showDialog)` to suspend clicks, drags, key swaps and tooltips on slots behind it.
+- **Suspend while covered**: jumping to a recipe viewer or the color editor suspends the container screen instead of tearing it down, preserving text input, scroll position and active tabs when returning.
+- **Lifecycle hooks**: `menuClosed()` runs once when the menu truly closes; `inventoryTick()` runs each tick before slot visuals refresh.
+
+## 4. Slotless menu screens: `ComposeMenuScreen`
+
+For server-backed menus with no item slots (such as machine configuration or permissions panels), subclass `ComposeMenuScreen<M>` to get inventory-key closing, server close handling and suspend-when-covered behavior automatically:
+
+```kotlin
+class TerminalConfigScreen(menu: TerminalConfigMenu, title: Component) :
+    ComposeMenuScreen<TerminalConfigMenu>(menu, title) {
+
+    @Composable
+    override fun Content() {
+        // Read synced state via gameState; send actions via menuSync().request(...) or gameThread.post
+    }
+}
+```
+
+## 5. Custom slot adapters & gestures
+
+Pass a custom `ComposeMenuSlots(container, MySlotAdapter(container))` (typically extending `VanillaMenuSlotAdapter`) to `ComposeInventoryScreen` to customize per-slot visuals, tooltips and clicks:
+
+| Method | Purpose |
 | --- | --- |
-| `ComposeScreen` | Screens without a menu |
-| `ComposeMenuScreen` | Server menus without slots |
-| `ComposeInventoryScreen` | Menus with slots |
-| `SlotBehaviorScreen` | Container screens you draw natively, with CompixelUI's slot rules |
+| `visual(slot, previous)` | Returns `MenuSlotVisual(icon, amount, marked, compactAmount)` — e.g. set `marked = true` for filter slots or custom abbreviated stack counts |
+| `behavior(slot)` | Returns the `SlotBehavior` gesture policy for that slot |
+| `canDragTo(slot)` | Controls whether drag-splitting can include that slot |
+| `localAction(slot, action)` | Handles clicks intercepted as client-local intents by `SlotBehavior` |
+| `execute(slotId, button, type)` | Defaults to vanilla container clicks; override only for custom virtual storage protocols |
+| `tooltip(graphics, slot, x, y)` | Customizes the native tooltip rendered for that slot |
 
-All three Compose classes have `gameThread`, `Content` and `requestClose()`, and their content uses the same `dev.compixel.host.gameState`; the two menu screens also have `menuClosed()`. Override `guiUnitsPerDp(framebufferWidth, framebufferHeight, guiScale)` (also available on `ComposeHudLayer`) when a screen needs a custom scale independent of Minecraft's global GUI scale.
-
-## Change what a click does
-
-Slot rules are immutable `SlotBehavior` values. This one turns right-click into your own action instead of splitting a stack:
-
-```java
-SlotBehavior inspect = SlotBehavior.standard()
-    .replaceClick(1, new SlotIntent.Local("example:inspect"));
-```
-
-Return it from your `MenuSlotAdapter`'s `behavior` hook, or override `slotBehavior` in a `SlotBehaviorScreen`, and handle the action in `localAction`. Other gestures stay as they are. A local action sends nothing to the server by itself.
-
-`MenuSlotAdapter` also decides what each slot shows (`visual`), where dragging may go (`canDragTo`) and how clicks run (`execute`). The default, `VanillaMenuSlotAdapter`, does what Minecraft does.
-
-### Draw slots yourself
-
-`slots.Slot(id)` draws a slot in Ore's look. To give slots a look of your own, pass the slot's size and draw its content:
+Use `SlotBehavior` to turn right-clicks or other gestures into local actions (without triggering drag-split):
 
 ```kotlin
-slots.Slot(id, Modifier.size(18.dp)) { slot ->
-    Box(Modifier.matchParentSize().background(if (slot.hovered) Color(0xFFC6C6C6) else Color(0xFF8B8B8B)))
-    slot.icon?.let { MinecraftItemIcon(it, Modifier.fillMaxSize().padding(1.dp)) }
-    if (slot.amount.isNotEmpty()) OreSlotAmount(slot.amount, Modifier.align(Alignment.BottomEnd))
+private val filterSlotBehavior = SlotBehavior.standard()
+    .replaceClick(button = 1, intent = SlotIntent.Local("edit_filter"))
+```
+
+Existing vanilla `AbstractContainerScreen` implementations can adopt `SlotBehavior` independently by extending `SlotBehaviorScreen<M>`.
+
+## 6. Declarative shift-click routing: `SlotTransferRoutes`
+
+Declare shift-click destinations by named slot groups instead of hand-writing error-prone index ranges:
+
+```kotlin
+class MachineMenu(containerId: Int, playerInv: Inventory) : AbstractContainerMenu(TYPE, containerId) {
+    private val transferRoutes: SlotTransferRoutes
+
+    init {
+        // 0 = input, 1 = fuel, 2 = output, 3..29 = inventory, 30..38 = hotbar
+        // ... addSlot(...) ...
+        transferRoutes = SlotTransferRoutes.builder(slots.size)
+            .group("input", 0, 1)
+            .group("fuel", 1, 2)
+            .group("output", 2, 3)
+            .group("inventory", 3, 30)
+            .group("hotbar", 30, 39)
+            .route("output", "hotbar", "inventory")
+            .route("input", "inventory", "hotbar")
+            .route("fuel", "inventory", "hotbar")
+            .route("inventory", "input", "fuel", "hotbar")
+            .route("hotbar", "input", "fuel", "inventory")
+            .build()
+    }
+
+    override fun quickMoveStack(player: Player, index: Int): ItemStack =
+        NativeSlotTransfers.quickMove(this, player, index, transferRoutes)
 }
 ```
 
-`slot` holds what the slot shows: its `icon`, the `amount` label and a shorter `compactAmount`, whether it is `marked`, and whether the pointer is over it (`hovered`). `hovered` marks the slot a click would reach, also while a button is held, and is false while slot interactions are disabled. Clicks, drags, shift-clicks and tooltips work as for slots in Ore's look, and your `MenuSlotAdapter`'s `visual` still decides the icon and labels.
-
-`OreSlotAmount` draws an amount as Ore's slots do: `slotAmount` digits over a one-pixel `slotAmountShadow`, like vanilla item counts.
-
-To keep Ore's look and add a mark of your own, pass `overlay`. It gets the same `slot` and draws above Ore's look:
-
-```kotlin
-slots.Slot(id, overlay = { slot ->
-    if (slot.hovered) Box(Modifier.matchParentSize().border(1.dp, Color.White))
-})
-```
-
-## Shift-click routes
-
-Declare where shift-clicked items go, then let `quickMoveStack` use the routes:
-
-```java
-SlotTransferRoutes routes = SlotTransferRoutes.builder(63)
-    .group("storage", 0, 27)
-    .group("inventory", 27, 54)
-    .group("hotbar", 54, 63, true)
-    .route("storage", "hotbar", "inventory")
-    .route("inventory", "storage")
-    .route("hotbar", "storage")
-    .build();
-
-@Override
-public ItemStack quickMoveStack(Player player, int slot) {
-    return NativeSlotTransfers.quickMove(this, player, slot, routes);
-}
-```
-
-Ranges exclude their end, and `true` fills that group from its last slot. Stacks merge into matching stacks before filling empty slots, and every slot's limits still apply. Result slots, such as crafting output, need their own handling.
-
-## Overlays and other screens
-
-- Call `slots.Interaction(enabled = false)` while a dialog or window should block slot clicks.
-- When a recipe viewer opens its own screen over yours, your screen keeps its content and comes back as it was; see [covered screens](transitions.md#covered-screens).
-- Override `menuClosed()` for work that should happen once, when the screen closes for good, such as saving a search text. A recipe viewer covering the screen doesn't call it.
+`NativeSlotTransfers.quickMove` merges into matching stacks before filling empty slots and respects `mayPickup`, `mayPlace` and stack limits. Crafting and villager result slots (`ResultSlot` / `MerchantResultSlot`) require custom ingredient consumption and should be handled with standard vanilla logic.

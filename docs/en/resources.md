@@ -1,18 +1,18 @@
-# Images and fonts
+# Images, icons and fonts
 
 [简体中文](../zh-CN/resources.md) · [All guides](../README.md)
 
-Use Minecraft's resource paths directly in Compose. CompixelUI reads images and fonts from the active resource packs and updates them when resources reload.
+Load bitmaps, monochrome SVG vector icons and TTF/OTF fonts directly from Minecraft resource paths inside Compose. Assets resolve through the active resource-pack stack, share caches across screens and HUDs, and reload in place on **F3+T** without losing text input or scroll position.
 
-## Show an image
+> Import these composables from `dev.compixel.forge.resources` (accepts `String` and native resource IDs), or from `dev.compixel.ui.resources` in Minecraft-independent shared modules (accepts namespaced `String` paths). Omitting the namespace defaults to `minecraft:`.
 
-Put an image at `src/main/resources/assets/examplemod/textures/gui/logo.png`, then use its resource path:
+## Bitmaps: `painterResource`
+
+Place an image at `assets/examplemod/textures/gui/logo.png` and load it by full path (including extension, excluding `assets/`) as a standard Compose `Painter`:
 
 ```kotlin
 import androidx.compose.foundation.Image
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.FilterQuality
 import dev.compixel.forge.resources.painterResource
 
 @Composable
@@ -22,87 +22,116 @@ fun Logo() {
         contentDescription = "Logo",
         modifier = Modifier.size(32.dp),
     )
+
+    // Pass FilterQuality explicitly for smooth high-res artwork (defaults to None for crisp pixels)
+    Image(
+        painter = painterResource("examplemod:textures/gui/banner.png", filterQuality = FilterQuality.Low),
+        contentDescription = "Banner",
+    )
 }
 ```
 
-Call it from a `ComposeScreen`, menu screen or `ComposeHudLayer`. The host supplies the resource system automatically, including inside popups and dialogs. No loader, `remember` block or reload listener is needed in the consumer.
+Native resource identifiers are accepted alongside strings:
 
-The result is a standard Compose `Painter`: `Image`'s size, `contentScale`, alpha and `colorFilter`, and `Modifier.paint`, work as usual. Its intrinsic size is the image's pixel size. PNG, JPEG, WebP and other raster formats supported by Skia use the same API.
-
-## Paths
-
-- `examplemod:textures/gui/logo.png` means `assets/examplemod/textures/gui/logo.png`.
-- Include the file extension and omit `assets/`.
-- An omitted namespace means `minecraft`, so `"textures/block/stone.png"` reads the vanilla stone texture.
-- Images from Minecraft, your mod, other mods and resource packs follow the same lookup rules.
-
-The function also accepts the game's native identifier:
-
-| Minecraft | Identifier |
+| Minecraft | Native resource ID |
 | --- | --- |
 | 1.20.1 | `ResourceLocation("examplemod", "textures/gui/logo.png")` |
 | 1.21.1 | `ResourceLocation.fromNamespaceAndPath("examplemod", "textures/gui/logo.png")` |
 | 26.x | `Identifier.fromNamespaceAndPath("examplemod", "textures/gui/logo.png")` |
 
-All versions use `dev.compixel.forge.resources.painterResource`.
+Missing or unreadable images display a magenta/black checkerboard placeholder, log a warning, and recover automatically once a reload supplies a valid file.
 
-## Scaling
+## SVG vector icons: `OreIcon` & `vectorIconResource`
 
-Images use nearest-neighbour sampling by default, keeping Minecraft pixel art crisp. For a smoothly scaled illustration:
+![Gallery of the 50 built-in pixel-aligned SVG vector icons](../assets/icons-gallery-en.png)
+
+### Using built-in icons & custom SVGs
+
+`OreGlyph` provides 50 built-in SVG icons covering navigation, actions, controls, status, security and files. You can also pass any monochrome SVG resource path from your mod (e.g. `assets/examplemod/icons/16/wrench.svg`):
 
 ```kotlin
-val painter = painterResource(
-    "examplemod:textures/gui/illustration.png",
-    filterQuality = androidx.compose.ui.graphics.FilterQuality.Low,
-)
+import dev.compixel.forge.resources.vectorIconResource
+import dev.compixel.ui.ore.display.OreGlyph
+import dev.compixel.ui.ore.display.OreIcon
+
+// Built-in icon (inherits foreground color, drop shadow and slot size automatically)
+OreIcon(OreGlyph.Save)
+OreIcon(OreGlyph.Gear, modifier = Modifier.size(16.dp), color = OreTheme.colors[OreColors.indicator])
+OreIcon(OreGlyph.Star, shadowColor = Color.Transparent) // Disable drop shadow when needed
+
+// Mod-provided monochrome SVG path
+OreIcon("examplemod:icons/16/wrench.svg")
+
+// Or load as a VectorIcon directly
+val wrench = vectorIconResource("examplemod:icons/16/wrench.svg")
 ```
 
-## Resource packs and reloads
+For quick inline 16×16 pixel sprites in code, pair `OrePixelArt` with `OreIcon(art)`.
 
-Minecraft's highest-priority resource wins. A resource pack replaces an image by providing the same `assets/<namespace>/<path>` file. Reloading with F3+T or changing packs updates the image automatically, including changes to its dimensions. The Compose session stays open, so remembered text, scroll positions and menu state survive.
+### Overriding built-in icons via resource packs
 
-Missing or undecodable images show a magenta-and-black checkerboard and produce a log warning. If a later reload supplies a valid file, its painter recovers automatically.
+All 50 built-in icons load through the resource-pack stack at `assets/compixel/icons/16/<iconId>.svg`. Drop a replacement SVG at the matching path and press **F3+T** to override any icon:
 
-Compositions using the same path share one decoded image. It leaves the cache when its last user leaves the composition; existing recorded frames retain their pixels. Consumers do not close the painter or its image.
+- **Navigation (12)**: `arrow-up`, `arrow-right`, `arrow-down`, `arrow-left`, `chevron-up`, `chevron-right`, `chevron-down`, `chevron-left`, `menu`, `overflow-horizontal`, `overflow-vertical`, `home`
+- **Actions (11)**: `add`, `subtract`, `close`, `checkmark`, `search`, `edit`, `delete`, `copy`, `undo`, `redo`, `renew`
+- **Controls & window (9)**: `settings`, `settings-adjust`, `filter`, `sort`, `play`, `pause`, `stop`, `maximize`, `minimize`
+- **Status & feedback (5)**: `checkmark-outline`, `information`, `error`, `warning`, `help`
+- **Toggles & security (7)**: `locked`, `unlocked`, `view`, `view-off`, `pin`, `bookmark`, `star`
+- **Files & data (6)**: `folder`, `document`, `save`, `download`, `upload`, `link`
 
-## Replace Ore's fonts
+## Dual built-in fonts & custom fonts
 
-Ore ships two bundled fonts and automatically reads both through Minecraft's resource manager:
+### Switching & overriding built-in fonts
 
-```text
-assets/compixel/font/compixel.ttf
-assets/compixel/font/compixel_modern.ttf
+Ore ships two independent fonts that resource packs can replace individually with any valid TTF or OTF file:
+
+| Font style | Resource path | Character |
+| --- | --- | --- |
+| `OreFontStyle.Pixel` (default) | `assets/compixel/font/compixel.ttf` | Pixel font matching Minecraft's aesthetic |
+| `OreFontStyle.Modern` | `assets/compixel/font/compixel_modern.ttf` | Squared modern sans-serif for dense tables and longer prose |
+
+| Pixel (`OreFontStyle.Pixel`) | Modern (`OreFontStyle.Modern`) |
+| :---: | :---: |
+| ![Compixel pixel font in Minecraft](../assets/font-pixel-en.png) | ![Compixel Modern font in Minecraft](../assets/font-modern-en.png) |
+
+Switch styles for a subtree or a single text run in code:
+
+```kotlin
+// Switch default font style for a subtree
+OreTheme(fontStyle = OreFontStyle.Modern) {
+    OreText("Modern typography in this section")
+}
+
+// Pick a font family for a single label
+OreText("Modern body", fontFamily = OreTheme.fonts.modern)
 ```
 
-`compixel.ttf` is the default Java Edition pixel font (`OreFontStyle.Pixel`), and `compixel_modern.ttf` is the optional squared modern font (`OreFontStyle.Modern` / `OreTheme.fonts.modern`). A resource pack can replace either file independently.
+> These are standalone UI font files and do not read Minecraft's bitmap `font/*.json` providers; to override Ore's fonts, replace the `.ttf` paths above directly.
 
-The bundled font stays XZ-compressed in the mod archive. At startup CompixelUI unpacks it into a required, hidden built-in resource pack at the bottom of Minecraft's pack stack. Minecraft's resource manager exposes the ordinary TTF path and handles pack priority and reloads for it.
-
-Supply a valid TTF or OTF file at that path. F3+T and pack changes update Ore text, text fields, menus and dialogs in place, preserving live UI state. Removing the pack restores the bundled font. An invalid replacement logs a warning and uses the bundled font until the next reload.
-
-This is a separate UI font resource; Minecraft's `font/*.json` providers and bitmap font sheets are not converted. A pack that only changes Minecraft's own font must also supply the file above to change Ore.
-
-`OreTypography` styles with a null `fontFamily` inherit this resource font. Custom sizes and line heights can be kept in a remembered or long-lived `OreTypography`; an explicitly supplied font family stays under the consumer's control. Desktop hosts continue to use the bundled font.
-
-## Use another font
-
-Put your font at `assets/examplemod/font/body.ttf` and use its complete resource path:
+### Loading custom fonts: `fontResource`
 
 ```kotlin
 import dev.compixel.forge.resources.fontResource
 
-val font = fontResource("examplemod:font/body.ttf")
-OreText("Hello", style = OreTheme.typography.body.copy(fontFamily = font))
+val mono = fontResource("examplemod:font/terminal.ttf", fallback = OreTheme.fonts.pixel)
+OreText("SYS-OK 0x4F2A", fontFamily = mono)
 ```
 
-`fontResource` returns an ordinary Compose `FontFamily`, usable in `TextStyle`, text fields, or another design system's typography, including Material3. It accepts the same native identifier overloads as `painterResource`. Missing or invalid files use `FontFamily.Default`, or the `fallback` family supplied by the caller. Hosts without a resource source also use that fallback.
+`fontResource` returns a standard Compose `FontFamily` and falls back to `fallback` (default `FontFamily.Default`) if the file is missing or invalid.
 
-Compositions share decoded font families, and changed font bytes receive a new Compose font identity on reload, so existing text is measured and drawn with the replacement. Consumers do not close the returned family.
+## Extending with custom resource types
 
-## Shared content and custom hosts
+To bring your own text or binary assets into the same shared cache and `F3+T` live reload lifecycle, define a stable `ResourceType<T>` singleton and load it through `LocalResources.current`:
 
-Minecraft-free shared content imports `dev.compixel.ui.resources.painterResource` or `dev.compixel.ui.resources.fontResource` and uses full namespaced string paths. Minecraft hosts supply `LocalResources` automatically.
+```kotlin
+import dev.compixel.ui.resources.LocalResources
+import dev.compixel.ui.resources.ResourceType
 
-A custom host supplies `LocalResources` with a `UiResources` backed by its own `ResourceSource`. The source returns encoded file bytes, or null for a missing path. Call `UiResources.reload()` on the host's UI thread after its resources change. These UI contracts live in `ui-core`; the host only supplies file access and reload notifications.
+private object Utf8TextResource : ResourceType<String> {
+    override fun decode(path: String, bytes: ByteArray): String = bytes.toString(Charsets.UTF_8)
+}
 
-Other resource types can implement `ResourceType<T>` and call `UiResources.load(path, type)`. Reuse a stable decoder instance. Each path/type pair shares one decoded result while compositions use it; failed results are also cached and retried on reload. Decoders and their returned values own their storage: cache eviction does not close values still held by consumers or recorded frames.
+@Composable
+fun textResource(path: String): String? =
+    LocalResources.current?.load(path, Utf8TextResource)?.getOrNull()
+```

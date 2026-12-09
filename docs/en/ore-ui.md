@@ -2,18 +2,16 @@
 
 [简体中文](../zh-CN/ore-ui.md) · [All guides](../README.md)
 
-Ore UI is CompixelUI's set of Minecraft-styled components: pixel text, beveled buttons, inset fields and dark stone panels. CompixelUI screens apply the theme for you, and standard Compose layouts, state and modifiers work alongside it.
+`ui-ore` is CompixelUI's built-in Minecraft-style component library. CompixelUI screens apply the theme automatically, and standard Compose layouts, state and modifiers work as usual; just like standard Compose widgets, controls accept state and callbacks without owning your state.
 
-Like other Compose components, controls take a value and a callback, and your code owns the state.
+## Package overview
 
-## Components
-
-Each package below is under `dev.compixel.ui.ore`.
+All packages below live under `dev.compixel.ui.ore`:
 
 | Package | Components |
 | --- | --- |
 | `layout` | `OreScreen`, `OrePanel`, `OreSurface`, `OreCard`, `OreToolbar`, `OreSection`, `OreDivider`, `OreVerticalDivider` |
-| `display` | `OreText`, `OreIcon`, `OreGlyph`, `OreBadge`, `OreCallout`, `OreProgressBar`, `OreCodeSnippet`, `OreLoading`, `OreInlineLoading`, `OreDataTable`, `OreSingleSelectDataTable`, `OreMultiSelectDataTable` |
+| `display` | `OreText`, `OreIcon`, `OreGlyph`, `OrePixelArt`, `OreBadge`, `OreCallout`, `OreProgressBar`, `OreCodeSnippet`, `OreLoading`, `OreInlineLoading`, `OreDataTable`, `OreSingleSelectDataTable`, `OreMultiSelectDataTable` |
 | `button` | `OreButton`, `OreIconButton`, `OreMenuButton`, `OreSplitButton` |
 | `input` | `OreTextField`, `OreIntField`, `OreLongField`, `OreDoubleField`, `OreSlider`, `OreColorPicker` |
 | `selection` | `OreCheckbox`, `OreSwitch`, `OreRadioButton`, `OreSegmentedButton`, `OreSelect`, `OreChip`, `OreChipGroup` |
@@ -24,193 +22,218 @@ Each package below is under `dev.compixel.ui.ore`.
 | `theme` | `OreTheme`, `OreColors`, `OreSounds`, `OreTypography`, `OreFonts`, `OreFontStyle`, `OreMetrics`, `OreDesign` |
 | `editor` | `OreColorEditor` |
 
-## Screens and title bars
+## Screen shell & workspace
 
-`OreScreen` provides centering, size limits and a backdrop, using `OrePanel` for the panel itself. Both accept `showTitleBar = false` to hide the built-in title bar:
+![Reactor Console workspace featuring navigation rail, breadcrumb toolbar, elevated cards, recessed list and footer](../assets/ore-shell-en.png)
+
+Use `OreScreen` for the outer shell (centering, size bounds, backdrop, title bar and footer; pass `showTitleBar = false` to build a custom header), then compose `OreNavigationRail`, `OreToolbar`, `OreBreadcrumb`, `OreCard` and `OreSurface` (`Shell` / `Raised` / `Flat` / `Outlined` / `Recessed`) to structure the workspace:
 
 ```kotlin
 OreScreen(
-    title = "Storage",
-    showTitleBar = false,
-    footer = { OreButton("Close", onClick = onClose) },
+    title = "Reactor Console",
+    maxWidth = 376.dp,
+    maxHeight = 224.dp,
+    leading = { OreIcon(OreGlyph.Sliders) },
+    actions = { OreBadge("Online", tone = OreTone.Success) },
+    onClose = ::requestClose,
+    contentPadding = PaddingValues(0.dp),
+    footer = {
+        OreText("Core #1 · 20.0 TPS", Modifier.weight(1f), color = OreTheme.colors[OreColors.mutedText])
+        OreButton("Export", onClick = {}, style = OreButtonStyle.InlineTonal)
+        OreButton("Sync", onClick = {}, style = OreButtonStyle.InlinePrimary)
+    },
 ) {
-    // Custom heading, toolbar or other content
-    OreText("Storage contents")
-}
-```
-
-Without the title bar, its title, close button and separator give their space to the content; the panel frame, padding and footer stay. Put a close button in the footer, as above, or in your own toolbar.
-
-## Buttons and inputs
-
-![A settings form with a text field, slider, checkbox, switch and buttons](../assets/ore-controls-en.png)
-
-```kotlin
-@Composable
-fun ControlsExample() {
-    var name by remember { mutableStateOf("Steve") }
-    var volume by remember { mutableFloatStateOf(0.7f) }
-    var subtitles by remember { mutableStateOf(true) }
-    var music by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OreTextField(name, { name = it }, label = "Player name")
-        OreText("Volume")
-        OreSlider(volume, { volume = it })
-        OreCheckbox(subtitles, { subtitles = it }, label = "Show subtitles")
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OreSwitch(music, { music = it })
-            OreText("Music")
+    Row(Modifier.fillMaxSize()) {
+        OreNavigationRail {
+            OreNavigationRailItem({ OreIcon(OreGlyph.Home) }, "Overview", selected = true, onClick = {})
+            OreNavigationRailItem({ OreIcon(OreGlyph.Gear) }, "Settings", selected = false, onClick = {})
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OreButton("Save", onClick = {}, style = OreButtonStyle.Primary)
-            OreButton("Cancel", onClick = {})
-            OreIconButton("Delete", onClick = {}, style = OreButtonStyle.Danger) { OreIcon(OreGlyph.Trash) }
+        Column(Modifier.weight(1f)) {
+            OreToolbar {
+                OreBreadcrumb(listOf("Grid", "Core #1", "Overview"), onSelect = {}, modifier = Modifier.weight(1f))
+                OreIconButton("Refresh", onClick = {}, style = OreButtonStyle.Ghost) { OreIcon(OreGlyph.CycleArrows) }
+            }
+            // Cards and recessed list workspace ...
         }
     }
 }
 ```
 
-- Button styles are `Secondary` (default), `Primary`, `Warning`, `Danger`, `Outlined`, `Ghost`, `InlinePrimary` and `InlineTonal`. Hero CTA styles (`Primary`, `Warning`, `Danger`, `InlinePrimary`) automatically render a crisp 1 dp hard drop shadow matching their ledge color.
-- `OreTextField` offers a state-based `TextFieldState` primary overload (recommended for Compose 1.13+) alongside the controlled `value: String` convenience overload.
-- `OreIntField`, `OreLongField` and `OreDoubleField` keep a number inside its range. Arrow keys and the mouse wheel step it; Shift and Ctrl (Cmd on macOS) take bigger steps.
-- `OreColorPicker` edits a `Color`: drag its color plane and sliders, or type a hex code.
-- All composite component icon slots accept `@Composable () -> Unit` rather than hard-coded enums, propagating foreground tint (`OreTheme.contentColor`), semantic drop-shadow color, and slot icon size automatically. `OreIcon` unifies five sources: built-in `OreGlyph` enums, external SVG resource paths (`OreIcon("mymod:icons/16/foo.svg")`), pre-parsed `VectorIcon`s, inline 16×16 `OrePixelArt`, and raster `Painter`s (`OreIcon(painterResource("mymod:textures/gui/foo.png"))`, or pass `tint = OreTheme.contentColor` for monochrome mask bitmaps to inherit tint and drop shadow).
+## Buttons, inputs & icons
 
-## Choices
-
-![Tab buttons, a drop-down and radio buttons sharing one selection](../assets/ore-choices-en.png)
+![Preferences panel with text and numeric fields, slider, checkbox, switches and button styles](../assets/ore-controls-en.png)
 
 ```kotlin
-@Composable
-fun DifficultyOptions() {
-    val options = listOf("Peaceful", "Easy", "Normal", "Hard")
-    var selected by remember { mutableIntStateOf(2) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        OreSegmentedButton(options, selected, { selected = it })
-        OreSelect(options, options[selected], { selected = options.indexOf(it) })
-        options.forEachIndexed { index, label ->
-            OreRadioButton(selected == index, { selected = index }, label = label)
-        }
-    }
+var name by remember { mutableStateOf("Steve") }
+var chunks by remember { mutableIntStateOf(16) }
+var volume by remember { mutableFloatStateOf(0.72f) }
+var subtitles by remember { mutableStateOf(true) }
+var music by remember { mutableStateOf(true) }
+
+OreTextField(name, { name = it }, label = "Player Name", leadingIcon = { OreIcon(OreGlyph.Pencil) })
+OreIntField(chunks, { chunks = it }, range = 2..32, label = "View Chunks")
+OreSlider(volume, { volume = it })
+OreCheckbox(subtitles, { subtitles = it }, label = "Subtitles")
+OreSwitch(music, { music = it })
+Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    OreButton("Primary", onClick = {}, style = OreButtonStyle.Primary)
+    OreButton("Warning", onClick = {}, style = OreButtonStyle.Warning)
+    OreButton("Secondary", onClick = {}, style = OreButtonStyle.Secondary)
+    OreButton("Outlined", onClick = {}, style = OreButtonStyle.Outlined, selected = true)
+    OreButton("Ghost", onClick = {}, style = OreButtonStyle.Ghost)
+    OreIconButton("Delete", onClick = {}, style = OreButtonStyle.Danger) { OreIcon(OreGlyph.Trash) }
 }
 ```
 
-`OreChipGroup` joins multi-select `OreChip` items inside a unified borderless recessed well with 1 px vertical seams (matching `OreSegmentedButton` and `OreIntField`). `OreCheckbox` also accepts a `ToggleableState`, for a "select all" box that shows a mixed state.
+- **Button styles**: `Primary`, `Warning`, `Danger` and `Secondary` use 3D beveled keycaps; `Outlined` and `Ghost` fit flat toolbars; `InlinePrimary` and `InlineTonal` provide compact inline micro-buttons.
+- **Numeric inputs & color picker**: `OreIntField`, `OreLongField` and `OreDoubleField` support range clamping and arrow-key/scroll stepping; use `OreColorPicker` for color selection.
+- **Icons**: every icon slot accepts `@Composable () -> Unit` and inherits foreground color and drop shadow automatically. `OreIcon` accepts any of the 50 built-in `OreGlyph` entries, an SVG resource path (`OreIcon("mymod:icons/16/wrench.svg")`), a `VectorIcon`, an `OrePixelArt` bitmap, or a `Painter`; see [Images, icons and fonts](resources.md).
 
-## Menus
+## Selection & filtering
 
-![An action menu opened from a button](../assets/ore-menu-en.png)
+![Options screen with tabs, segmented buttons, select box, radio buttons, chip group and tri-state checkbox](../assets/ore-choices-en.png)
 
 ```kotlin
-@Composable
-fun ActionMenu() {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        OreButton("Actions", onClick = { expanded = true })
-        OreMenu(expanded, { expanded = false }, listOf(
-            OreMenuItem("copy", "Copy", icon = { OreIcon(OreGlyph.Copy) }, shortcut = "Ctrl+C") {},
-            OreMenuItem("rename", "Rename", icon = { OreIcon(OreGlyph.Pencil) }) {},
-            OreMenuItem("share", "Share", enabled = false) {},
-            OreMenuItem("remove", "Remove", icon = { OreIcon(OreGlyph.Trash) }, danger = true, dividerBefore = true) {},
-        ))
-    }
+val diffs = listOf("Peaceful", "Easy", "Normal", "Hard")
+var selected by remember { mutableIntStateOf(2) }
+
+OreTabRow {
+    OreTab("General", selected = false, onClick = {})
+    OreTab("Quality & Filters", selected = true, onClick = {})
+}
+OreSegmentedButton(diffs, selected, { selected = it })
+OreSelect(diffs, diffs[selected], { selected = diffs.indexOf(it) })
+OreChipGroup {
+    OreChip("Light", selected = true, onClick = {})
+    OreChip("Clouds", selected = true, onClick = {})
+    OreChip("Shadows", selected = false, onClick = {})
+}
+OreCheckbox(state = ToggleableState.Indeterminate, onClick = {}, label = "All effect layers (2 / 3)")
+```
+
+## Menus & popovers
+
+![Action menu opened from a toolbar button over a pattern list](../assets/ore-menu-en.png)
+
+```kotlin
+var expanded by remember { mutableStateOf(false) }
+Box {
+    OreButton("Actions", onClick = { expanded = true }, style = OreButtonStyle.Primary, trailingIcon = { OreIcon(OreGlyph.ChevronDown) })
+    OreMenu(expanded, { expanded = false }, listOf(
+        OreMenuItem("copy", "Copy pattern", icon = { OreIcon(OreGlyph.Copy) }, shortcut = "Ctrl+C") {},
+        OreMenuItem("rename", "Rename", icon = { OreIcon(OreGlyph.Pencil) }) {},
+        OreMenuItem("share", "Share to party", enabled = false) {},
+        OreMenuItem("delete", "Delete pattern", icon = { OreIcon(OreGlyph.Trash) }, danger = true, dividerBefore = true) {},
+    ))
 }
 ```
 
-Keep the menu and its button in the same `Box`, or use `OreMenuButton` (managed expanded state and chevron flip) and `OreSplitButton` (primary action paired with an attached dropdown inside one unified casing). `OreContextMenuArea(items) { … }` opens the same kind of menu with a right click. Arrow keys, Enter and Escape work in both. The shortcut label is only text; register the key binding yourself, and check Ctrl-style shortcuts with `isCtrlOrCmdPressed` so that macOS gets Cmd.
+- For common menu triggers, use `OreMenuButton`, `OreSplitButton`, or right-click `OreContextMenuArea(items) { ... }`.
+- `shortcut` text is display-only; handle keyboard shortcuts with `isCtrlOrCmdPressed` so Ctrl (Windows/Linux) and Cmd (macOS) both work.
 
-Menus share `OreTooltip`'s lightweight flat floating card (subtle 2 dp rounding to mark temporary popups, 1 px hairline, single soft downward shadow, no zebra striping). Set `dividerBefore = true` to separate groups with a 1 px hairline, and mark dangerous commands with `danger = true` for solid danger-fill hover feedback. Menus open with no pre-highlighted row (`initialIndex = -1` by default) and highlight on hover or arrow-key navigation; a select's dropdown marks its current choice with a checkmark and leading indicator bar and takes the width of its field.
+![Filter popover with caret arrow and header toggletip](../assets/ore-popover-en.png)
+
+Use `OrePopover` (with optional `caret = true`) to pop open custom forms, checkboxes or sliders, and `OreToggletip` for click-to-reveal help icons:
+
+```kotlin
+Box {
+    OreButton("Filter Rules", onClick = { open = !open }, style = OreButtonStyle.Primary)
+    OrePopover(expanded = open, onDismissRequest = { open = false }, caret = true) {
+        OreCheckbox(craftableOnly, { craftableOnly = it }, label = "Craftable items only")
+        OreSlider(minStock, { minStock = it })
+    }
+}
+```
 
 ## Tooltips
 
-![A tooltip with a second tooltip opened from inside it](../assets/ore-tooltips-en.png)
+![Two-level nested tooltip locked after hovering](../assets/ore-tooltips-en.png)
 
 ```kotlin
-@Composable
-fun MendingHint() {
-    OreTooltip(tooltip = {
-        OreText("Mending", style = OreTheme.typography.title)
-        OreText("Repairs this item with experience.")
-        OreTooltip(tooltip = {
-            OreText("Each experience orb you pick up repairs the item instead of raising your level.")
-        }) {
-            OreText("How does it work? →")
-        }
-    }) {
-        OreButton("Mending", onClick = {}, style = OreButtonStyle.Secondary)
+OreTooltip(tooltip = {
+    OreText("Mending", style = OreTheme.typography.title)
+    OreText("Repairs this item using collected experience orbs.")
+    OreTooltip(tooltip = { OreText("Collected XP repairs equipped gear at 2 durability per point.") }) {
+        OreText("How does it work? →", color = OreTheme.colors[OreColors.link])
+    }
+}) {
+    OreButton("Mending", onClick = {}, style = OreButtonStyle.Primary)
+}
+```
+
+- The default `OreTooltipMode.Delayed` locks once the bottom blue progress bar completes, letting players move into the tooltip to click links or inspect nested tooltips.
+- For brief hover-only labels that close immediately on exit, pass `mode = OreTooltipMode.Immediate`:
+
+```kotlin
+OreTooltip("Refresh list", mode = OreTooltipMode.Immediate) {
+    OreIconButton("Refresh", onClick = { refresh() }) { OreIcon(OreGlyph.CycleArrows) }
+}
+```
+
+## Floating windows & dialogs
+
+![Draggable and resizable floating window over a monitor screen](../assets/ore-window-en.png)
+
+`OreWindow` can be dragged by its title bar and resized from any edge or corner within its enclosing `Box` while background content stays interactive (place it in a root `Box` to drag across the entire screen):
+
+```kotlin
+Box(Modifier.fillMaxSize()) {
+    OreButton("Open Inspector", onClick = { open = true })
+    if (open) OreWindow("Node Inspector", onClose = { open = false }) {
+        OreText("Drag titlebar to move, edges or corners to resize.")
     }
 }
 ```
 
-The default `OreTooltipMode.Delayed` opens as soon as the pointer arrives. Keep the pointer still until the green line fills (`lockDelayMillis`, 600 ms by default) and the tooltip locks; you can then move into it to click buttons or open the next layer. Once locked, `exitDelayMillis` (350 ms by default) gives you time to cross the gap. Tooltips can hold any composable, including item icons.
+![Modal confirmation dialog for opening an external link](../assets/ore-dialog-en.png)
 
-For a hint that only follows its trigger, use `OreTooltipMode.Immediate`:
+Use `OreDialog` for modal confirmations. Wrapping a screen in `ProvideConfirmUriHandler` makes every `OreLink` prompt with `OreConfirmLinkDialog` before opening the browser via Minecraft's URI opener (`Util.getPlatform().openUri` on 1.20.1–26.2, `Blaze3D.openUri` on 26.3+; only `http`/`https` allowed by default). Override `openUri(uri: String)` on `ComposeScreen` for custom handling.
 
-```kotlin
-OreTooltip("Refresh the list", mode = OreTooltipMode.Immediate) {
-    OreButton("Refresh", onClick = { refresh() })
-}
-```
+## Data tables, trees & lists
 
-An immediate hint opens on hover and closes as soon as the pointer leaves the trigger; it never locks. `OreIconButton` labels its action this way. For click-toggled floating panels hosting forms or sliders, use `OrePopover`; for click-toggled help icon tips with interactive links, use `OreToggletip`.
+![Data table with search bar, column sorting, multi-select batch bar and pagination](../assets/ore-data-en.png)
 
-## Windows and dialogs
+- **Data tables**: `OreDataTable`, `OreSingleSelectDataTable` and `OreMultiSelectDataTable` share the same sorting and virtualized column model (`oreSortableColumn`); pair them with `OrePagination` for direct page-number entry and dropdown jumps.
+- **Lists & scrollbars**: place `OreListItem` (with optional `striped` zebra rows) inside a `LazyColumn` alongside `OreScrollbar` or `OreHorizontalScrollbar` (`Minimal` or `Classic` styles; horizontal containers support `Shift + wheel`).
 
-![A floating window over its page](../assets/ore-window-en.png)
+![Configuration tree view expanded two levels with an active selection](../assets/ore-tree-en.png)
 
-```kotlin
-@Composable
-fun WindowExample() {
-    var open by remember { mutableStateOf(true) }
-    Box(Modifier.fillMaxSize()) {
-        OreButton("Open details", onClick = { open = true })
-        if (open) OreWindow("Details", onClose = { open = false }) {
-            OreText("Drag the title to move. Drag an edge or corner to resize.")
-        }
-    }
-}
-```
-
-A window stays inside its `Box`, and the page around it keeps working. When the player must answer before continuing, use `OreDialog` instead.
-
-## Trees and lists
-
-![A tree with two expanded branches and a selected row](../assets/ore-tree-en.png)
+`OreTreeView` composes rows lazily to handle tens of thousands of nodes smoothly:
 
 ```kotlin
-@Composable
-fun SettingsTree() {
-    val nodes = listOf(
-        OreTreeNode("world", "World", listOf(
-            OreTreeNode("general", "General"),
-            OreTreeNode("render", "Rendering", listOf(
-                OreTreeNode("lighting", "Lighting"),
-                OreTreeNode("particles", "Particles"),
-            )),
-        )),
-        OreTreeNode("packs", "Resource packs"),
-    )
-    var selected by remember { mutableStateOf<String?>("lighting") }
-    var expanded by remember { mutableStateOf(setOf("world", "render")) }
-    OreTreeView(nodes, selected, { selected = it }, expanded,
-        { id, open -> expanded = if (open) expanded + id else expanded - id })
-}
+val nodes = listOf(
+    OreTreeNode("world", "World", listOf(
+        OreTreeNode("general", "General"),
+        OreTreeNode("render", "Rendering", listOf(OreTreeNode("lighting", "Lighting"), OreTreeNode("particles", "Particles"))),
+    )),
+    OreTreeNode("packs", "Resource Packs"),
+)
+var selected by remember { mutableStateOf<String?>("lighting") }
+var expanded by remember { mutableStateOf(setOf("world", "render")) }
+
+OreTreeView(
+    nodes = nodes,
+    selectedId = selected,
+    onSelect = { selected = it },
+    expandedIds = expanded,
+    onToggle = { id, open -> expanded = if (open) expanded + id else expanded - id },
+)
 ```
 
-Tree rows are created lazily, so ten thousand entries scroll smoothly; pass `striped = true` to enable subtle zebra row striping. For flat lists, put `OreListItem` rows (pass `onClick = null` for read-only display rows, and optional `striped = index % 2 == 1`) in a `LazyColumn` and add an `OreScrollbar` / `OreHorizontalScrollbar` (pass `style = OreScrollbarStyle.Minimal` for the default quiet recessed bar, or `OreScrollbarStyle.Classic` for the beveled Ore keycap scrollbar; horizontal scrollables also support `Shift + wheel`). For multi-column datasets, compose `OreDataTable` (lightweight base table), `OreSingleSelectDataTable` (built-in `OreRadioButton` selection column), or `OreMultiSelectDataTable` (checkbox selection + persistent or replace-toolbar batch bar), all sharing the same sorting and virtualized core (paired with `OrePagination` for paged slices); for path navigation, use `OreBreadcrumb`; for copyable text, use `OreCodeSnippet` (multi-line mode supports `softWrap` for horizontal scroll vs. word wrap and bounded vertical scrolling when expanded); for async states, use `OreLoading` and `OreInlineLoading`; and for text links with optional confirmation modals, use `OreLink` + `ProvideConfirmUriHandler`.
+## Feedback, code snippets & links
 
-## Colors and text
+![Diagnostics panel showing callouts, semantic badges, inline loading, collapsible code snippet and external link](../assets/ore-feedback-en.png)
 
-- `OreTheme` supplies Ore's colors, `OreTypography`, and both bundled fonts (`OreTheme.fonts.pixel` and `OreTheme.fonts.modern`); controls read a color as `OreTheme.colors[OreColors.panel]`. The colors come from the player's scheme, and `design = OreDesign("yourmod")` gives a screen schemes of its own; see [Color schemes](themes.md).
-- By default (`OreFontStyle.Pixel`), text uses the bundled **Compixel** font (`compixel:font/compixel.ttf`): Monocraft for the characters it has, and GNU Unifont for the other characters of Minecraft's languages, matching Java Edition's native pixel look. For headings, cards, or screens that call for a squared modern aesthetic, switch to the second built-in font **Compixel Modern** (`compixel:font/compixel_modern.ttf`, combining Chakra Petch Medium and IBM Plex Sans SC Medium under SIL OFL-1.1) locally with `OreTheme(fontStyle = OreFontStyle.Modern)` or per-text with `OreText(..., fontFamily = OreTheme.fonts.modern)`.
-- `OreSlot` is an 18 dp slot cell with a 16 dp content pocket; wrap contiguous grids in `OreSlotGroup` for a borderless carved bay with crisp 2 dp (`1 dp + 1 dp`) gridlines at exact 18 dp Minecraft slot pitch. [Container screens](inventory.md) use it for real menu slots.
+- **Notifications & progress**: `OreCallout`, `OreBadge` and `OreProgressBar` support six `OreTone` values (`Primary`, `Neutral`, `Info`, `Success`, `Warning`, `Danger`); use `OreLoading` and `OreInlineLoading` for asynchronous states.
+- **Code snippets**: `OreCodeSnippet` provides inline, single-line and collapsible multi-line modes with one-click copy, `AnnotatedString` highlighting, and `softWrap` toggle between horizontal scroll and wrapping.
+- **Themes & slots**: pass `OreDesign("yourmod")` to give your mod its own color and sound scheme lists — see [Color schemes](themes/colors.md), [Sound schemes](themes/sounds.md) and [Container screens](inventory.md).
 
-## Try every component in game
+## Try every control in-game
 
-Add the development artifact to your run, launch the game and press **F8**:
+Add the `development` artifact to your dev runtime and press **F8** in-game to explore every built-in showcase and toggle themes and fonts live:
 
 ```groovy
 localRuntime "dev.compixel:compixel-neoforge-1.21.1:${compixel_version}:development"
 ```
 
-![The F8 component preview in Minecraft](../assets/preview-en.png)
+![In-game F8 component showcase preview](../assets/preview-en.png)

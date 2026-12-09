@@ -2,13 +2,13 @@
 
 [English](../en/hud.md) · [全部指南](../README.md)
 
-`ComposeHudLayer` 在游戏画面上绘制 Compose 内容。它就是普通的 HUD 层：通过加载器注册，与原版 HUD 叠放在一起。
+`ComposeHudLayer` 在游戏画面上绘制 Compose 内容。它和原版 HUD 层一样通过加载器注册，与生命条、快捷栏等原版 HUD 自然叠放。
 
-![游戏画面左上角的钻石任务面板](../assets/hud-zh-CN.png)
+![游戏画面上的探索目标面板与坐标状态 HUD 层](../assets/hud-zh-CN.png)
 
 ## 注册 HUD 层
 
-这个 HUD 层统计玩家物品栏中的钻石。在 `Content` 中用 `gameState` 于游戏线程读取游戏，并绘制最新的值：
+下面的示例统计玩家物品栏中的钻石并绘制任务进度条，通过 `gameState` 在游戏线程读取数据：
 
 ```kotlin
 import androidx.compose.runtime.getValue
@@ -34,38 +34,39 @@ fun registerQuestHud(modBus: IEventBus) {
 
 @Composable
 fun QuestPanel(diamond: ItemIcon, found: Int) {
-    OreSurface(Modifier.padding(8.dp).width(128.dp)) {
+    OreSurface(Modifier.padding(8.dp).width(148.dp), style = OreSurfaceStyle.Shell) {
         Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                MinecraftItemIcon(diamond)
-                OreText("钻石 $found / 16")
+                MinecraftItemIcon(diamond, Modifier.size(14.dp))
+                OreText("钻石", Modifier.weight(1f))
+                OreText("$found / 16", style = OreTheme.typography.mono)
             }
-            OreProgressBar(found / 16f)
+            OreProgressBar(found / 16f, Modifier.fillMaxWidth())
         }
     }
 }
 ```
 
-在客户端模组构造函数中调用 `registerQuestHud(modBus)`。
+在客户端模组构造函数中调用 `registerQuestHud(modBus)` 即可。
 
-## 表现
+## 表现与生命周期
 
-- HUD 层绘制在注册时指定的位置，位于所有打开的界面之下。
-- 玩家按 F1 隐藏 HUD 时，它一起隐藏。
-- 它不接收输入：点击、按键和文字都交给游戏，提示也不会弹出。需要交互的内容请放在界面里。
-- 它在进入世界后的第一帧启动，离开世界时停止。调用 `close()` 可以提前停止；下次启动时 `remember` 的状态会重新开始。
-- `gameState` 的代码块在内容首次组合时立即读取真实值，之后每个客户端刻（或每 `intervalTicks` 刻）更新，界面打开时也不例外。离开组合时停止订阅；值变化时内容才会重绘。
+- HUD 层绘制在注册时指定的锚点位置，位于所有打开的界面之下。
+- 玩家按 **F1** 隐藏 HUD 时，它会自动一同隐藏。
+- HUD 层不接收输入：点击、按键和文字仍交给游戏，悬浮提示也不会弹出。需要交互的内容请放在 `ComposeScreen` 中。
+- 进入世界后自动启动，离开世界时自动停止；调用 `close()` 可提前停止，下次启动时 `remember` 状态会重新初始化。
+- `gameState` 会在首次组合时立即采样，之后按指定刻间隔更新（即使界面打开时也不中断），仅在值变化时重绘。
 
 ## 其他版本
 
 | Minecraft | 注册事件 | 层类型 |
 | --- | --- | --- |
-| 1.20.1（Forge） | `RegisterGuiOverlaysEvent` | `IGuiOverlay`，使用字符串 ID 和 `VanillaGuiOverlay` 锚点 |
+| 1.20.1（Forge） | `RegisterGuiOverlaysEvent` | `IGuiOverlay`，使用字符串 ID 与 `VanillaGuiOverlay` 锚点 |
 | 1.21.1 | `RegisterGuiLayersEvent` | `LayeredDraw.Layer`，使用 `ResourceLocation` |
 | 26.x | `RegisterGuiLayersEvent` | `GuiLayer`，使用 `Identifier` |
 
-各版本的 `ComposeHudLayer` 构造方式相同。
+各版本的 `ComposeHudLayer` 构造与使用方式完全一致。
 
 ## 保持轻量
 
-每个 HUD 层都有独立的 Compose 会话和窗口大小的绘制表面，HUD 可见时每帧都会合成。请把一个模组的所有 HUD 元素放进同一层，并避免永不停止的动画。
+建议把同一个模组的全部 HUD 元素放在同一个 `ComposeHudLayer` 中，并避免无意义的常驻循环动画，以减少每帧合成开销。

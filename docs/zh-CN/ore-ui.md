@@ -2,18 +2,16 @@
 
 [English](../en/ore-ui.md) · [全部指南](../README.md)
 
-Ore UI 是 CompixelUI 的 Minecraft 风格组件集：像素字体、立体按钮、内嵌输入框和深色石质面板。CompixelUI 的界面会自动套用它的主题，标准的 Compose 布局、状态和修饰符照常使用。
-
-和其他 Compose 组件一样，控件接收值和回调，状态由你的代码持有。
+`ui-ore` 是 CompixelUI 内置的 Minecraft 风格组件库。CompixelUI 界面会自动应用主题，标准 Compose 布局、状态与修饰符照常使用；控件与标准 Compose 一致，只接收状态与回调。
 
 ## 组件一览
 
-下列包都位于 `dev.compixel.ui.ore` 之下。
+以下包均位于 `dev.compixel.ui.ore` 下：
 
 | 包 | 组件 |
 | --- | --- |
 | `layout` | `OreScreen`、`OrePanel`、`OreSurface`、`OreCard`、`OreToolbar`、`OreSection`、`OreDivider`、`OreVerticalDivider` |
-| `display` | `OreText`、`OreIcon`、`OreGlyph`、`OreBadge`、`OreCallout`、`OreProgressBar`、`OreCodeSnippet`、`OreLoading`、`OreInlineLoading`、`OreDataTable`、`OreSingleSelectDataTable`、`OreMultiSelectDataTable` |
+| `display` | `OreText`、`OreIcon`、`OreGlyph`、`OrePixelArt`、`OreBadge`、`OreCallout`、`OreProgressBar`、`OreCodeSnippet`、`OreLoading`、`OreInlineLoading`、`OreDataTable`、`OreSingleSelectDataTable`、`OreMultiSelectDataTable` |
 | `button` | `OreButton`、`OreIconButton`、`OreMenuButton`、`OreSplitButton` |
 | `input` | `OreTextField`、`OreIntField`、`OreLongField`、`OreDoubleField`、`OreSlider`、`OreColorPicker` |
 | `selection` | `OreCheckbox`、`OreSwitch`、`OreRadioButton`、`OreSegmentedButton`、`OreSelect`、`OreChip`、`OreChipGroup` |
@@ -24,193 +22,218 @@ Ore UI 是 CompixelUI 的 Minecraft 风格组件集：像素字体、立体按�
 | `theme` | `OreTheme`、`OreColors`、`OreSounds`、`OreTypography`、`OreFonts`、`OreFontStyle`、`OreMetrics`、`OreDesign` |
 | `editor` | `OreColorEditor` |
 
-## 屏幕与标题栏
+## 屏幕外壳与工作区
 
-`OreScreen` 提供居中、尺寸限制和背景蒙层，内部用 `OrePanel` 绘制面板。两者都可以通过 `showTitleBar = false` 隐藏内置标题栏：
+![包含侧边导航栏、面包屑工具栏、数据卡片、内凹列表与底栏的反应堆控制台](../assets/ore-shell-zh-CN.png)
+
+用 `OreScreen` 搭建界面外壳（自带居中、尺寸限制、背景遮罩、标题栏与底栏；传 `showTitleBar = false` 可自定义顶部），内部组合 `OreNavigationRail`、`OreToolbar`、`OreBreadcrumb`、`OreCard` 与 `OreSurface`（`Shell` / `Raised` / `Flat` / `Outlined` / `Recessed`）划分视觉层次：
 
 ```kotlin
 OreScreen(
-    title = "仓储",
-    showTitleBar = false,
-    footer = { OreButton("关闭", onClick = onClose) },
+    title = "反应堆控制台",
+    maxWidth = 376.dp,
+    maxHeight = 224.dp,
+    leading = { OreIcon(OreGlyph.Sliders) },
+    actions = { OreBadge("运行中", tone = OreTone.Success) },
+    onClose = ::requestClose,
+    contentPadding = PaddingValues(0.dp),
+    footer = {
+        OreText("主核 · 20.0 TPS", Modifier.weight(1f), color = OreTheme.colors[OreColors.mutedText])
+        OreButton("导出快照", onClick = {}, style = OreButtonStyle.InlineTonal)
+        OreButton("同步配置", onClick = {}, style = OreButtonStyle.InlinePrimary)
+    },
 ) {
-    // 自定义标题、工具栏或其他内容
-    OreText("仓储内容")
-}
-```
-
-隐藏标题栏后，标题、关闭按钮和分隔条腾出的空间都归内容使用；面板边框、内边距和 footer 保留。关闭按钮可以像上例一样放在 footer，或放进自己的工具栏。
-
-## 按钮与输入
-
-![包含文本框、滑块、复选框、开关和按钮的设置表单](../assets/ore-controls-zh-CN.png)
-
-```kotlin
-@Composable
-fun ControlsExample() {
-    var name by remember { mutableStateOf("Steve") }
-    var volume by remember { mutableFloatStateOf(0.7f) }
-    var subtitles by remember { mutableStateOf(true) }
-    var music by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OreTextField(name, { name = it }, label = "玩家名称")
-        OreText("音量")
-        OreSlider(volume, { volume = it })
-        OreCheckbox(subtitles, { subtitles = it }, label = "显示字幕")
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OreSwitch(music, { music = it })
-            OreText("音乐")
+    Row(Modifier.fillMaxSize()) {
+        OreNavigationRail {
+            OreNavigationRailItem({ OreIcon(OreGlyph.Home) }, "总览", selected = true, onClick = {})
+            OreNavigationRailItem({ OreIcon(OreGlyph.Gear) }, "设置", selected = false, onClick = {})
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            OreButton("保存", onClick = {}, style = OreButtonStyle.Primary)
-            OreButton("取消", onClick = {})
-            OreIconButton("删除", onClick = {}, style = OreButtonStyle.Danger) { OreIcon(OreGlyph.Trash) }
+        Column(Modifier.weight(1f)) {
+            OreToolbar {
+                OreBreadcrumb(listOf("能源网", "一号主核", "实时总览"), onSelect = {}, modifier = Modifier.weight(1f))
+                OreIconButton("刷新", onClick = {}, style = OreButtonStyle.Ghost) { OreIcon(OreGlyph.CycleArrows) }
+            }
+            // 卡片与内凹列表工作区 ...
         }
     }
 }
 ```
 
-- 按钮样式有 `Secondary`（默认）、`Primary`、`Warning`、`Danger`、`Outlined`、`Ghost`、`InlinePrimary` 和 `InlineTonal`。主视觉操作样式（`Primary`、`Warning`、`Danger`、`InlinePrimary`）会自动附加与底座同色系的 1 dp 硬投影。
-- `OreTextField` 提供基于 `TextFieldState` 的主重载（推荐在 Compose 1.13+ 中优先使用），同时保留受控 `value: String` 便捷重载。
-- `OreIntField`、`OreLongField` 和 `OreDoubleField` 把数值限制在范围内，可用方向键和鼠标滚轮步进，按住 Shift 或 Ctrl（macOS 上为 Cmd）步长更大。
-- `OreColorPicker` 编辑 `Color`：拖动色板和滑条，或直接输入十六进制颜色。
-- 所有复合组件的图标槽均接受 `@Composable () -> Unit`（而非绑定枚举），自动向下传递前景色（`OreTheme.contentColor`）、语义垂影色与推荐尺寸。`OreIcon` 统一支持 5 种来源：内置 `OreGlyph` 枚举、外部 SVG 资源路径（`OreIcon("mymod:icons/16/foo.svg")`）、预解析 `VectorIcon`、16×16 字符点阵 `OrePixelArt`，以及位图 `Painter`（`OreIcon(painterResource("mymod:textures/gui/foo.png"))`，单色遮罩可传 `tint = OreTheme.contentColor` 自动继承着色与垂影）。
+## 按钮、输入与图标
 
-## 选择
-
-![共享同一选项的组合按钮、下拉框和单选框](../assets/ore-choices-zh-CN.png)
+![包含文本与数值输入框、滑块、复选框、开关与各级按钮的偏好设置面板](../assets/ore-controls-zh-CN.png)
 
 ```kotlin
-@Composable
-fun DifficultyOptions() {
-    val options = listOf("和平", "简单", "普通", "困难")
-    var selected by remember { mutableIntStateOf(2) }
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        OreSegmentedButton(options, selected, { selected = it })
-        OreSelect(options, options[selected], { selected = options.indexOf(it) })
-        options.forEachIndexed { index, label ->
-            OreRadioButton(selected == index, { selected = index }, label = label)
-        }
-    }
+var name by remember { mutableStateOf("Steve") }
+var chunks by remember { mutableIntStateOf(16) }
+var volume by remember { mutableFloatStateOf(0.72f) }
+var subtitles by remember { mutableStateOf(true) }
+var music by remember { mutableStateOf(true) }
+
+OreTextField(name, { name = it }, label = "玩家名称", leadingIcon = { OreIcon(OreGlyph.Pencil) })
+OreIntField(chunks, { chunks = it }, range = 2..32, label = "视距（区块）")
+OreSlider(volume, { volume = it })
+OreCheckbox(subtitles, { subtitles = it }, label = "显示字幕")
+OreSwitch(music, { music = it })
+Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+    OreButton("主要", onClick = {}, style = OreButtonStyle.Primary)
+    OreButton("警告", onClick = {}, style = OreButtonStyle.Warning)
+    OreButton("次要", onClick = {}, style = OreButtonStyle.Secondary)
+    OreButton("描边", onClick = {}, style = OreButtonStyle.Outlined, selected = true)
+    OreButton("幽灵", onClick = {}, style = OreButtonStyle.Ghost)
+    OreIconButton("删除", onClick = {}, style = OreButtonStyle.Danger) { OreIcon(OreGlyph.Trash) }
 }
 ```
 
-`OreChipGroup` 将多个多选 `OreChip` 组合在同一内凹槽与 1 px 细竖缝内（与 `OreSegmentedButton`、`OreIntField` 保持统一视觉语法）。`OreCheckbox` 也接受 `ToggleableState`，可以做出带"部分选中"状态的全选框。
+- **按钮样式**：`Primary`、`Warning`、`Danger`、`Secondary` 为立体键帽；`Outlined` 与 `Ghost` 适合工具栏；`InlinePrimary` 与 `InlineTonal` 为紧凑行内微按钮。
+- **数值输入与取色**：`OreIntField`、`OreLongField`、`OreDoubleField` 支持范围校验以及方向键/滚轮步进；取色使用 `OreColorPicker`。
+- **图标**：所有图标槽接受 `@Composable () -> Unit`，默认自动继承前景色与垂影。`OreIcon` 支持内置 50 枚 `OreGlyph`、SVG 路径（`OreIcon("mymod:icons/16/wrench.svg")`）、`VectorIcon`、`OrePixelArt` 与 `Painter`，详见[图片、图标与字体](resources.md)。
 
-## 菜单
+## 选择与筛选
 
-![从按钮打开的操作菜单](../assets/ore-menu-zh-CN.png)
+![包含页签、分段按钮、下拉框、单选按钮、标签筛选组与三态复选框的选项界面](../assets/ore-choices-zh-CN.png)
 
 ```kotlin
-@Composable
-fun ActionMenu() {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        OreButton("操作", onClick = { expanded = true })
-        OreMenu(expanded, { expanded = false }, listOf(
-            OreMenuItem("copy", "复制", icon = { OreIcon(OreGlyph.Copy) }, shortcut = "Ctrl+C") {},
-            OreMenuItem("rename", "重命名", icon = { OreIcon(OreGlyph.Pencil) }) {},
-            OreMenuItem("share", "分享", enabled = false) {},
-            OreMenuItem("remove", "删除", icon = { OreIcon(OreGlyph.Trash) }, danger = true, dividerBefore = true) {},
-        ))
-    }
+val diffs = listOf("和平", "简单", "普通", "困难")
+var selected by remember { mutableIntStateOf(2) }
+
+OreTabRow {
+    OreTab("常规", selected = false, onClick = {})
+    OreTab("筛选与品质", selected = true, onClick = {})
+}
+OreSegmentedButton(diffs, selected, { selected = it })
+OreSelect(diffs, diffs[selected], { selected = diffs.indexOf(it) })
+OreChipGroup {
+    OreChip("光照", selected = true, onClick = {})
+    OreChip("云层", selected = true, onClick = {})
+    OreChip("阴影", selected = false, onClick = {})
+}
+OreCheckbox(state = ToggleableState.Indeterminate, onClick = {}, label = "全选特效图层（2 / 3）")
+```
+
+## 菜单与气泡浮层
+
+![从工具栏按钮展开的操作菜单与样板列表](../assets/ore-menu-zh-CN.png)
+
+```kotlin
+var expanded by remember { mutableStateOf(false) }
+Box {
+    OreButton("操作", onClick = { expanded = true }, style = OreButtonStyle.Primary, trailingIcon = { OreIcon(OreGlyph.ChevronDown) })
+    OreMenu(expanded, { expanded = false }, listOf(
+        OreMenuItem("copy", "复制样板", icon = { OreIcon(OreGlyph.Copy) }, shortcut = "Ctrl+C") {},
+        OreMenuItem("rename", "重命名", icon = { OreIcon(OreGlyph.Pencil) }) {},
+        OreMenuItem("share", "分享给队伍", enabled = false) {},
+        OreMenuItem("delete", "删除样板", icon = { OreIcon(OreGlyph.Trash) }, danger = true, dividerBefore = true) {},
+    ))
 }
 ```
 
-菜单和触发它的按钮放在同一个 `Box` 里，或直接使用内置托管展开态的 `OreMenuButton` 与连体拆分组合按钮 `OreSplitButton`。`OreContextMenuArea(items) { … }` 用右键打开同样的菜单。两者都支持方向键、回车和 Esc。快捷键文字只是显示用，按键绑定需要自己注册；Ctrl 类快捷键用 `isCtrlOrCmdPressed` 判断，macOS 上会换成 Cmd。
+- 常见触发形式可直接用 `OreMenuButton`、拆分按钮 `OreSplitButton` 与右键菜单 `OreContextMenuArea(items) { ... }`。
+- 菜单中的 `shortcut` 仅作展示；需要处理快捷键时，用 `isCtrlOrCmdPressed` 兼顾 Windows/Linux 的 Ctrl 与 macOS 的 Cmd。
 
-菜单与 `OreTooltip` 共享轻盈扁平的临时弹出层视觉（2 dp 轻微圆角以区别于常驻方形界面、1 px 极细轮廓线、单层柔和底影、无斑马纹）。设置 `dividerBefore = true` 可用 1 px 分割线区分命令组，标记 `danger = true` 的危险操作会在悬停/聚焦时切换为醒目的实心危险底色。菜单打开时默认不预高亮任何选项（`initialIndex = -1`），仅在悬停或方向键导航时高亮；选择框的下拉菜单会用对勾和左侧指示条标示当前已选项，并与选择框同宽。
+![带指向箭头的筛选气泡浮层与标题栏点击提示](../assets/ore-popover-zh-CN.png)
+
+需要弹出自定义表单、勾选或滑块时使用 `OrePopover`（支持 `caret = true` 指向箭头）；问号图标点击说明使用 `OreToggletip`：
+
+```kotlin
+Box {
+    OreButton("筛选条件", onClick = { open = !open }, style = OreButtonStyle.Primary)
+    OrePopover(expanded = open, onDismissRequest = { open = false }, caret = true) {
+        OreCheckbox(craftableOnly, { craftableOnly = it }, label = "仅显示可合成物品")
+        OreSlider(minStock, { minStock = it })
+    }
+}
+```
 
 ## 提示
 
-![从提示内部再打开第二层提示](../assets/ore-tooltips-zh-CN.png)
+![悬停锁定后展开第二层说明的多层嵌套提示](../assets/ore-tooltips-zh-CN.png)
 
 ```kotlin
-@Composable
-fun MendingHint() {
-    OreTooltip(tooltip = {
-        OreText("经验修补", style = OreTheme.typography.title)
-        OreText("用经验修复这件物品。")
-        OreTooltip(tooltip = {
-            OreText("拾取的经验球会先用于修复物品，而不是提升等级。")
-        }) {
-            OreText("如何生效？→")
-        }
-    }) {
-        OreButton("经验修补", onClick = {}, style = OreButtonStyle.Secondary)
+OreTooltip(tooltip = {
+    OreText("经验修补", style = OreTheme.typography.title)
+    OreText("使用拾取的经验球自动修复这件装备。")
+    OreTooltip(tooltip = { OreText("拾取的经验会优先按 2 点耐久/经验修复已装备物品。") }) {
+        OreText("如何生效？→", color = OreTheme.colors[OreColors.link])
     }
+}) {
+    OreButton("经验修补", onClick = {}, style = OreButtonStyle.Primary)
 }
 ```
 
-默认的 `OreTooltipMode.Delayed` 在指针移入时立即显示；保持不动，等绿色进度线走完（`lockDelayMillis`，默认 600 毫秒）提示就会锁定，之后可以移入提示中点击按钮或打开下一层。锁定后，`exitDelayMillis`（默认 350 毫秒）为跨越间隙提供保留时间。提示里可以放任何可组合项，包括物品图标。
-
-只需跟随父组件显示的提示，使用 `OreTooltipMode.Immediate`：
+- 默认 `OreTooltipMode.Delayed` 在悬停停留至底部蓝色进度线走满后自动锁定，方便鼠标移入点击或展开多层嵌套提示。
+- 只需随悬停即时显示、移出即关的简短提示，传 `mode = OreTooltipMode.Immediate`：
 
 ```kotlin
 OreTooltip("刷新列表", mode = OreTooltipMode.Immediate) {
-    OreButton("刷新", onClick = { refresh() })
+    OreIconButton("刷新", onClick = { refresh() }) { OreIcon(OreGlyph.CycleArrows) }
 }
 ```
 
-立即模式的提示在指针移入时显示，指针一离开触发控件就关闭，不会锁定。`OreIconButton` 的操作说明就用这种提示。需要点击弹出并承载交互表单/滑块时使用 `OrePopover`；需要点击问号图标展开常驻说明气泡时使用 `OreToggletip`。
+## 浮动窗口与对话框
 
-## 窗口与对话框
+![浮在监控界面上可自由拖拽与缩放的浮动窗口](../assets/ore-window-zh-CN.png)
 
-![浮在页面上的窗口](../assets/ore-window-zh-CN.png)
+`OreWindow` 在外层 `Box` 内可拖拽标题栏移动、拖拽边缘或四角调整大小，同时背景页面保持可交互（放在屏幕根部 `Box` 即可全屏拖动）：
 
 ```kotlin
-@Composable
-fun WindowExample() {
-    var open by remember { mutableStateOf(true) }
-    Box(Modifier.fillMaxSize()) {
-        OreButton("打开详情", onClick = { open = true })
-        if (open) OreWindow("详情", onClose = { open = false }) {
-            OreText("拖动标题栏移动，拖动边缘或四角调整大小。")
-        }
+Box(Modifier.fillMaxSize()) {
+    OreButton("打开检视器", onClick = { open = true })
+    if (open) OreWindow("节点检视器", onClose = { open = false }) {
+        OreText("拖动标题栏移动，拖动边缘或四角调整大小。")
     }
 }
 ```
 
-窗口停留在所在的 `Box` 内，周围的页面仍可操作。需要玩家先作答才能继续时，改用 `OreDialog`。
+![带遮罩的外部链接确认对话框](../assets/ore-dialog-zh-CN.png)
 
-## 树形与列表
+模态确认使用 `OreDialog`；若界面包含外部网址链接，在外层包裹 `ProvideConfirmUriHandler` 后，点击任意 `OreLink` 会自动弹出 `OreConfirmLinkDialog`（确认后再通过原版接口打开浏览器：1.20.1–26.2 为 `Util.getPlatform().openUri`，26.3+ 为 `Blaze3D.openUri`，默认仅放行 `http`/`https`）。也可在 `ComposeScreen` 中覆写 `openUri(uri: String)` 自定义处理。
 
-![展开两级并选中一行的树形列表](../assets/ore-tree-zh-CN.png)
+## 数据表格、树形与列表
+
+![带搜索框、列排序、多选批量操作栏与分页跳转的数据表格](../assets/ore-data-zh-CN.png)
+
+- **数据表格**：基础表 `OreDataTable`、内置单选列 `OreSingleSelectDataTable` 与内置多选+批量栏 `OreMultiSelectDataTable` 共享同一排序与虚拟化列定义（`oreSortableColumn`）；配合 `OrePagination` 支持直接输入页码与下拉跳转。
+- **列表与滚动条**：`OreListItem` 放进 `LazyColumn`（支持 `striped` 斑马纹），配合 `OreScrollbar` 或 `OreHorizontalScrollbar`（提供 `Minimal` 简约与 `Classic` 立体两种样式，横向容器支持 `Shift + 滚轮`）。
+
+![展开两级并高亮当前选中节点的树形配置浏览器](../assets/ore-tree-zh-CN.png)
+
+`OreTreeView` 按需创建行，轻松承载上万节点：
 
 ```kotlin
-@Composable
-fun SettingsTree() {
-    val nodes = listOf(
-        OreTreeNode("world", "世界", listOf(
-            OreTreeNode("general", "常规"),
-            OreTreeNode("render", "渲染", listOf(
-                OreTreeNode("lighting", "光照"),
-                OreTreeNode("particles", "粒子"),
-            )),
-        )),
-        OreTreeNode("packs", "资源包"),
-    )
-    var selected by remember { mutableStateOf<String?>("lighting") }
-    var expanded by remember { mutableStateOf(setOf("world", "render")) }
-    OreTreeView(nodes, selected, { selected = it }, expanded,
-        { id, open -> expanded = if (open) expanded + id else expanded - id })
-}
+val nodes = listOf(
+    OreTreeNode("world", "世界", listOf(
+        OreTreeNode("general", "常规"),
+        OreTreeNode("render", "渲染", listOf(OreTreeNode("lighting", "光照"), OreTreeNode("particles", "粒子"))),
+    )),
+    OreTreeNode("packs", "资源包"),
+)
+var selected by remember { mutableStateOf<String?>("lighting") }
+var expanded by remember { mutableStateOf(setOf("world", "render")) }
+
+OreTreeView(
+    nodes = nodes,
+    selectedId = selected,
+    onSelect = { selected = it },
+    expandedIds = expanded,
+    onToggle = { id, open -> expanded = if (open) expanded + id else expanded - id },
+)
 ```
 
-树的行按需创建，上万个条目也能流畅滚动；传入 `striped = true` 可开启柔和斑马纹。普通列表可以把 `OreListItem`（留空 `onClick = null` 即为只读行，可选 `striped = index % 2 == 1`）放进 `LazyColumn`，再配一个 `OreScrollbar` / `OreHorizontalScrollbar`（默认 `OreScrollbarStyle.Minimal` 为简约凹槽样式，也可切为经典倒角 Ore 风格的 `OreScrollbarStyle.Classic`，横向容器自动支持 `Shift + 滚轮` 滚动）。多列数据表按组合提供基础表 `OreDataTable`、内置单选框列的 `OreSingleSelectDataTable` 与内置多选复选框+常驻批量操作栏的 `OreMultiSelectDataTable`（共享同一排序/虚拟化内核，可配 `OrePagination` 分页）；层级路径用 `OreBreadcrumb`，代码一键复制用 `OreCodeSnippet`（多行模式支持 `softWrap` 切换横向滚动/自动换行与展开后定高纵向滚动），加载态用 `OreLoading` / `OreInlineLoading`，纯文本外链与确认框用 `OreLink` + `ProvideConfirmUriHandler`。
+## 状态反馈、代码片段与链接
 
-## 配色与文字
+![包含状态通知条、语义徽章、行内加载态、可折叠代码片段与外部链接的诊断面板](../assets/ore-feedback-zh-CN.png)
 
-- `OreTheme` 提供 Ore 的颜色、`OreTypography` 以及两套内置字体（`OreTheme.fonts.pixel` 与 `OreTheme.fonts.modern`），控件用 `OreTheme.colors[OreColors.panel]` 读取颜色。颜色来自玩家选择的配色，传入 `design = OreDesign("yourmod")` 的界面有自己的配色；详见[配色](themes.md)。
-- 默认（`OreFontStyle.Pixel`）使用内置的 **Compixel** 像素字体（`compixel:font/compixel.ttf`，Monocraft + GNU Unifont），贴合 Minecraft Java 版原生像素观感。在需要展现现代化、硬朗方角风格的标题或页面中，可通过 `OreTheme(fontStyle = OreFontStyle.Modern)` 或单个文本的 `OreText(..., fontFamily = OreTheme.fonts.modern)` 按需切换为内置的 **Compixel Modern** 字体（`compixel:font/compixel_modern.ttf`，由 Chakra Petch Medium 与 IBM Plex Sans SC Medium 合并而成，SIL OFL-1.1 许可）。
-- `OreSlot` 是 18 dp 的槽位单元，内容区 16 dp；成片网格套入 `OreSlotGroup` 后自动呈现无多余黑框的内凹托盘，相邻槽位之间保持清晰的 2 dp（`1 dp + 1 dp`）槽缝并严格贴合原版 18 dp 步距。[容器界面](inventory.md)用它显示真实的菜单槽位。
+- **通知与进度**：`OreCallout`、`OreBadge` 与 `OreProgressBar` 支持 6 种语义色调 `OreTone`（`Primary`、`Neutral`、`Info`、`Success`、`Warning`、`Danger`）；异步状态使用 `OreLoading` 与 `OreInlineLoading`。
+- **代码片段**：`OreCodeSnippet` 提供行内、单行与可折叠多行模式，自带一键复制、`AnnotatedString` 着色以及 `softWrap` 自动换行/横向滚动切换。
+- **主题与槽位**：通过 `OreDesign("yourmod")` 可为模组建立独立配色与音效方案，详见[配色](themes/colors.md)、[音效方案](themes/sounds.md)与[容器界面](inventory.md)。
 
 ## 在游戏中试用全部组件
 
-把开发产物加入运行配置，启动游戏后按 **F8**：
+在开发运行配置中加入 `development` 产物，进入游戏后按 **F8** 即可浏览全部内置组件展厅并实时切换深浅主题与字体：
 
 ```groovy
 localRuntime "dev.compixel:compixel-neoforge-1.21.1:${compixel_version}:development"
 ```
 
-![游戏中的 F8 组件预览](../assets/preview-zh-CN.png)
+![游戏中的 F8 组件展厅预览](../assets/preview-zh-CN.png)

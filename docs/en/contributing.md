@@ -2,82 +2,94 @@
 
 [简体中文](../zh-CN/contributing.md) · [All guides](../README.md)
 
-How to build CompixelUI from source, try it in game and check a change. Run commands from the repository root. The examples use Windows PowerShell; on Linux and macOS, run `bash gradlew` with the same arguments.
+This guide covers building CompixelUI from source, local previews, HotSwap debugging, and running verification suites before opening a PR. Commands run from the repository root using Windows PowerShell examples (use `./gradlew` on Linux and macOS).
 
-## Set up
+## 1. Prerequisites
 
-- Gradle needs JDK 17 or newer; JDK 25 is recommended. The Minecraft versions also use JDK 17, 21 and 25. Gradle finds installed JDKs and downloads missing ones; for unusual locations, set `COMPIXEL_JDK17`, `COMPIXEL_JDK21` and `COMPIXEL_JDK25`.
-- In IntelliJ IDEA, open the repository as a Gradle project.
+- Gradle requires JDK 17+ (JDK 25 recommended); Minecraft targets use **JDK 17, 21 and 25**. Gradle discovers or downloads toolchains automatically, or reads custom paths from `COMPIXEL_JDK17`, `COMPIXEL_JDK21` and `COMPIXEL_JDK25`.
+- **Node.js** is required for documentation and publication verification scripts.
+- Open the repository in IntelliJ IDEA as a Gradle project.
 
-## Build
+## 2. Building & selecting targets
+
+Use `-PcompixelTargets` (`all`, `none`, or a comma-separated list of Minecraft versions) to skip unrelated Minecraft targets during day-to-day work:
 
 ```powershell
-.\gradlew.bat buildAllMods
-.\gradlew.bat '-PcompixelTargets=1.21.1,26.3' buildAllMods
 .\gradlew.bat '-PcompixelTargets=none' checkCore
+.\gradlew.bat '-PcompixelTargets=1.21.1' :minecraft:neoforge-1.21.1:build
+.\gradlew.bat '-PcompixelTargets=1.21.1,26.3' buildAllMods
+.\gradlew.bat buildAllMods
 ```
 
-`-PcompixelTargets` selects Minecraft versions: `all` (the default), `none` for the shared code only, or a comma-separated list. Each version's output is in `module/minecraft/<loader>-<version>/build/`:
+> Quote `-P` flags containing `=` in Windows PowerShell 5.1.
 
-| File | Contents |
+Artifacts for each target are written under `module/minecraft/<loader>-<version>/build/`:
+
+| Artifact | Purpose |
 | --- | --- |
-| `release/compixel-….jar` | The player file |
-| `libs/compixel-….jar` | The Maven library, which needs its runtime from Maven |
-| `libs/…-development.jar` | The F8 component preview mod |
-| `libs/…-sources.jar`, `libs/…-javadoc.jar` | Sources and API reference |
+| `release/compixel-….jar` | Player mod JAR (embeds the runtime bundle) |
+| `libs/compixel-….jar` | Maven library artifact |
+| `libs/…-development.jar` | F8 component showcase development JAR |
+| `libs/…-sources.jar`, `libs/…-javadoc.jar` | Sources and Dokka API reference |
 
-To try a local build in your own mod, publish it to `build/consumer-maven` and add that folder as a Maven repository:
+To test local changes in another mod project, publish to `build/consumer-maven` and add that folder as a local Maven repository:
 
 ```powershell
 .\gradlew.bat '-PcompixelTargets=1.21.1' :minecraft:neoforge-1.21.1:publishAllPublicationsToConsumerRepository
 ```
 
-## Run the game
+## 3. Local preview & HotSwap
 
-| Minecraft | Gradle task and arguments |
-| --- | --- |
-| 1.20.1 | `:minecraft:forge-1.20.1:runClient -PcompixelTargets=1.20.1` |
-| 1.21.1 | `:minecraft:neoforge-1.21.1:runClient -PcompixelTargets=1.21.1` |
-| 26.1.2 | `:minecraft:neoforge-26.1.2:runClient -PcompixelTargets=26.1.2` |
-| 26.2 | `:minecraft:neoforge-26.2:runClient -PcompixelTargets=26.2` |
-| 26.3 | `:minecraft:neoforge-26.3:runClient -PcompixelTargets=26.3` |
+### Standalone desktop showcase (no Minecraft needed)
 
-In IDEA, create a Gradle run configuration with one of these as **Tasks and arguments**. On 26.2 and 26.3, add `-PcompixelBackend=vulkan` or `-PcompixelBackend=opengl` to pick the renderer.
+When iterating on `ui-core`, `ui-ore` or `demo`, launch the desktop host directly to browse all 30 component showcases:
 
-Press **F8** in game to open the component preview, which shows every Ore UI control:
+```powershell
+.\gradlew.bat '-PcompixelTargets=none' :desktop:run
+.\gradlew.bat '-PcompixelTargets=none' :desktop:smoke   # Headless smoke screenshots -> module/desktop/build/screenshots
+```
 
-![The F8 component preview](../assets/preview-en.png)
+### Minecraft client & F8 showcase
 
-### Live UI hot reload in IntelliJ IDEA
+```powershell
+.\gradlew.bat '-PcompixelTargets=1.21.1' :minecraft:neoforge-1.21.1:runClient
+# On 26.2 / 26.3, optionally append '-PcompixelBackend=vulkan' or '-PcompixelBackend=opengl'
+```
 
-Interactive `runClient` and `:desktop:run` launches automatically attach the development-only HotSwap agent (`compixel-hotswap-agent.jar`) and `-XX:+AllowEnhancedClassRedefinition` (disable with `-PcompixelHotReload=false`):
+Press **F8** in-game to open the built-in component gallery:
 
-1. Start the generated **Client** run configuration (or `:desktop:run`) in **Debug** mode, ideally using **JetBrains Runtime (JBR)** so structural Kotlin/Compose edits (new lambdas, parameters, methods) can also be redefined.
-2. Edit any `@Composable` UI, layout, or drawing code and click IntelliJ IDEA's **Reload Changed Classes** button (`Ctrl+F9`).
-3. Active Compose screens recompose in place on the next frame while keeping external screen/model state (such as the current F8 page and theme). For live color palette tweaks, use the in-game Color Editor or press **F3+T** to reload resource packs.
+![In-game F8 component showcase preview](../assets/preview-en.png)
 
-## Test
+### IntelliJ IDEA HotSwap
 
-- `checkCore` checks module boundaries and formatting, and runs the unit tests and offscreen UI tests.
-- `:desktop:run` opens the component preview in a desktop window, and `:desktop:smoke` renders it to `module/desktop/build/screenshots`.
-- Two client suites run in a real game with a fresh test world. `runAcceptance` checks rendering, input, items, containers, menu sync, the HUD, resizing, resource reloads and cleanup; `runBenchmark` measures frame times.
+Interactive `runClient` and `:desktop:run` runs automatically attach a lightweight dev-only HotSwap agent (disable with `-PcompixelHotReload=false`):
+
+1. Launch IDEA's `runClient` (or `:desktop:run`) configuration in **Debug** mode — **JetBrains Runtime (JBR)** is recommended so adding/removing methods and lambdas reloads smoothly.
+2. After editing `@Composable`, layout or drawing code, invoke **Reload Changed Classes** (`Ctrl+F9`).
+3. Active Compose screens recompose in place on the next frame while keeping outer page state (such as the active F8 tab, theme and font).
+
+## 4. Automated testing
+
+- **`checkCore`**: runs module boundary checks (`verifyCoreBoundary`), suite parity checks (`verifySuiteParity`), Spotless formatting checks, shared unit tests and `:desktop:smoke`.
+- **In-game acceptance & benchmarks**: `runAcceptance` exercises rendering, input, items, inventories, menu sync, HUDs, resizing and resource reloads in a fresh world; `runBenchmark` records frame timings. Both load the packaged release JAR and require `-PcompixelKotlinProviderJar` pointing to a Kotlin runtime mod JAR:
 
 ```powershell
 .\gradlew.bat '-PcompixelTargets=1.21.1' :minecraft:neoforge-1.21.1:runAcceptance '-PcompixelKotlinProviderJar=<kotlin-runtime.jar>'
 .\gradlew.bat '-PcompixelTargets=26.3' :minecraft:neoforge-26.3:runBenchmark '-PcompixelBackend=vulkan' '-PcompixelKotlinProviderJar=<kotlin-runtime.jar>'
 ```
 
-`runClient` resolves standard Kotlin libraries from Maven automatically; packaged suites (`runAcceptance` and `runBenchmark`) take `-PcompixelKotlinProviderJar=<jar>` to supply a Kotlin runtime mod such as Kotlin for Forge.
+- **Windows isolated desktop**: `tools\run_background_acceptance.ps1` and `tools\run_background_benchmark.ps1` run client suites on a hidden desktop without stealing screen focus; `python tools/summarize_benchmarks.py` compares benchmark reports.
+- **Forge 1.20.1 production verification**: run `tools\run_forge_production.ps1` to verify the SRG-remapped player JAR on a real Forge installation.
+- **Vulkan validation layers (26.2+)**: append `-PcompixelBackend=vulkan -PcompixelVulkanValidation=true` to enforce Vulkan Validation Layers.
 
-A suite passes when its report, `compixel-acceptance.txt` or `compixel-benchmark.txt` in the run's game directory, starts with `PASS`. On Windows, `tools\run_background_acceptance.ps1` and `tools\run_background_benchmark.ps1` run every version on a separate hidden desktop, so the game never covers your screen or takes focus. `python tools/summarize_benchmarks.py` compares benchmark reports.
+## 5. Pre-PR checklist
 
-The Forge 1.20.1 player file is remapped to SRG names, so `tools\run_forge_production.ps1` tests it in a real Forge installation.
-
-## Before you commit
-
-- Run `.\gradlew.bat spotlessApply` to format Kotlin, Java and Gradle files.
-- After changing dependencies or modules, run `verifyCoreBoundary`.
-- Each Minecraft version has its own copy of the game-facing code. Apply a fix to every affected version and test each one.
-- The client suite drivers are identical in every version; `verifySuiteParity` keeps them in step.
-- If you change what the runtime bundle contains, such as Compose or Skiko, raise `runtime_version` in `gradle.properties`, run `:runtime:writeBundleLock`, and verify nested Jar-in-Jar negotiation with `./gradlew -p build-logic test -Dcompixel.runtimeArchive=<absolute-path-to-runtime-JAR>`.
-- After editing the documentation, run `node tools/check_docs.mjs`.
+1. Format Kotlin, Java and Gradle files with `.\gradlew.bat '-PcompixelTargets=none' spotlessApply`.
+2. Run `.\gradlew.bat '-PcompixelTargets=none' checkCore` so boundary checks, formatting and shared tests pass.
+3. Apply adapter fixes across all affected Minecraft versions and verify builds and client runs.
+4. When changing bundled runtime contents, bump `runtime_version` in `gradle.properties`, run `:runtime:writeBundleLock`, and verify nested Jar-in-Jar version negotiation in `build-logic`.
+5. After editing documentation or publication scripts, run:
+   ```powershell
+   node tools/check_docs.mjs
+   node --test tools/mod_publish.test.mjs tools/maven_publication.test.mjs
+   ```

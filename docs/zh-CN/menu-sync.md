@@ -2,7 +2,7 @@
 
 [English](../en/menu-sync.md) · [全部指南](../README.md)
 
-菜单同步把服务端菜单的状态保持在客户端，并把客户端的类型化请求送回服务端。分批、分片和确认都由 CompixelUI 处理；谁能修改什么，仍由你的菜单决定。
+菜单同步将服务端菜单的状态保持同步到客户端，并把客户端的类型化操作请求发回服务端。分批、分片和结果回执由 CompixelUI 自动处理；谁能修改什么，始终由你的服务端菜单决定。
 
 ```mermaid
 sequenceDiagram
@@ -13,14 +13,14 @@ sequenceDiagram
         S->>C: 变化的值，分批发送
     end
     C->>S: 请求，例如 set.enabled = false
-    S-->>C: 结果：已应用、已拒绝……
+    S-->>C: 结果：APPLIED / REJECTED ...
 ```
 
-服务端和客户端都要安装 CompixelUI，依赖声明使用 `side = "BOTH"`。菜单同步不含任何界面代码，可以在专用服务器上运行。
+服务端和客户端都需要安装 CompixelUI，模组依赖请声明 `side = "BOTH"`。菜单同步不含任何界面代码，可在专用服务器上安全运行。
 
-## 声明状态
+## 声明状态与操作
 
-让菜单实现 `SyncedMenu`，并用 `SyncSchema` 描述它的字段：
+让菜单实现 `SyncedMenu`，用 `SyncSchema` 声明需要同步的字段，并用 `MenuAction` 声明客户端请求：
 
 ```java
 abstract class PowerMenu extends AbstractContainerMenu implements SyncedMenu {
@@ -46,6 +46,7 @@ abstract class PowerMenu extends AbstractContainerMenu implements SyncedMenu {
         this.energy = energy;
         this.enabled = enabled;
     }
+
     public boolean requestEnabled(boolean value) { return sync.request(SET_ENABLED, value).queued(); }
 
     protected abstract boolean mayConfigure(ServerPlayer player);
@@ -53,34 +54,34 @@ abstract class PowerMenu extends AbstractContainerMenu implements SyncedMenu {
 }
 ```
 
-- 服务端：机器状态变化时调用 `captureMachine`，新值会送达每个正在查看该菜单的客户端。
-- 客户端：在游戏线程调用 `requestEnabled`，例如在 `ComposeMenuScreen` 的 `handle` 中。返回 `true` 只表示请求已排队，不代表已经成功。
-- 动作处理器在服务端运行。先在那里检查权限，再修改机器。
+- **服务端**：机器状态变化时调用 `captureMachine`，新值会自动同步到正在查看该菜单的客户端。
+- **客户端**：在游戏线程调用 `requestEnabled`（例如界面按钮回调的 `gameThread.post { ... }` 中）；返回 `true` 仅表示请求已排队。
+- **权限校验**：动作处理器运行在服务端，请先校验玩家权限再修改机器状态。
 
-相关类型位于 `dev.compixel.sync.state`（结构与编解码器）、`dev.compixel.sync.action`（请求与结果）、`dev.compixel.sync.session`（状态）和 `dev.compixel.forge.sync`（菜单绑定）。
+相关类型位于 `dev.compixel.sync.state`（结构与编解码器）、`dev.compixel.sync.action`（请求与结果）、`dev.compixel.sync.session`（状态）与 `dev.compixel.forge.sync`（菜单绑定）。
 
-## 取值
+## 取值与编解码器
 
-getter 必须返回不可变且非空的值。要修改某个值，请替换它，不要原地修改。
+getter 必须返回不可变且非空的值；修改字段时请整体替换，不要原地修改对象。
 
 | 编解码器 | 用途 |
 | --- | --- |
-| `SyncCodecs.INT`、`LONG`、`BOOLEAN`、`UUID` | 基本值 |
+| `SyncCodecs.INT`、`LONG`、`BOOLEAN`、`UUID` | 基本类型 |
 | `SyncCodecs.STRING` | 字符串 |
 | `SyncCodecs.enumeration(MyEnum.class)` | 最多 256 个常量的枚举 |
 | `SyncCodec.of(id, writer, reader)` | 自定义类型 |
-| `MinecraftSyncCodecs.registry(id, streamCodec)` | `ItemStack` 等 Minecraft 值 |
+| `MinecraftSyncCodecs.registry(id, streamCodec)` | `ItemStack` 等 Minecraft 原生类型 |
 
 ```java
 private static final SyncCodec<ItemStack> ITEM =
     MinecraftSyncCodecs.registry("example:item/1", ItemStack.OPTIONAL_STREAM_CODEC);
 ```
 
-Forge 1.20.1 改用 `MinecraftSyncCodecs.buffer(id, codec)`，配合基于 `FriendlyByteBuf` 的编解码器。编码格式变化时，请修改编解码器 ID 或结构版本号。
+Forge 1.20.1 改用 `MinecraftSyncCodecs.buffer(id, codec)`（基于 `FriendlyByteBuf`）。调整编码格式时，请同步更新编解码器 ID 或结构版本号。
 
-## 集合
+## 集合与增量映射
 
-`keyedCollection` 同步条目带唯一键的列表。条目多、变化小的集合请用 `SyncMap` 配合 `keyedMap`，只发送变化的条目：
+`keyedCollection` 适用于带唯一键的普通列表；条目多、变动少的集合请用 `SyncMap` 配合 `keyedMap`，仅同步发生变化的条目：
 
 ```java
 final class CatalogState {
@@ -100,25 +101,23 @@ final class CatalogState {
 }
 ```
 
-映射没有顺序，请在显示时排序。`current.forEachChange(previous, handler)` 列出两个版本之间的变化。在客户端，完整的更新到达后会调用 `sync.onUpdate(menu -> …)`。
+`SyncMap` 不保证遍历顺序，请在界面展示时按需排序；`current.forEachChange(previous, handler)` 可遍历两次快照间的差异。客户端每次完整更新落盘后会触发 `sync.onUpdate(menu -> ...)`。
 
-## 请求与结果
+## 请求结果与限流
 
-`request(action, value)` 返回 `ActionSubmission`。未能排队时，`failure()` 给出原因：
+`request(action, value)` 返回 `ActionSubmission`，未成功排队时 `failure()` 会给出原因（`actual()` 与 `limit()` 提供对应大小，请求不会自动重试）：
 
 | 失败原因 | 含义 |
 | --- | --- |
-| `BODY_BYTES`、`CODEC` | 取值对这个动作来说太大或无效。 |
-| `NOT_READY`、`CLOSED`、`TRANSPORT_UNAVAILABLE`、`UNKNOWN_ACTION` | 菜单或连接此时无法接收请求。 |
+| `BODY_BYTES`、`CODEC` | 载荷超过上限或编码无效 |
+| `NOT_READY`、`CLOSED`、`TRANSPORT_UNAVAILABLE`、`UNKNOWN_ACTION` | 菜单或连接当前不可接收请求 |
 
-`actual()` 和 `limit()` 给出相关的大小。请求不会自动重试。
+动作载荷默认上限为 8 KiB；如需更大载荷，通过 `MenuAction.of(id, codec, maxBytes, handler)` 显式声明，较大载荷会自动分片发送。
 
-动作的取值默认最多 8 KiB。需要更大时，用 `MenuAction.of(id, codec, maxBytes, handler)` 声明上限：较大的值会分成多个数据包发送，超过上限的取值会被服务端拒绝。
+在菜单打开前注册 `onActionResult(listener)` 可接收服务端回执 `ActionStatus`：`APPLIED`、`REJECTED`、`INVALID` 或 `THROTTLED`（同一玩家每刻超过 16 次请求会触发限流）。状态更新仍通过正常同步流送达。
 
-在菜单打开前注册 `onActionResult(listener)`，即可收到服务端的处理结果。每个 `ActionResult` 带有一个 `ActionStatus`：`APPLIED`、`REJECTED`、`INVALID` 或 `THROTTLED`；同一玩家在一刻内发起的请求超过 16 个时，多出的得到 `THROTTLED`。新状态本身仍通过正常同步到达。被拒绝的请求也会写入日志，每个菜单每 100 刻最多一次。
+## 同步时机与进度
 
-## 状态何时到达
+菜单打开时服务端会先发送完整快照，随后持续发送变更值。大体积状态（例如含数万种物品的仓储）会在若干刻内平滑分批传输，不阻塞游戏正常流量，且每次更新整体生效，客户端绝不会看到只更新一半的中间态。
 
-服务端在菜单打开时发送状态，之后发送变化的值。较小的状态随菜单一起到达；较大的状态，例如存有几万种不同物品的存储，会在之后几刻内分批到达，期间游戏的其他流量照常传输；超过一个数据包的单个值也同样拆分发送。每次更新都整体生效，界面不会看到只更新了一半的状态。
-
-第一份完整状态到达后，`hasSnapshot()` 变为 `true`，后续更新传输期间也保持为 `true`。`status()` 返回 `SyncStatus`，`statistics()` 报告进度。
+首份完整快照到达后 `hasSnapshot()` 变为 `true`（并在后续增量同步期间保持为 `true`）；可通过 `status()` 与 `statistics()` 查询当前同步状态与进度。

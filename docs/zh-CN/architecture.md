@@ -2,22 +2,23 @@
 
 [English](../en/architecture.md) · [全部指南](../README.md)
 
-CompixelUI 是一个 Gradle 构建。共享模块包含所有与 Minecraft 无关的代码，每个 Minecraft 版本各有一个适配器把它们接入游戏。
+CompixelUI 将“与 Minecraft 无关的 UI 引擎”与“各版本 Minecraft 适配层”彻底解耦。同一套共享核心支持从 Java 17 到 Java 25、从 OpenGL 到 Vulkan 的 5 个目标版本，每个版本适配器只负责薄薄的胶水层。
+
+## 模块分层与依赖
 
 ```mermaid
 flowchart TB
     adapter["Minecraft 适配器<br/>forge-1.20.1 · neoforge-1.21.1 · 26.1.2 · 26.2 · 26.3"]
-    subgraph shared["共享模块：不含 Minecraft 代码"]
+    subgraph shared["共享模块（零 Minecraft / 加载器依赖）"]
         host --> bridge[compose-bridge]
         bridge --> platform
         bridge --> render
         gl[render-gl] --> render
         vk[render-vulkan] --> render
-        core[ui-core]
-        core --> platform
+        core[ui-core] --> platform
         host --> core
         ore[ui-ore] --> core
-        sync["menu-sync · slot-core"]
+        sync["menu-sync · slot-core（纯 Java）"]
     end
     adapter --> host
     adapter --> ore
@@ -26,67 +27,69 @@ flowchart TB
     adapter --> sync
 ```
 
-## 模块
-
 | 模块 | 职责 |
 | --- | --- |
-| `platform` | 与宿主游戏之间的视口、输入、剪贴板等约定 |
-| `render` | 帧、GPU 资源与性能统计 |
-| `compose-bridge` | 在宿主的 UI 线程运行 Compose，录制帧并绘制原生图像 |
-| `host` | 界面会话、`gameState` 订阅、`ScreenTransition`、玩家的颜色选择，以及所有界面和 HUD 层共用的 Compose 层 `UiLayer` |
-| `render-gl`、`render-vulkan` | OpenGL 与 Vulkan 渲染器 |
-| `ui-core` | 设计系统的接入点：宿主内容外层的设计、弹出层在界面进出场时跟随的可见度、配色与音效主题、音效播放端口，以及担任 Ctrl 作用的 `CtrlOrCmd`（macOS 上为 Cmd，其他系统为 Ctrl） |
-| `ui-ore` | Ore UI 组件、颜色、字体与颜色编辑器 |
-| `menu-sync` | 菜单同步协议，以及客户端和服务端的会话 |
-| `slot-core` | 槽位规则与 Shift 点击路线 |
-| `module/minecraft/<加载器>-<版本>` | 某个 Minecraft 版本的界面、HUD 层、输入、物品、菜单与 GPU 接入 |
-| `module/runtime` | 打包 Compose、Skiko 与独立嵌套的辅助库 |
-| `module/demo`、`module/desktop`、`module/testing` | 组件预览、它的桌面窗口以及共享测试代码 |
-| `build-logic`、`gradle`、`tools` | 构建约定、版本元数据、检查与脚本 |
+| `platform` | 宿主无关契约（视口、输入、剪贴板、音效、资源源）以及纯 Java 的 Kotlin/Compose 运行时启动预检 |
+| `render` | 渲染器契约 `FrameRenderer`、录制帧 `RecordedFrame`、GPU 图像生命周期回收与性能剖析 |
+| `render-gl`、`render-vulkan` | OpenGL 与 Vulkan + Skia GPU 渲染后端（仅这两模块允许依赖 LWJGL） |
+| `compose-bridge` | 在宿主 UI 线程驱动 Compose 场景、调度原生图像图集（`NativeImageAtlas`）与原生绘制 |
+| `ui-core` | `UiDesign`、配色/音效 Schema 与资源包叠加、通用资源加载与引用计数缓存（`UiResources`）、`LocalOverlayVisibility` 与 `CtrlOrCmd` |
+| `ui-ore` | Ore UI 组件库、内置深/浅配色与音效方案、50 枚 SVG 矢量图标、双 XZ 压缩字体、度量与游戏内配色编辑器 |
+| `host` | `UiLayer`、`UiSession`、`gameState` / `gameThread` 桥接、`ScreenTransition`、输入法状态与本地配色持久化 |
+| `menu-sync` | 纯 Java 服务端权威菜单同步协议（`SyncSchema`、`SyncMap`、`MenuAction`、限流与分片重组） |
+| `slot-core` | 纯 Java 不可变槽位手势策略（`SlotBehavior`）与声明式快捷转移路由（`SlotTransferRoutes`） |
+| `module/minecraft/<加载器>-<版本>` | 目标版本的界面/容器/HUD 宿主、原生物品与提示采集、资源包加载与网络包桥接 |
+| `module/runtime` | 独立运行时包 `compixel-runtime`（Compose、Skiko 六平台原生库与可协商嵌套依赖） |
+| `module/demo`、`desktop`、`testing` | 30 页组件展厅、Swing 独立桌面宿主、共享测试与性能基准夹具 |
 
-## 边界
+### 架构边界校验
 
-- 共享模块从不导入 Minecraft 或加载器的类。只有 `render-gl` 和 `render-vulkan` 使用 LWJGL，运行时由游戏提供。
-- `menu-sync` 和 `slot-core` 是没有任何依赖的 Java 17 模块，专用服务器加载它们时不会带入界面代码。
-- 每个适配器自行管理构建设置、源码和测试；各版本之间不共享源文件。修复需要分别应用到每个受影响的版本。
-- 原版容器是基准。虚拟资源、自定义事务等特殊行为属于需要它们的模组。
+`verifyCoreBoundary` 在每次 `check` 时扫描源码与依赖树，强行守住三条红线：
 
-`verifyCoreBoundary` 是 `check` 的一部分，负责检查前两条规则。
+1. 所有共享模块严禁引用 Minecraft、Forge、NeoForge、Fabric、Mojang 或 Mixin 类。
+2. `org.lwjgl` 仅允许出现在 `render-gl` 与 `render-vulkan` 中。
+3. 纯 Java 模块 `menu-sync` 与 `slot-core` 不依赖 Compose、Skiko、AWT 或 Swing，确保独立服务端零图形负担。
 
-## 线程与帧
+## 单线程模型与帧管线
 
 ```mermaid
 flowchart LR
-    game["游戏<br/>读取世界"] -- 游戏状态 --> compose["Compose<br/>状态、布局与绘制"]
-    compose -- 提交的代码 --> game
-    compose -- 录制的帧 --> gpu["渲染器<br/>GPU 绘制与物品图标"]
-    gpu --> frame["Minecraft 的画面"]
+    game["游戏线程<br/>世界与容器状态"] -- gameState --> compose["Compose<br/>组合、布局与录制"]
+    compose -- gameThread.post --> game
+    compose -- RecordedFrame --> gpu["渲染器<br/>GPU 合成与离屏原生图像"]
+    gpu --> frame["Minecraft 画面"]
 ```
 
-一切都运行在 Minecraft 的客户端线程：游戏、Compose 的输入处理、组合、布局和绘制，以及渲染器。在可组合项中调用 `gameState`，立即读取不可变值，之后按刻间隔更新，值变化时内容才会重组。提交的代码在 Compose 处理完事件后、事件返回前执行，并刷新订阅；其他时候提交的代码在下一刻执行。订阅离开组合或会话关闭时结束，保留最后的值用于退场。每一帧先组合和布局，再填入布局所需的槽位、物品图标和物品提示，然后只录制一次，在 Minecraft 自己的图形上下文中绘制：OpenGL 状态在绘制后恢复，Vulkan 使用游戏的设备和队列。
+全部逻辑（游戏、输入处理、Compose 组合布局、Skia 渲染与 GPU 纹理回收）均顺序运行在 Minecraft 客户端渲染线程，彻底规避多线程操作 OpenGL/Vulkan 上下文的竞态问题：
 
-Compose 绘制的 GPU 图像（例如物品图标页）归渲染器所有。Compose 录制的画面会保留对这些图像的引用，渲染器要等这些引用全部释放后才释放图像。
+1. **宿主同步**：检查窗口尺寸/DPI、焦点、配色/音效方案与资源包重载纪元。
+2. **组合与布局**：推进 `FrameClock`（首帧真正上屏前保持静止，避免构图开销吃掉入场动画），驱动 `UiSession` 组合布局并同步容器槽位状态。
+3. **原生图像准备**：按每帧预算在游戏线程离屏绘制可见的物品图集页、原生提示与 `NativeDrawing`；GPU 后端直接共享纹理，静止帧直接复用缓存。
+4. **录制与合成**：仅在画面变化时重新录制 `RecordedFrame` 并光栅化；呈现阶段在 Minecraft 自身图形上下文中合成（OpenGL 恢复原版状态，Vulkan 复用游戏设备与队列）。容器界面在 `super.render` 前同步槽位坐标，确保配方查看器与手持物品叠放正确。
+5. **事件收尾**：同步输入法选区（26.x）、去重播放音效、执行 `gameThread.post` 队列与延迟的关闭/外链请求。
 
-`compose-bridge` 中的 `NativeImageAtlas` 调度物品图标和原生绘制请求的图像，`NativeImageOwner` 通过渲染器释放这些图像，提示图像也不例外。绘制图像、测量提示和处理加载器事件由各适配器负责。
+Compose 录制的帧持有对离屏 GPU 图像的引用，渲染器会等待所有引用释放后再销毁底层纹理。
 
-## 打包
+## 打包与内置资源
 
-- 模组 JAR 包含所有 CompixelUI 模块，不含第三方代码。
-- Compose 与 Skiko 统一打包为单一运行时包 `compixel-runtime`，其中 Skiko 包含 Windows、Linux 和 macOS 的 x64 与 arm64 原生库（同时支持 OpenGL 与 Vulkan）。共享包的组件合并在运行时包内；包边界独立的库则以原始坐标和 [runtime-library-ranges.properties](../../gradle/runtime-library-ranges.properties) 中定义的兼容范围通过 Jar-in-Jar 嵌套，交由模组加载器与其他模组协商版本。AtomicFU 与 Coroutines Swing 转为自动模块并保留服务声明，以便与各类 Kotlin 运行时模组协同工作。
-- 运行时包以 xz 压缩存放这些原生库：同一 CPU 架构的原生库放在同一个压缩流里，以利用它们之间相同的内容；Skia 嵌在 Linux 和 macOS 原生库里的 ICU 数据只存一份。在任何 Compose 代码运行之前，`platform` 中的 `SkikoNatives` 会把当前平台的原生库解压到 Skiko 位于 `~/.skiko` 的缓存目录，Skiko 从那里加载。构建时会还原每个原生库，并与 Skiko 的校验值比对。
-- 运行时包改名的库都放在 `dev.compixel.runtime.relocate` 下，这样其他模组自带的副本不会与它们共用同一个包：XZ for Java 位于 `dev.compixel.runtime.relocate.xz`。构建时会相应改写模组 JAR 里对它们的引用。
-- 每个运行时包有自己的版本号，`bundle.lock` 记录该版本的确切内容。
-- 玩家文件通过 Jar-in-Jar 内嵌运行时包。内嵌包里的文件不单独压缩，由玩家文件对整个包统一压缩。Maven 用户则把运行时包作为依赖获取。
-- Ore 字体以 XZ 压缩分发。启动时，各适配器将它解压到隐藏、必需且位于 MC 资源包栈底部的内置资源包，通过 MC 的普通资源管理器提供 `assets/compixel/font/compixel.ttf`。资源包可以替换它，重载后已有界面的排版会更新。`ui-core` 为图片、字体和自定义类型共用按类型解码、缓存租约与重载失效机制，适配器提供资源源。
-- Kotlin 运行库由外部 Kotlin 运行时模组提供。启动时，Java 入口会在执行任何 Kotlin 代码之前检查 Kotlin 与 Compose 运行时环境；若 Kotlin 缺失或版本过低，会通过模组加载器的报错页面提示原因和解决方法。
+- **适配器 Mod JAR**：仅包含 CompixelUI 自身代码；玩家发布版通过 Jar-in-Jar 以未压缩模式内嵌 `compixel-runtime`（便于外层统一压缩），Maven 消费端则通过依赖自动拉取。
+- **`compixel-runtime`**：
+  - 不包含 Kotlin（交由外部运行时模组提供）与 LWJGL（复用 Minecraft 自带版本）。
+  - Skiko 的 Windows/Linux/macOS（x64 + arm64）原生库经 ICU 数据去重并按架构 XZ 压缩存储；启动前由 `SkikoNatives` 解压当前平台所需的一份并校验哈希。
+  - 包边界独立的辅助库按 [runtime-library-ranges.properties](../../gradle/runtime-library-ranges.properties) 声明的范围独立 Jar-in-Jar 嵌套以便与整合包其他模组协商版本；内部专用库（如 `xz`）重定位至 `dev.compixel.runtime.relocate.*`。
+  - 通过 `module/runtime/bundle.lock` 锁定内容，并在启动时校验运行时版本号一致。
+- **内置字体与 SVG 图标**：两套 XZ 压缩字体（`compixel.ttf`、`compixel_modern.ttf`）与 50 枚 SVG 图标在启动时解压至位于资源包栈底部的隐藏必需内置资源包，因此任意资源包都可以零侵入覆写并用 `F3+T` 原地重载。
 
-## 接入游戏的方式
+## Access Transformer 与 Mixin 约束
 
-优先使用加载器的公开 API。除此之外，每个适配器都声明了少量访问转换器：所有版本都有槽位坐标，1.20.1 还有槽位渲染钩子，26.x 还有容器尺寸、槽位高亮方法、原生预览工厂注册列表和 GPU 后端字段。26.x 适配器另有一个 Mixin，在截取原生绘制、物品图标和提示时把 `GuiRenderer` 的输出导向离屏目标。构建检查会拒绝任何未声明的修改。
+构建校验 `verifyMinecraftArtifacts` 严格锁定每个适配器允许携带的 AT 与 Mixin 白名单：
 
-## 添加 Minecraft 版本
+- **Forge 1.20.1 / NeoForge 1.21.1**：**零 Mixin**，AT 仅开放槽位坐标（及 1.20.1 槽位渲染保护方法）。
+- **NeoForge 26.1.2 / 26.2 / 26.3**：仅含 1 个极简客户端 Mixin（`GuiRendererMixin`），在离屏截取原生画面时将 `GuiRenderer` 定向至离屏 `RenderTarget`；AT 仅开放槽位坐标、容器尺寸、槽位高亮、画中画注册表与 Vulkan 后端探测字段。
 
-1. 新建 `module/minecraft/<加载器>-<版本>`，写好它自己的 `build.gradle` 和 `gradle.properties`，并加入 `gradle/minecraft-targets.properties`。
-2. 从最接近的版本移植游戏相关代码。原样复制客户端测试驱动，并为该版本编写 `SuitePlatform.kt`。
-3. 构建，在每个图形后端上运行两套客户端测试，并用一个单独安装的模组测试 API。
-4. 在文档的版本表格中加入该版本。
+## 添加新的 Minecraft 版本
+
+1. 在 `module/minecraft/` 下基于最接近的版本新建适配器目录，配置 `build.gradle` 与 `gradle.properties`，并登记到 `gradle/minecraft-targets.properties`。
+2. 适配该版本的加载器与渲染胶水代码，保持 AT/Mixin 白名单最小化，复制客户端测试驱动并实现 `SuitePlatform.kt`。
+3. 运行 `checkCore`、`verifySuiteParity`、目标构建以及各图形后端的 `runAcceptance` 与 `runBenchmark`。
+4. 更新文档中的支持版本矩阵。

@@ -2,31 +2,23 @@
 
 [简体中文](../zh-CN/compatibility.md) · [All guides](../README.md)
 
-## Minecraft versions
+## Minecraft versions & platform matrix
 
-| Minecraft | Loader | Java | Graphics |
-| --- | --- | --- | --- |
-| 1.20.1 | Forge 47.2.18 or newer | 17 | OpenGL |
-| 1.21.1 | NeoForge 21.1.1 or newer | 21 | OpenGL |
-| 26.1.2 | NeoForge 26.1.2.0-beta or newer | 25 | OpenGL |
-| 26.2 | NeoForge 26.2.0.0-beta or newer | 25 | OpenGL, Vulkan |
-| 26.3 | NeoForge 26.3.0.0-beta or newer | 25 | OpenGL, Vulkan |
+| Minecraft | Loader | Minimum loader version | Java | Graphics backend | Maven artifact (`dev.compixel`) |
+| --- | --- | --- | :---: | --- | --- |
+| 1.20.1 | Forge | `47.2.18` | 17 | OpenGL / CPU | `compixel-forge-1.20.1` |
+| 1.21.1 | NeoForge | `21.1.1` | 21 | OpenGL / CPU | `compixel-neoforge-1.21.1` |
+| 26.1.2 | NeoForge | `26.1.2.0-beta` | 25 | OpenGL / CPU | `compixel-neoforge-26.1.2` |
+| 26.2 | NeoForge | `26.2.0.0-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.2` |
+| 26.3 | NeoForge | `26.3.0.0-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.3` |
 
-Each Minecraft version has its own build of CompixelUI, so use the one that matches. The API has the same package and class names on every version, `dev.compixel.forge` included; only the Minecraft and loader types around it differ.
+- Each Minecraft version ships its own build while keeping public package and class names consistent (including `dev.compixel.forge`).
+- Every version also publishes `sources`, `javadoc`, and `development` (F8 showcase) classifiers; keep `google()` in `repositories` so Gradle can resolve AndroidX compile dependencies.
+- Native libraries for Windows, Linux and macOS (`x64` and `arm64`) are bundled in every release.
 
-CompixelUI is built with Kotlin 2.4.10 and Compose 1.13.0.
+### Forge 1.20.1 development setup
 
-## Maven coordinates
-
-| Coordinate | Contents |
-| --- | --- |
-| `dev.compixel:compixel-<loader>-<minecraft>` | The library; Gradle adds the Compose runtime it needs |
-
-The loader is `forge` for 1.20.1 and `neoforge` for the others. Each version also publishes `sources`, `javadoc` and `development` (the F8 preview) classifiers. Add `google()` to `repositories` so Gradle can resolve the AndroidX compile dependencies declared by the runtime bundle.
-
-### Forge 1.20.1
-
-The 1.20.1 artifact uses SRG names, so add it through a remapping configuration, as with other Forge mods. In ModDevGradle Legacy, the `mod…` configurations don't bring transitive dependencies along, so also add the same coordinate through plain configurations for the Compose runtime and compile-time Kotlin libraries; the CompixelUI library that comes in this way is remapped too.
+Forge 1.20.1 artifacts use SRG names. With ModDevGradle Legacy, `mod…` configurations do not carry transitive dependencies, so declare the coordinate on both remapped and standard configurations to pull the Compose runtime and compile dependencies:
 
 ```groovy
 dependencies {
@@ -41,36 +33,36 @@ dependencies {
 }
 ```
 
-`localRuntime`, `modLocalRuntime` and `additionalRuntimeClasspath` are the configurations that the ModDevGradle Legacy MDK sets up.
+## External Kotlin runtime
 
-## Kotlin
+CompixelUI **does not bundle** Kotlin standard libraries. The runtime environment must provide **Kotlin `>= 2.2.21`** along with compatible `kotlinx-coroutines-core` and `kotlinx-serialization-core` (CompixelUI itself is built with Kotlin `2.4.10` and Compose `1.13.0`):
 
-CompixelUI requires Kotlin 2.2.21 or newer, along with compatible Coroutines and Serialization libraries.
+- **Players**: install a Kotlin runtime mod matching your Minecraft version (**Kotlin for Forge** covers 1.20.1–26.2; 26.3 requires a 26.3-compatible Kotlin runtime provider). If missing or outdated, startup displays a clear error screen explaining what to install.
+- **Mod developers**: for `runClient`, add the Kotlin libraries on `additionalRuntimeClasspath` (1.20.1 / 1.21.1) or directly on `localRuntime` (26.x), or load a Kotlin runtime mod.
 
-- **Players:** install any compatible Kotlin runtime mod for your Minecraft version (for example, Kotlin for Forge). If a compatible runtime is missing or outdated, startup displays an error screen explaining what is needed.
-- **Mod developers:** `compileOnly` resolves the Kotlin and AndroidX libraries needed to compile from Maven automatically; for `runClient`, add the standard Kotlin libraries (`kotlin-stdlib`, `kotlinx-coroutines-core-jvm`, `kotlinx-serialization-core-jvm`) via `additionalRuntimeClasspath` on 1.20.1/1.21.1 (or `localRuntime` on 26.x), or load a Kotlin runtime mod instead.
+## Graphics backends
 
-## Graphics
+CompixelUI automatically follows Minecraft's active graphics API (OpenGL, or Vulkan when enabled on Minecraft `26.2` and `26.3`). Override it with `-Dcompixel.backend=<value>`:
 
-CompixelUI draws with the same graphics API as the game: OpenGL, or Vulkan when Minecraft 26.2 or 26.3 runs on Vulkan. Set `-Dcompixel.backend` to `opengl`, `vulkan` or `cpu` to override it; `cpu` is a slow reference renderer for troubleshooting.
+| Value | Behavior |
+| --- | --- |
+| `auto` (default) | Follows Minecraft's active graphics backend |
+| `opengl` | Forces the OpenGL GPU backend |
+| `vulkan` | Forces the Vulkan GPU backend (`26.2` and `26.3` only) |
+| `cpu` | Slow software rasterizer, useful for isolating graphics driver issues |
 
-Each file contains the native libraries for Windows, Linux and macOS on x64 and arm64.
+## Loader & version API differences
 
-## Loader differences
+| Area | Forge 1.20.1 | NeoForge 1.21.1 | NeoForge 26.1.2 / 26.2 / 26.3 |
+| --- | --- | --- | --- |
+| Mod metadata | `mods.toml` (`mandatory = true`) | `neoforge.mods.toml` (`type = "required"`) | `neoforge.mods.toml` (`type = "required"`) |
+| Menu screen registration | `FMLClientSetupEvent` + `MenuScreens.register` | `RegisterMenuScreensEvent` | `RegisterMenuScreensEvent` |
+| HUD layer registration | `RegisterGuiOverlaysEvent` (`IGuiOverlay`) | `RegisterGuiLayersEvent` (`LayeredDraw.Layer`) | `RegisterGuiLayersEvent` (`GuiLayer`) |
+| Native drawing context | `GuiGraphics` | `GuiGraphics` | `GuiGraphicsExtractor` |
+| Vanilla menu-sync codecs | `MinecraftSyncCodecs.buffer` | `MinecraftSyncCodecs.registry` | `MinecraftSyncCodecs.registry` |
 
-| | Forge 1.20.1 | NeoForge |
-| --- | --- | --- |
-| Metadata | `mods.toml`, `mandatory = true` | `neoforge.mods.toml`, `type = "required"` |
-| Menu screens | `MenuScreens.register` in `enqueueWork` | `RegisterMenuScreensEvent` |
-| HUD layers | `RegisterGuiOverlaysEvent` | `RegisterGuiLayersEvent` |
-| Minecraft values in menu sync | `MinecraftSyncCodecs.buffer` | `MinecraftSyncCodecs.registry` |
+## Keyboard, IME & third-party mods
 
-## Keyboard and text input
-
-- Letter and punctuation keys follow the player's keyboard layout. Text fields support selection and the clipboard.
-- On 26.x, a focused text field opens Minecraft's text input like a vanilla edit box, and input method text is composed inside the field.
-- On 1.20.1 and 1.21.1, the operating system's input method window shows text being composed.
-
-## Other mods
-
-Container screens keep the native container screen and its events, so recipe viewers and other container add-ons keep working. Widgets that other mods add to a screen draw above the Compose content and receive input first.
+- **Text input & IME**: keys and punctuation respect the active keyboard layout with selection and clipboard support. On `26.x`, focused fields hook directly into Minecraft's native text input with inline IME preedit composition; on `1.20.1` and `1.21.1`, composition appears in the OS IME candidate window.
+- **Recipe viewers & other mods**: container screens preserve vanilla `AbstractContainerScreen` hooks for JEI / REI / EMI and inventory extensions; widgets added by other mods render above Compose content and receive input first.
+- **Dedicated servers**: safe to install on physical servers — server execution never touches client graphics or Compose classes.

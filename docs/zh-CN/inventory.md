@@ -2,169 +2,159 @@
 
 [English](../en/inventory.md) · [全部指南](../README.md)
 
-`ComposeInventoryScreen` 用 Compose 排布菜单的真实槽位，其余一切保持原版：点击、拖动、双击收集、Shift 点击、手持物品、槽位提示，以及配方查看器等模组依赖的钩子。
+CompixelUI 为服务端驱动的 `AbstractContainerMenu` 提供容器宿主：你可以用 Compose 自由排布物品槽位与周边控件，同时完整保留原版的点击、拖拽分堆、Shift 快捷转移、热键交换、手持物与原版提示框，以及配方查看器（JEI / REI / EMI 等）的兼容。
 
-![用 Compose 排布的箱子界面，显示一本附魔书的提示](../assets/storage-zh-CN.png)
+![带容量条、锁定开关、标记槽位与附魔书悬浮提示的储物箱界面](../assets/storage-zh-CN.png)
 
-## 排布菜单
+## 1. 标准容器界面：`ComposeInventoryScreen`
 
-下面的界面对应一个"27 个储物槽 + 玩家物品栏"的菜单，和箱子一样：
+继承 `ComposeInventoryScreen<M>`，在 `Content(slots)` 中通过 `slots.Slot(slotId)` 放置容器槽位；槽位布局在哪里，点击命中区与悬浮提示就自动跟随到哪里：
 
 ```kotlin
-class StorageScreen(menu: StorageMenu, inventory: Inventory, title: Component) :
-    ComposeInventoryScreen<StorageMenu>(menu, title) {
-    private val caption = title.string
+class StorageBoxScreen(menu: StorageBoxMenu, title: Component) :
+    ComposeInventoryScreen<StorageBoxMenu>(menu, title) {
 
     @Composable
-    override fun Content(slots: ComposeMenuSlots<StorageMenu>) {
-        OreScreen(caption, maxWidth = 176.dp, maxHeight = 190.dp, panelModifier = slots.areaModifier()) {
-            SlotGrid(slots, 0 until 27)
-            OreText("物品栏")
-            SlotGrid(slots, 27 until 54)
-            SlotGrid(slots, 54 until 63)
-        }
-    }
-}
+    override fun Content(slots: ComposeMenuSlots<StorageBoxMenu>) {
+        val used by gameState { (0 until 27).count { !container.slots[it].item.isEmpty } }
 
-@Composable
-fun SlotGrid(slots: ComposeMenuSlots<*>, ids: IntRange) {
-    Column {
-        for (row in ids.chunked(9)) Row { for (id in row) slots.Slot(id) }
-    }
-}
-```
-
-像注册其他菜单界面一样，在客户端模组构造函数中注册它：
-
-```kotlin
-modBus.addListener { event: RegisterMenuScreensEvent ->
-    event.register(ModMenus.STORAGE.get(), ::StorageScreen)
-}
-```
-
-- `slots.Slot(id)` 放置对应序号的菜单槽位。每个槽位只放一次，没放的槽位会被隐藏。
-- `slots.areaModifier()` 标出其他模组眼中的容器区域，例如配方查看器据此把面板摆在旁边。
-- 标题等游戏对象请在组合之前读取，就像这里的 `caption`。
-- 槽位本身已经显示菜单里的物品，所以这个界面自己不读取任何数据。
-
-Forge 1.20.1 请在 `FMLClientSetupEvent.enqueueWork` 中用 `MenuScreens.register` 注册。
-
-`ComposeInventoryScreen` 在整个界面范围内最多缓存 256 个图标，调整方法见[大量物品](items.md#大量物品)。
-
-## 显示菜单状态
-
-界面除了槽位还要显示其他内容时，用 `gameState` 读取菜单。下面这一版 `StorageScreen` 显示已用的存储槽位数和一个锁定开关，开关的改动在游戏线程执行：
-
-```kotlin
-import androidx.compose.runtime.getValue
-import dev.compixel.host.gameState
-
-class StorageScreen(menu: StorageMenu, inventory: Inventory, title: Component) :
-    ComposeInventoryScreen<StorageMenu>(menu, title) {
-    private val caption = title.string
-
-    @Composable
-    override fun Content(slots: ComposeMenuSlots<StorageMenu>) {
-        val used by gameState { (0 until 27).count { container.getSlot(it).hasItem() } }
-        val locked by gameState { container.locked() }
         OreScreen(
-            caption,
-            maxWidth = 176.dp,
-            maxHeight = 210.dp,
-            onClose = ::requestClose,
+            title = "储物箱",
+            maxWidth = 186.dp,
+            maxHeight = 216.dp,
+            actions = { OreBadge("$used / 27", tone = OreTone.Info) },
+            // 同步容器主面板边界，供原版判断“点击界面外丢弃物品”与配方查看器避让
             panelModifier = slots.areaModifier(),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                OreText("已用 $used / 27", Modifier.weight(1f))
-                OreSwitch(locked, onCheckedChange = { checked -> gameThread.post { container.requestLocked(checked) } })
+            OreSlotGroup {
+                Column {
+                    for (r in 0 until 3) Row { for (c in 0 until 9) slots.Slot(r * 9 + c) }
+                }
             }
-            SlotGrid(slots, 0 until 27)
-            OreText("物品栏")
-            SlotGrid(slots, 27 until 54)
-            SlotGrid(slots, 54 until 63)
+            OreText("物品栏", style = OreTheme.typography.caption, color = OreTheme.colors[OreColors.mutedText])
+            OreSlotGroup {
+                Column {
+                    for (r in 0 until 3) Row { for (c in 0 until 9) slots.Slot(27 + r * 9 + c) }
+                }
+            }
+            OreSlotGroup {
+                Row { for (c in 0 until 9) slots.Slot(54 + c) }
+            }
         }
     }
 }
 ```
 
-这里的 `locked` 和 `requestLocked` 代表你的菜单自己的状态，例如通过[菜单同步](menu-sync.md)保持一致。
+> **务必为面板挂上 `slots.areaModifier()`**：缺少它时，原版无法准确判断是否点击在界面外（丢弃手持物品），配方查看器也无法准确避让界面区域。
 
-- 在 `Content` 中调用 `gameState`：代码块立即在游戏线程读取第一个值，之后每刻以及输入事件提交的代码执行后更新。
-- `requestClose()` 从界面中关闭界面，就像这里面板的关闭按钮。
-- 没有槽位的菜单用 `ComposeMenuScreen`，用法相同，只是 `Content()` 没有槽位参数。
+注册方式与原版容器界面相同：
+- **NeoForge（1.21.1 / 26.x）**：在 `RegisterMenuScreensEvent` 中调用 `event.register(ModMenus.STORAGE_BOX.get()) { menu, _, title -> StorageBoxScreen(menu, title) }`。
+- **Forge 1.20.1**：在 `FMLClientSetupEvent`（`event.enqueueWork` 内）调用 `MenuScreens.register(...)`。
 
-## 选择界面类
+## 2. 槽位外观与自定义绘制
 
-| 类 | 适用于 |
+### 默认 Ore 槽位
+
+```kotlin
+slots.Slot(
+    slotId = index,
+    modifier = Modifier, // 默认跟随 OreMetrics（18×18 dp）
+    showAmount = true,   // 过滤槽或展示槽可设为 false 隐藏数量
+    overlay = { state -> /* 可选叠加层，绘制在物品与数量之上 */ },
+)
+```
+
+放进 `OreSlotGroup` 时槽位自动拼成整片网格，单独放置时呈现独立凹槽；空的盔甲槽或模板槽会自动保留原版空槽图标。
+
+### 完全自定义槽位内容
+
+需要非标准尺寸或特殊外观（如大输出框、流体槽）时，使用带 `content` 参数的重载，原版交互与提示依然全部生效：
+
+```kotlin
+slots.Slot(slotId = outputIndex, modifier = Modifier.size(26.dp)) { state ->
+    Box(
+        Modifier.fillMaxSize().background(if (state.hovered) Color(0xFF3E4458) else Color(0xFF222531)),
+        contentAlignment = Alignment.Center,
+    ) {
+        state.icon?.let { MinecraftItemIcon(it, Modifier.size(20.dp)) }
+        if (state.amount.isNotEmpty()) {
+            OreSlotAmount(state.amount, Modifier.align(Alignment.BottomEnd), contentSize = 20.dp)
+        }
+    }
+}
+```
+
+## 3. 模态弹窗与界面生命周期
+
+- **屏蔽槽位穿透**：在容器内打开 `OreDialog` 或覆盖层时，调用 `slots.Interaction(enabled = !showDialog)` 暂时禁用背后全部槽位的点击、拖拽、键盘操作与提示。
+- **覆盖挂起**：从容器跳去配方查看器或颜色编辑器时，容器界面保持挂起而不销毁，返回后输入框文字、滚动位置和页签状态完好保留。
+- **回调钩子**：仅当菜单真正关闭时调用一次 `menuClosed()`；每刻刷新槽位前调用 `inventoryTick()`。
+
+## 4. 无槽位菜单界面：`ComposeMenuScreen`
+
+如果服务端菜单没有任何物品槽位（如机器配置、权限管理面板），继承 `ComposeMenuScreen<M>` 即可，它会自动处理背包键关闭、服务端关闭同步与覆盖挂起：
+
+```kotlin
+class TerminalConfigScreen(menu: TerminalConfigMenu, title: Component) :
+    ComposeMenuScreen<TerminalConfigMenu>(menu, title) {
+
+    @Composable
+    override fun Content() {
+        // 用 gameState 读取 menu 数据，用 menuSync().request(...) 或 gameThread.post 发回服务端
+    }
+}
+```
+
+## 5. 自定义槽位适配与手势策略
+
+向 `ComposeInventoryScreen` 传入自定义的 `ComposeMenuSlots(container, MySlotAdapter(container))`（通常继承 `VanillaMenuSlotAdapter`），可按槽位定制外观、提示与交互：
+
+| 方法 | 用途 |
 | --- | --- |
-| `ComposeScreen` | 没有菜单的界面 |
-| `ComposeMenuScreen` | 没有槽位的服务端菜单 |
-| `ComposeInventoryScreen` | 带槽位的菜单 |
-| `SlotBehaviorScreen` | 原生绘制、但使用 CompixelUI 槽位规则的容器界面 |
+| `visual(slot, previous)` | 返回 `MenuSlotVisual(icon, amount, marked, compactAmount)`，如设置 `marked = true` 标记过滤槽或自定义堆叠缩写 |
+| `behavior(slot)` | 返回该槽位的 `SlotBehavior` 手势策略 |
+| `canDragTo(slot)` | 控制拖拽分堆是否允许经过该槽位 |
+| `localAction(slot, action)` | 处理被 `SlotBehavior` 拦截为本地意图的点击 |
+| `execute(slotId, button, type)` | 默认走原版点击；仅自建虚拟存储协议时重写 |
+| `tooltip(graphics, slot, x, y)` | 定制该槽位的原生悬浮提示 |
 
-三个 Compose 类都有 `gameThread`、`Content` 和 `requestClose()`，内容使用同一个 `dev.compixel.host.gameState`；两个菜单界面还有 `menuClosed()`。如果界面需要独立于 Minecraft 全局界面缩放的比例，可以重写 `guiUnitsPerDp(framebufferWidth, framebufferHeight, guiScale)`（`ComposeHudLayer` 也支持）。
-
-## 修改点击行为
-
-槽位规则是不可变的 `SlotBehavior`。下面的规则把右键改成你自己的动作，而不是拆分物品堆：
-
-```java
-SlotBehavior inspect = SlotBehavior.standard()
-    .replaceClick(1, new SlotIntent.Local("example:inspect"));
-```
-
-在 `MenuSlotAdapter` 的 `behavior` 中返回它（或在 `SlotBehaviorScreen` 中重写 `slotBehavior`），再在 `localAction` 中处理这个动作。其他操作保持不变。本地动作本身不会向服务端发送任何内容。
-
-`MenuSlotAdapter` 还决定每个槽位显示什么（`visual`）、拖动能经过哪些槽位（`canDragTo`）以及点击如何执行（`execute`）。默认的 `VanillaMenuSlotAdapter` 与 Minecraft 的行为一致。
-
-### 自己绘制槽位
-
-`slots.Slot(id)` 按 Ore 的外观绘制槽位。想让槽位使用自己的外观，就传入槽位尺寸，并自己绘制内容：
+使用 `SlotBehavior` 可以把右键等手势替换为客户端本地动作（同时避免拖拽误触发）：
 
 ```kotlin
-slots.Slot(id, Modifier.size(18.dp)) { slot ->
-    Box(Modifier.matchParentSize().background(if (slot.hovered) Color(0xFFC6C6C6) else Color(0xFF8B8B8B)))
-    slot.icon?.let { MinecraftItemIcon(it, Modifier.fillMaxSize().padding(1.dp)) }
-    if (slot.amount.isNotEmpty()) OreSlotAmount(slot.amount, Modifier.align(Alignment.BottomEnd))
+private val filterSlotBehavior = SlotBehavior.standard()
+    .replaceClick(button = 1, intent = SlotIntent.Local("edit_filter"))
+```
+
+既有原生 `AbstractContainerScreen` 若想先单独引入 `SlotBehavior`，也可以继承 `SlotBehaviorScreen<M>`。
+
+## 6. 声明式快捷转移路由：`SlotTransferRoutes`
+
+用 `SlotTransferRoutes` 按分组声明 Shift+左键转移顺序，替代手写易错的槽位区间判断：
+
+```kotlin
+class MachineMenu(containerId: Int, playerInv: Inventory) : AbstractContainerMenu(TYPE, containerId) {
+    private val transferRoutes: SlotTransferRoutes
+
+    init {
+        // 0 = 输入, 1 = 燃料, 2 = 输出, 3..29 = 背包, 30..38 = 快捷栏
+        // ... addSlot(...) ...
+        transferRoutes = SlotTransferRoutes.builder(slots.size)
+            .group("input", 0, 1)
+            .group("fuel", 1, 2)
+            .group("output", 2, 3)
+            .group("inventory", 3, 30)
+            .group("hotbar", 30, 39)
+            .route("output", "hotbar", "inventory")
+            .route("input", "inventory", "hotbar")
+            .route("fuel", "inventory", "hotbar")
+            .route("inventory", "input", "fuel", "hotbar")
+            .route("hotbar", "input", "fuel", "inventory")
+            .build()
+    }
+
+    override fun quickMoveStack(player: Player, index: Int): ItemStack =
+        NativeSlotTransfers.quickMove(this, player, index, transferRoutes)
 }
 ```
 
-`slot` 包含槽位要显示的内容：图标 `icon`、数量文字 `amount` 和更短的 `compactAmount`、是否被标记 `marked`，以及指针是否悬停在它上面 `hovered`。`hovered` 标出点击会落到的槽位，按住按键时也一样；停用槽位交互时它为 false。点击、拖动、Shift 点击和提示框都与 Ore 外观的槽位一样，图标和数量文字仍由 `MenuSlotAdapter` 的 `visual` 决定。
-
-`OreSlotAmount` 按 Ore 槽位的样子画数量：`slotAmount` 色的数字下面是一像素的 `slotAmountShadow` 投影，与原版物品数量的画法相同。
-
-想保留 Ore 的外观、再加上自己的标记时，传入 `overlay`。它拿到同样的 `slot`，绘制在 Ore 外观之上：
-
-```kotlin
-slots.Slot(id, overlay = { slot ->
-    if (slot.hovered) Box(Modifier.matchParentSize().border(1.dp, Color.White))
-})
-```
-
-## Shift 点击路线
-
-声明 Shift 点击时物品的去向，再让 `quickMoveStack` 使用这些路线：
-
-```java
-SlotTransferRoutes routes = SlotTransferRoutes.builder(63)
-    .group("storage", 0, 27)
-    .group("inventory", 27, 54)
-    .group("hotbar", 54, 63, true)
-    .route("storage", "hotbar", "inventory")
-    .route("inventory", "storage")
-    .route("hotbar", "storage")
-    .build();
-
-@Override
-public ItemStack quickMoveStack(Player player, int slot) {
-    return NativeSlotTransfers.quickMove(this, player, slot, routes);
-}
-```
-
-范围不含结束值；`true` 表示从该组最后一个槽位开始填充。物品会先合并到相同的物品堆，再填入空槽，每个槽位的上限照常生效。合成输出等结果槽需要单独处理。
-
-## 浮层与其他界面
-
-- 对话框或窗口需要挡住槽位点击时，调用 `slots.Interaction(enabled = false)`。
-- 配方查看器在你的界面上打开自己的界面时，你的界面会保留内容，返回时一切照旧；参见[被覆盖的界面](transitions.md#被覆盖的界面)。
-- 只需在界面最终关闭时做一次的工作（例如保存搜索文字），请重写 `menuClosed()`。配方查看器覆盖界面时不会调用它。
+`NativeSlotTransfers.quickMove` 会自动先合并同类堆叠再占空槽，并尊重 `mayPickup`、`mayPlace` 与堆叠上限；涉及特殊扣料结算的合成/交易结果槽（`ResultSlot` / `MerchantResultSlot`）请按原版逻辑单独处理。

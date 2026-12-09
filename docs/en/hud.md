@@ -2,13 +2,13 @@
 
 [简体中文](../zh-CN/hud.md) · [All guides](../README.md)
 
-`ComposeHudLayer` draws Compose content over the game view. It is an ordinary HUD layer: you register it with the loader, and it stacks with the vanilla HUD.
+`ComposeHudLayer` renders Compose content directly over the game view. Register it through the mod loader like any vanilla HUD layer so it stacks cleanly with health bars, hotbars and other overlays.
 
-![A diamond quest panel in the top-left corner of the game view](../assets/hud-en.png)
+![Objectives tracker panel and coordinates pill HUD layer over the game view](../assets/hud-en.png)
 
-## Register a layer
+## Register a HUD layer
 
-This layer counts the diamonds in the player's inventory. Its `Content` uses `gameState` to read the game on the game thread and draw the latest value:
+This example counts diamonds in the player's inventory and renders an objective progress bar using `gameState`:
 
 ```kotlin
 import androidx.compose.runtime.getValue
@@ -34,13 +34,14 @@ fun registerQuestHud(modBus: IEventBus) {
 
 @Composable
 fun QuestPanel(diamond: ItemIcon, found: Int) {
-    OreSurface(Modifier.padding(8.dp).width(128.dp)) {
+    OreSurface(Modifier.padding(8.dp).width(148.dp), style = OreSurfaceStyle.Shell) {
         Column(Modifier.padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                MinecraftItemIcon(diamond)
-                OreText("Diamonds $found / 16")
+                MinecraftItemIcon(diamond, Modifier.size(14.dp))
+                OreText("Diamonds", Modifier.weight(1f))
+                OreText("$found / 16", style = OreTheme.typography.mono)
             }
-            OreProgressBar(found / 16f)
+            OreProgressBar(found / 16f, Modifier.fillMaxWidth())
         }
     }
 }
@@ -48,24 +49,24 @@ fun QuestPanel(diamond: ItemIcon, found: Int) {
 
 Call `registerQuestHud(modBus)` from your client mod constructor.
 
-## What to expect
+## Behavior & lifecycle
 
-- The layer draws at the position you registered it, below any open screen.
-- It hides with the rest of the HUD when the player presses F1.
-- It never takes input. Clicks, keys and text go to the game, and tooltips don't open, so use a screen for anything interactive.
-- It starts on the first frame in a world and stops when the player leaves. Call `close()` to stop it sooner; `remember`ed state starts over the next time.
-- A `gameState` block reads its first value immediately when its content composes, then every client tick, or every `intervalTicks` ticks, also while a screen is open. Leaving the composition stops its subscription. The content redraws only when a value changes.
+- Draws at its registered anchor position, underneath all open screens.
+- Hides automatically when the player presses **F1**.
+- Receives no input: clicks, keys and text pass straight to the game, and hover tooltips do not appear. Put interactive controls in a `ComposeScreen`.
+- Starts automatically on joining a world and stops when leaving; calling `close()` stops it early and resets `remember` state on next start.
+- `gameState` samples immediately on first composition and updates at the requested tick interval (even while screens are open), recomposing only when values change.
 
-## On other versions
+## Other versions
 
-| Minecraft | Register in | Layer type |
+| Minecraft | Registration event | Layer type |
 | --- | --- | --- |
-| 1.20.1 (Forge) | `RegisterGuiOverlaysEvent` | `IGuiOverlay`, with a string ID and `VanillaGuiOverlay` anchors |
-| 1.21.1 | `RegisterGuiLayersEvent` | `LayeredDraw.Layer`, with a `ResourceLocation` |
-| 26.x | `RegisterGuiLayersEvent` | `GuiLayer`, with an `Identifier` |
+| 1.20.1 (Forge) | `RegisterGuiOverlaysEvent` | `IGuiOverlay`, with string ID and `VanillaGuiOverlay` anchor |
+| 1.21.1 | `RegisterGuiLayersEvent` | `LayeredDraw.Layer`, with `ResourceLocation` |
+| 26.x | `RegisterGuiLayersEvent` | `GuiLayer`, with `Identifier` |
 
-The `ComposeHudLayer` constructor is the same everywhere.
+`ComposeHudLayer` is constructed and used identically across all versions.
 
-## Keep it light
+## Keep it lightweight
 
-Each layer has its own Compose session and a window-sized surface, and it composites every frame the HUD is visible. Put all of your mod's HUD elements in one layer, and avoid animations that never stop.
+Combine all HUD elements for your mod into a single `ComposeHudLayer` and avoid perpetual idle animations to minimize per-frame compositing overhead.

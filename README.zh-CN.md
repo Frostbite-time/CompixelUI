@@ -12,23 +12,22 @@
 
 ![用 CompixelUI 在 Minecraft 中构建的路径点浏览界面：地点预览网格与详情面板](docs/assets/hero-zh-CN.png)
 
-CompixelUI 把 Jetpack Compose 带进 Minecraft Java 版。用声明式 Kotlin 编写界面、容器界面和 HUD，配上 Minecraft 风格的控件，再放入真实的物品图标与物品提示，全部在游戏内由 GPU 绘制。
+CompixelUI 把 Jetpack Compose 带进 Minecraft Java 版。用声明式 Kotlin 编写界面、容器界面和 HUD。
 
-| Ore UI 控件 | 物品与提示 |
+| Ore UI 工作区 | 物品与原生提示 |
 | --- | --- |
-| ![从按钮打开的菜单](docs/assets/gallery-ore-zh-CN.png) | ![显示 Minecraft 物品提示的物品网格](docs/assets/gallery-items-zh-CN.png) |
+| ![Ore UI 工作区界面：侧栏导航、卡片与列表](docs/assets/gallery-ore-zh-CN.png) | ![显示原版附魔钻石剑提示的物品目录网格](docs/assets/gallery-items-zh-CN.png) |
 | **容器界面** | **HUD 层** |
-| ![用 Compose 排布的箱子界面](docs/assets/gallery-storage-zh-CN.png) | ![游戏画面上的任务面板](docs/assets/gallery-hud-zh-CN.png) |
+| ![用 Compose 排布的储物箱容器界面](docs/assets/gallery-storage-zh-CN.png) | ![游戏画面上的探索目标与坐标 HUD 层](docs/assets/gallery-hud-zh-CN.png) |
 
 ## 功能
 
-- **Ore UI**：按钮、文本与数值输入框、滑块、标签、菜单、多层提示、窗口、树形列表等，风格清晰统一。
-- **真实物品**：任意 `ItemStack` 连同动画、附魔光效和原版提示，直接放进普通可组合项。
-- **容器界面**：用 Compose 排布真实菜单槽位，点击、拖动、Shift 点击以及其他模组的钩子照常工作。
-- **HUD 层**：在游戏画面上绘制 Compose 内容。
-- **资源图片与字体**：将 Minecraft 资源路径直接用作 Compose Painter 与字体族，支持资源包替换和自动重载。
-- **菜单同步**：把服务端菜单状态同步到客户端，并把类型化请求发回服务端。
-- **OpenGL 与 Vulkan**：跟随游戏的渲染后端，Minecraft 26.2 和 26.3 支持 Vulkan。
+- **Ore UI 组件库**：受基岩版 Ore UI 启发的整套界面控件——涵盖外壳、按钮、输入与数值步进、滑块、页签、数据表格与分页、代码片段、菜单、气泡浮层、多层嵌套提示、浮动窗口与树形列表。
+- **主题、音效与实时编辑器**：内置深色与浅色两套配色、带 4 页实时预览的游戏内颜色编辑器，以及支持 `F3+T` 原地重载的资源包配色与音效方案。
+- **矢量图标与双字体**：内置 50 枚可资源包覆写的像素对齐 SVG 矢量图标（`OreGlyph` / `OreIcon`），并随附 **Compixel** 像素体与 **Compixel Modern** 现代体两套字体。
+- **真实物品、原生绘制与容器**：任意 `ItemStack`（含动态纹理、附魔光效与原版提示）及自定义原生画面（如 3D 实体预览）均可直接嵌入 Compose；用 `OreSlotGroup` 排布真实菜单槽位，点击、拖动、Shift 转移及配方查看器钩子照常工作。
+- **HUD 层与菜单同步**：在游戏画面上绘制 Compose 浮层，并提供分批分片的服务端菜单状态同步与类型化客户端请求。
+- **OpenGL、Vulkan支持**：跟随游戏图形后端（26.2 与 26.3 支持 Vulkan）。
 
 ## 第一个界面
 
@@ -68,12 +67,13 @@ CompixelUI 是前置库，当你玩的模组需要它时再安装。在 [Release
 
 ## 文档
 
-- [快速开始](docs/zh-CN/getting-started.md)：添加依赖并打开界面
-- [Ore UI](docs/zh-CN/ore-ui.md) · [配色](docs/zh-CN/themes.md) · [物品与提示](docs/zh-CN/items.md) · [图片与字体](docs/zh-CN/resources.md) · [容器界面](docs/zh-CN/inventory.md) · [进出场动画](docs/zh-CN/transitions.md) · [HUD 层](docs/zh-CN/hud.md) · [菜单同步](docs/zh-CN/menu-sync.md)
+- [快速开始](docs/zh-CN/getting-started.md)：添加依赖并打开第一个界面
+- [Ore UI](docs/zh-CN/ore-ui.md) · [配色](docs/zh-CN/themes/colors.md) · [音效方案](docs/zh-CN/themes/sounds.md)
+- [物品与原生绘制](docs/zh-CN/items.md) · [图片、图标与字体](docs/zh-CN/resources.md) · [容器界面](docs/zh-CN/inventory.md) · [进出场动画](docs/zh-CN/transitions.md) · [HUD 层](docs/zh-CN/hud.md) · [菜单同步](docs/zh-CN/menu-sync.md)
 - [兼容性](docs/zh-CN/compatibility.md) · [参与开发](docs/zh-CN/contributing.md) · [架构](docs/zh-CN/architecture.md)
 
 ## 许可
 
-CompixelUI 以 [MIT 许可证](LICENSE)发布。随附的库保留各自的许可，见[第三方声明](THIRD-PARTY-NOTICES.md)。界面文字使用内置的 Compixel 字体，它由 Idrees Hassan 的 [Monocraft](https://github.com/IdreesInc/Monocraft) 与 [GNU Unifont](https://unifoundry.com/unifont/) 合成，遵循 [SIL 开放字体许可证 1.1](module/ui-ore/src/main/resources/dev/compixel/ui/ore/Compixel-OFL.txt)。
+CompixelUI 以 [MIT 许可证](LICENSE)发布。随附的库保留各自的许可，见[第三方声明](THIRD-PARTY-NOTICES.md)。文字默认使用内置的 **Compixel** 像素字体（[Monocraft](https://github.com/IdreesInc/Monocraft) + [GNU Unifont](https://unifoundry.com/unifoundry/)，[Compixel-OFL.txt](module/ui-ore/src/main/resources/dev/compixel/ui/ore/Compixel-OFL.txt)），并随附可选的 **Compixel Modern** 现代字体（[Chakra Petch](https://github.com/cadsondemak/chakra-petch) + [IBM Plex Sans SC](https://github.com/IBM/plex)，[CompixelModern-OFL.txt](module/ui-ore/src/main/resources/dev/compixel/ui/ore/CompixelModern-OFL.txt)），均遵循 SIL 开放字体许可证 1.1；内置矢量图标包含衍生自 [Pixelarticons](https://github.com/halfmage/pixelarticons) 的图标，遵循 [MIT 许可证](module/ui-ore/src/main/resources/assets/compixel/icons/PIXELARTICONS-MIT.txt)。
 
 CompixelUI 不是 Minecraft 官方产品，与 Mojang 和 Microsoft 无关。
