@@ -5,8 +5,8 @@ import dev.compixel.ui.theme.BuiltInSoundScheme
 import dev.compixel.ui.theme.SoundSchema
 
 /**
- * Ore's UI sound schema, structured symmetrically with [OreColors]. Every role defaults to vanilla Minecraft's UI
- * button click (`minecraft:ui.button.click`, `volume = 0.25f`, `pitch = 1f`) by inheriting from [click].
+ * Ore's UI sound schema, structured symmetrically with [OreColors]. Every role defaults to the standard UI button click
+ * (`minecraft:ui.button.click`, `volume = 0.25f`, `pitch = 1f`) by inheriting from [click].
  *
  * Resource packs can override individual roles or replace the base [click] (which cascades to all derived roles) via
  * `assets/<namespace>/compixel/sounds/<scheme>.json`. Subtrees can override sounds via `OreTheme(sounds = ...)` and

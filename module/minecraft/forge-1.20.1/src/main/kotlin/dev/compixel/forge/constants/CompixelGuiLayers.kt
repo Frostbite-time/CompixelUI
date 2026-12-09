@@ -8,5 +8,5 @@ object CompixelGuiLayers {
      * Closed screens play their exit here, above every other HUD overlay. Register yours below it to draw beneath
      * closing screens, for example an effect that lasts until their exit has finished.
      */
-    @JvmField val SCREEN_EXITS: ResourceLocation = ResourceLocation("compixel", "screen_exits")
+    @JvmField val SCREEN_EXITS: ResourceLocation = checkNotNull(ResourceLocation.tryBuild("compixel", "screen_exits"))
 }

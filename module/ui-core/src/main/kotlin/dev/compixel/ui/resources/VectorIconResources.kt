@@ -28,7 +28,7 @@ import org.xml.sax.SAXParseException
  *
  * Rectilinear pixel-art SVGs on an integer grid up to 64×64 (such as OreUI's 24×24 16×-tier icons) are decoded by
  * independently rasterizing and unioning each SVG shape element (preventing sibling `<path>` winding cancellations),
- * computing the exact exposed-underside AE2 vertical drop shadow, and tracing seamless outer/hole boundary contours.
+ * computing the exact exposed-underside vertical drop shadow, and tracing seamless outer/hole boundary contours.
  * Non-rectilinear or curved resource-pack SVGs fall back seamlessly to Compose's vector [PathParser].
  */
 @Immutable

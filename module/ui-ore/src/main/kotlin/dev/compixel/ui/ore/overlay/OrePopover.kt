@@ -1,5 +1,3 @@
-@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-
 package dev.compixel.ui.ore.overlay
 
 import androidx.compose.foundation.layout.Arrangement

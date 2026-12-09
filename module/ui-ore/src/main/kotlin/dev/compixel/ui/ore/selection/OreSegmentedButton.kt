@@ -50,9 +50,9 @@ import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 
 /**
- * OreUI v2 Variant B single-select segmented control: a single borderless recessed well with crisp 1px internal
- * vertical seams between segments (unified with [dev.compixel.ui.ore.input.OreIntField]). The single selected choice
- * fills solidly with [OreColors.primary] and a uniform 1dp [OreColors.primaryHighlight] rim.
+ * Single-select segmented control: a single borderless recessed well with crisp 1px internal vertical seams between
+ * segments (unified with [dev.compixel.ui.ore.input.OreIntField]). The single selected choice fills solidly with
+ * [OreColors.primary] and a uniform 1dp [OreColors.primaryHighlight] rim.
  */
 @Composable
 fun OreSegmentedButton(

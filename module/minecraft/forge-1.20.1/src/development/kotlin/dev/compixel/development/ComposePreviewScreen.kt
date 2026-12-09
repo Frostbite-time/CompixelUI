@@ -11,10 +11,10 @@ import dev.compixel.forge.item.ItemIcon
 import dev.compixel.forge.item.MinecraftItemIcon
 import dev.compixel.forge.item.MinecraftItemTooltip
 import net.minecraft.client.gui.screens.Screen
-import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import net.minecraftforge.registries.ForgeRegistries
 
 class ComposePreviewScreen
 private constructor(
@@ -96,7 +96,8 @@ private fun previewIcons(): List<ItemIcon> {
             ItemIcon.snapshot(exampleBundle()),
         )
     return examples +
-        BuiltInRegistries.ITEM.asSequence()
+        ForgeRegistries.ITEMS.values
+            .asSequence()
             .filter { it !== Items.AIR }
             .take(247)
             .map { ItemIcon.snapshot(ItemStack(it)) }

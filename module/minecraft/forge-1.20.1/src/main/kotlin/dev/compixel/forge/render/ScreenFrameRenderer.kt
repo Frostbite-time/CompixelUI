@@ -78,7 +78,8 @@ private class GlScreenFrameRenderer(override val profiler: UiFrameProfiler?) : S
 /** Explicit reference backend for comparison and diagnostics. */
 private class CpuScreenFrameRenderer(override val profiler: UiFrameProfiler?) : ScreenFrameRenderer {
     private var texture: DynamicTexture? = null
-    private val textureId = ResourceLocation("compixel", "frame_" + nextTexture.incrementAndGet())
+    private val textureId =
+        checkNotNull(ResourceLocation.tryBuild("compixel", "frame_" + nextTexture.incrementAndGet()))
     private var closed = false
     private var frames = 0L
     private var allocations = 0L

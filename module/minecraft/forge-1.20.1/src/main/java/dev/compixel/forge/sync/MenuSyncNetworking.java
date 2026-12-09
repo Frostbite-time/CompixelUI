@@ -4,6 +4,7 @@ import dev.compixel.sync.session.CodecScope;
 import dev.compixel.sync.session.ServerSyncSessions;
 import dev.compixel.sync.session.SyncLog;
 import dev.compixel.sync.session.SyncMessage;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import net.minecraft.network.Connection;
@@ -25,7 +26,7 @@ public final class MenuSyncNetworking {
     private static final ServerSyncSessions<ServerPlayer> SESSIONS = new ServerSyncSessions<>(new ServerHost());
 
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation("compixel", "menu_sync"),
+            Objects.requireNonNull(ResourceLocation.tryBuild("compixel", "menu_sync")),
             () -> "6",
             MenuSyncNetworking::acceptVersion,
             MenuSyncNetworking::acceptVersion);

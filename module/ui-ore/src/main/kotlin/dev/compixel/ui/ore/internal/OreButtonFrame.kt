@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.compixel.ui.ore.button.OreButtonStyle
+import dev.compixel.ui.ore.display.defaultOreIconShadowColor
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.theme.ColorValues
 
@@ -58,7 +59,7 @@ internal fun oreButtonTextShadowColor(
 }
 
 /**
- * Resolves the AE2 vertical drop-shadow color for vector icons inside [dev.compixel.ui.ore.button.OreButton] and
+ * Resolves the vertical drop-shadow color for vector icons inside [dev.compixel.ui.ore.button.OreButton] and
  * [dev.compixel.ui.ore.button.OreIconButton]. Disabled buttons cast no shadow; light-theme dark ink gets a subtle
  * carved light etch; dark-surface light ink gets a `62%` deep shadow (or semantic ledge color on colored CTAs).
  */
@@ -79,21 +80,11 @@ internal fun oreButtonIconShadowColor(
             if (ink.luminance() > 0.5f) colors[OreColors.warningEdge] else Color.White.copy(alpha = 0.50f)
         OreButtonStyle.Danger ->
             if (ink.luminance() > 0.5f) colors[OreColors.dangerEdge] else Color.White.copy(alpha = 0.50f)
-        else -> {
-            val darkSurface = colors[OreColors.panel].luminance() < 0.35f
-            if (darkSurface) {
-                if (ink.luminance() < 0.08f) Color.White.copy(alpha = 0.38f) else Color(0xFF0A090E).copy(alpha = 0.62f)
-            } else {
-                if (ink.luminance() > 0.5f) Color(0xFF0A090E).copy(alpha = 0.62f) else Color.White.copy(alpha = 0.68f)
-            }
-        }
+        else -> defaultOreIconShadowColor(colors, ink)
     }
 }
 
-/**
- * Shared button frame implementing OreUI v2 strict 90° top-down lighting, uniform 1dp face rim, and top-edge press
- * drop.
- */
+/** Shared button frame implementing strict 90° top-down lighting, uniform 1dp face rim, and top-edge press drop. */
 internal fun Modifier.oreButtonFrame(
     colors: ColorValues,
     style: OreButtonStyle,

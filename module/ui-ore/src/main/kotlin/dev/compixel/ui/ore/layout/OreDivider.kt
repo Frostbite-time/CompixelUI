@@ -17,8 +17,8 @@ import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 
 /**
- * Etched 1dp horizontal seam divider (`seam-dark` upper half + `seam-light` lower half). Passing an explicit [color]
- * renders a solid hairline in that color instead.
+ * Etched 1dp horizontal seam divider ([OreColors.shadow] upper half + [OreColors.border] lower half). Passing an
+ * explicit [color] renders a solid hairline in that color instead.
  */
 @Composable
 fun OreDivider(
@@ -40,7 +40,10 @@ fun OreDivider(
     )
 }
 
-/** Etched 1dp vertical seam divider (`seam-dark` leading half + `seam-light` trailing half) for split panes. */
+/**
+ * Etched 1dp vertical seam divider ([OreColors.shadow] leading half + [OreColors.border] trailing half) for split
+ * panes.
+ */
 @Composable
 fun OreVerticalDivider(
     modifier: Modifier = Modifier,

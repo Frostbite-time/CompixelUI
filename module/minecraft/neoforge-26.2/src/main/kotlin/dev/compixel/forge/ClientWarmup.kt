@@ -34,6 +34,7 @@ import dev.compixel.ui.ore.layout.OrePanel
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.core.component.DataComponents
+import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.world.SimpleContainer
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.inventory.AbstractContainerMenu
@@ -127,7 +128,7 @@ internal object ClientWarmup {
     }
 
     // Item stacks need their components, which a world binds.
-    private fun itemsReady() = Items.DIAMOND.builtInRegistryHolder().areComponentsBound()
+    private fun itemsReady() = BuiltInRegistries.ITEM.wrapAsHolder(Items.DIAMOND).areComponentsBound()
 
     private fun part() = UiWarmup { error -> logger.warn("CompixelUI warm-up failed", error) }
 

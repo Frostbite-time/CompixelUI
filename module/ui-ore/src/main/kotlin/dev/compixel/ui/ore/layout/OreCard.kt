@@ -46,7 +46,7 @@ enum class OreCardStyle {
 }
 
 /**
- * OreUI v2 card container with optional [header], [footer], [selected], and [onClick] support.
+ * OreUI card container with optional [header], [footer], [selected], and [onClick] support.
  *
  * Non-interactive cards (`onClick == null`) NEVER highlight on hover; hover & pointer affordance are strictly reserved
  * for cards that are themselves clickable targets (`onClick != null`).

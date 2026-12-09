@@ -40,7 +40,7 @@ import kotlinx.coroutines.launch
 
 /** Visual style of an [OreScrollbar], [OreHorizontalScrollbar], [OreScrollTrack], or [OreHorizontalScrollTrack]. */
 enum class OreScrollbarStyle {
-    /** Quiet OreUI v2 borderless recessed channel with a clean centered inset flat thumb (default). */
+    /** Quiet borderless recessed channel with a clean centered inset flat thumb (default). */
     Minimal,
     /** Classic Ore beveled scrollbar: framed narrow 4dp rail with a raised 6dp 3D keycap thumb. */
     Classic,

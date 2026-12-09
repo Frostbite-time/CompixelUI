@@ -89,9 +89,11 @@ internal object DevelopmentClientBootstrap {
 @net.minecraftforge.fml.common.Mod("compixel_development")
 class CompixelDevelopment {
     init {
-        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT)
-            DevelopmentClientBootstrap.register(
-                net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().modEventBus
-            )
+        if (net.minecraftforge.fml.loading.FMLEnvironment.dist == net.minecraftforge.api.distmarker.Dist.CLIENT) {
+            // FMLJavaModLoadingContext.get() is required for Forge 47.2.18+ runtime compatibility.
+            @Suppress("DEPRECATION")
+            val modEventBus = net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().modEventBus
+            DevelopmentClientBootstrap.register(modEventBus)
+        }
     }
 }

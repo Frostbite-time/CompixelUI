@@ -310,7 +310,7 @@ fun OreTooltip(
                     val overlay = resolveOreFloatingOverlayColors(colors)
                     val corner = OreFloatingCorner
                     val shape = RoundedCornerShape(corner)
-                    // Carbon-inspired lightweight flat tooltip: subtle 2 dp rounding marking transient popups,
+                    // Lightweight flat tooltip: subtle 2 dp rounding marking transient popups,
                     // consistent high-contrast surface across nested layers, whisper-thin 1 px hairline, single soft
                     // downward shadow, and a seamless caret tip.
                     Box(Modifier.padding(shadowPad)) {

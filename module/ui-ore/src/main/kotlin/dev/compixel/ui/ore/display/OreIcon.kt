@@ -28,7 +28,7 @@ import kotlin.math.roundToInt
 
 /**
  * A single-color pixel icon on Ore's 16x16 grid for consumer-defined inline domain icons. Original geometry only: no
- * Minecraft or Bedrock assets are redistributed.
+ * third-party or game assets are redistributed.
  */
 @Immutable
 class OrePixelArt private constructor(private val cells: BooleanArray) {
@@ -165,8 +165,8 @@ fun OreIcon(
 
 /**
  * Draws a resource-loaded [VectorIcon] in [color] at the active slot size ([LocalOreIconSize], `12.dp` standalone) with
- * OreUI's AE2-style vertical drop shadow (`dy = 1/12` icon height, `1.0dp` at `12.dp`). Pass `shadowColor =
- * Color.Transparent` to suppress the shadow explicitly.
+ * OreUI's vertical drop shadow (`dy = 1/12` icon height, `1.0dp` at `12.dp`). Pass `shadowColor = Color.Transparent` to
+ * suppress the shadow explicitly.
  */
 @Composable
 fun OreIcon(
@@ -266,12 +266,13 @@ fun OreIcon(
     }
 }
 
-private fun defaultOreIconShadowColor(colors: ColorValues, color: Color): Color {
+internal fun defaultOreIconShadowColor(colors: ColorValues, color: Color): Color {
     if (color.alpha < 0.75f || color == colors[OreColors.disabledText]) return Color.Transparent
     val darkSurface = colors[OreColors.panel].luminance() < 0.35f
+    val darkShadow = colors[OreColors.frameEdge].copy(alpha = 0.62f)
     return if (darkSurface) {
-        if (color.luminance() < 0.08f) Color.White.copy(alpha = 0.38f) else Color(0xFF0A090E).copy(alpha = 0.62f)
+        if (color.luminance() < 0.08f) Color.White.copy(alpha = 0.38f) else darkShadow
     } else {
-        if (color.luminance() > 0.5f) Color(0xFF0A090E).copy(alpha = 0.62f) else Color.White.copy(alpha = 0.68f)
+        if (color.luminance() > 0.5f) darkShadow else Color.White.copy(alpha = 0.68f)
     }
 }

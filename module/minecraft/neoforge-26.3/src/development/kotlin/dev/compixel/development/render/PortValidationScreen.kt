@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -15,7 +16,9 @@ import net.minecraft.network.chat.Component
 
 internal class PortValidationModel {
     var clicks by mutableIntStateOf(0)
-    var text by mutableStateOf("")
+    val textState = TextFieldState()
+    val text: String
+        get() = textState.text.toString()
 }
 
 /** Deliberately asymmetric fixture, with a real Compose click target and alpha patch. */
@@ -35,9 +38,12 @@ internal class PortValidationScreen(val model: PortValidationModel = PortValidat
             Box(Modifier.align(Alignment.BottomStart).padding(16.dp).size(40.dp).background(Color.Blue))
             Box(Modifier.align(Alignment.Center).size(40.dp).background(Color.White.copy(alpha = 0.5f)))
             BasicTextField(
-                model.text,
-                { model.text = it },
-                Modifier.align(Alignment.TopCenter).padding(top = 16.dp).size(120.dp, 30.dp).background(Color.White),
+                state = model.textState,
+                modifier =
+                    Modifier.align(Alignment.TopCenter)
+                        .padding(top = 16.dp)
+                        .size(120.dp, 30.dp)
+                        .background(Color.White),
             )
         }
     }

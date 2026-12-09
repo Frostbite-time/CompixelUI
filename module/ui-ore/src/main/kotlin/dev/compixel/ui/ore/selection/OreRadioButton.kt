@@ -38,7 +38,7 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /**
- * A controlled OreUI v2 pixel-diamond radio button matching [OreCheckbox]'s tactile beveled polarity: unselected states
+ * A controlled OreUI pixel-diamond radio button matching [OreCheckbox]'s tactile beveled polarity: unselected states
  * pair an [OreColors.frameEdge] outer diamond casing with a brighter uniform 1dp inner bevel rim and neutral gray face;
  * enabled selected states add a subtle primary-tinted outer hairline around the black casing, followed by a prominent
  * [OreColors.primaryHighlight] bevel, a crisp [OreColors.primary] ring, and a uniform [OreColors.onPrimary] center

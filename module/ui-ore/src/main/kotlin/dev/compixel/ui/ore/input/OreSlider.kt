@@ -214,7 +214,7 @@ fun OreSlider(
                     }
                 }
 
-                // Discrete segment dividers aligned to stop centers (visible segments match Bedrock OreUI spec)
+                // Discrete segment dividers aligned to stop centers
                 if (steps >= 2 && travel > 0f) {
                     for (i in 1 until steps) {
                         val tickX = (tw / 2f + (i.toFloat() / steps) * travel - px * 0.5f).roundToInt().toFloat()

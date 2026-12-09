@@ -31,9 +31,9 @@ import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 
 /**
- * Mojang OreUI pixel-exact mechanical switch (28×15dp):
+ * OreUI pixel-exact mechanical switch (28×15dp):
  * - Square raised keycap thumb (15×15dp) overhanging 2dp above a 13dp framed track.
- * - Complete 4-side 1dp inner rim around the exposed track half (matching Bedrock OreUI / 0.2 geometry).
+ * - Complete 4-side 1dp inner rim around the exposed track half.
  * - Dead-centered integer-pixel state icons (`1×6` vertical bar for ON, `6×6` chamfered ring for OFF).
  */
 @Composable

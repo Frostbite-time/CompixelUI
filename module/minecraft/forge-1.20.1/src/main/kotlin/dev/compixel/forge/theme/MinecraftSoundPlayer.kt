@@ -90,12 +90,11 @@ internal object MinecraftSoundPlayer {
         val separator = raw.indexOf(':')
         val namespace = if (separator < 0) "minecraft" else raw.substring(0, separator)
         val path = if (separator < 0) raw else raw.substring(separator + 1)
-        return try {
-            ResourceLocation(namespace, path)
-        } catch (error: Exception) {
-            warnOnce("invalid:$raw", "Ignoring invalid UI sound id '$raw': ${error.message}")
-            null
-        }
+        return ResourceLocation.tryBuild(namespace, path)
+            ?: run {
+                warnOnce("invalid:$raw", "Ignoring invalid UI sound id '$raw'")
+                null
+            }
     }
 
     private fun warnOnce(key: String, message: String) {

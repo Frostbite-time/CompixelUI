@@ -39,7 +39,7 @@ import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 
 /**
- * State-based OreUI v2 text field inside a borderless carved well. Focus and error rings draw a fully closed 4-side 1dp
+ * State-based OreUI text field inside a borderless carved well. Focus and error rings draw a fully closed 4-side 1dp
  * frame ON TOP of the recessed well shadow so the top edge is never obscured.
  */
 @Composable

@@ -101,7 +101,7 @@ internal fun oreToneColors(colors: ColorValues, tone: OreTone): OreToneColors =
             )
     }
 
-/** Compact borderless OreUI v2 status badge (solid semantic fill, 0dp ledge, zero heavy border clutter). */
+/** Compact borderless OreUI status badge (solid semantic fill, 0dp ledge, zero heavy border clutter). */
 @Composable
 fun OreBadge(
     text: String,

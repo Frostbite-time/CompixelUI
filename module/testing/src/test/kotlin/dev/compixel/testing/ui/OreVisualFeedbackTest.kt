@@ -791,7 +791,7 @@ class OreVisualFeedbackTest {
                     assertEquals(expectedFill, rest.getRGB(sampleX, row1Y), "Row 1 must not apply zebra striping")
                     assertEquals(expectedFill, rest.getRGB(sampleX, row2Y), "Destructive row at rest must stay flat")
 
-                    // Hover the destructive row: Carbon-style solid danger fill must light up across the row.
+                    // Hover the destructive row: solid danger fill must light up across the row.
                     session.pointer(PointerInput(PointerAction.MOVE, sampleX.toFloat(), row2Y.toFloat()))
                     val hovered = capture()
                     assertEquals(

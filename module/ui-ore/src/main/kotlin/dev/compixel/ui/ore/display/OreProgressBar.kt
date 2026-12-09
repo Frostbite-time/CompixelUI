@@ -23,7 +23,7 @@ import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 import kotlin.math.roundToInt
 
-/** Determinate OreUI v2 progress bar: borderless carved well trough with a crisp top-lit fill bar. */
+/** Determinate OreUI progress bar: borderless carved well trough with a crisp top-lit fill bar. */
 @Composable
 fun OreProgressBar(
     progress: Float,
@@ -55,7 +55,7 @@ fun OreProgressBar(
     )
 }
 
-/** Indeterminate OreUI v2 progress bar inside a borderless carved well trough. */
+/** Indeterminate OreUI progress bar inside a borderless carved well trough. */
 @Composable
 fun OreProgressBar(
     modifier: Modifier = Modifier,

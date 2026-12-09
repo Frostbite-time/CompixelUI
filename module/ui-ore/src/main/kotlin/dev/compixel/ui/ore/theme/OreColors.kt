@@ -8,14 +8,14 @@ import dev.compixel.ui.theme.ColorRole
 import dev.compixel.ui.theme.ColorSchema
 
 /**
- * OreUI v2 color system (HTML 2px ≡ Compixel 1dp): strict 90° top-down lighting, single outer casing, borderless zebra
- * striping, and pixel-sampled palettes.
+ * OreUI color system: strict 90° top-down lighting, single outer casing, borderless zebra striping, and high-contrast
+ * palettes.
  *
  * Built-in schemes:
- * - `default`: AE2 Dark — cool charcoal-indigo panel (`#2D2F3C`), deep carved wells (`#242631`), subdued slate
- *   secondary buttons (`#42434B`), and WCAG-AA Certus Blue primary CTA (`#3B76BA`).
- * - `light`: Vanilla Light — authentic Minecraft `#C6C6C6` panel, `#B0B0B0` recessed wells, `#8B8B8B` item slots,
- *   emerald primary CTA (`#3A8026`), and clean neutral selected rows (`#E2E2E2`).
+ * - `default`: Dark — cool charcoal-indigo panel (`#2D2F3C`), deep carved wells (`#242631`), subdued slate secondary
+ *   buttons (`#42434B`), and WCAG-AA steel-blue primary CTA (`#3368A6`).
+ * - `light`: Light — stone-gray `#C6C6C6` panel, `#B0B0B0` recessed wells, `#9A9CA6` item slots, emerald primary CTA
+ *   (`#3A8026`), and clean neutral selected rows (`#E2E2E2`).
  */
 object OreColors : ColorSchema("ore") {
     // --- Surfaces ---
@@ -40,7 +40,7 @@ object OreColors : ColorSchema("ore") {
     val panelRim = color("panelRim", "borders", Color(0x1AFFFFFF))
     /** 2dp vertical bottom ledge under the outermost shell. */
     val panelLedge = color("panelLedge", "borders", Color(0xFF14151D))
-    /** 1dp strict 90° top-down catch highlight along the top edge of shells and raised surfaces. */
+    /** High-contrast highlight for hovered outlined borders, active scrollbar drags, and disabled highlights. */
     val highlight = color("highlight", "borders", Color(0xFF6D6D72))
     /** Recessed well top cast shadow and etched dark seam. */
     val shadow = color("shadow", "borders", Color(0xFF14151D))
@@ -64,13 +64,13 @@ object OreColors : ColorSchema("ore") {
     val link = color("link", "text", Color(0xFF6EA9EE))
 
     // --- Semantic Roles ---
-    /** Primary call-to-action and active switch/slider/segment fill (Certus Blue in dark, MC Emerald in light). */
+    /** Primary call-to-action and active switch/slider/segment fill (steel blue in dark, emerald green in light). */
     val primary = color("primary", "primary", Color(0xFF3368A6))
 
     /** High-contrast active indicator bars, tabs, tree/list selection ticks, and active outlines. */
     val indicator = color("indicator", "primary", Color(0xFF6EA9EE))
 
-    /** Subdued tactile secondary button keycap surface (dark slate in AE2 Dark, light stone in Vanilla Light). */
+    /** Subdued tactile secondary button keycap surface (dark slate in dark scheme, light stone in light scheme). */
     val secondary = color("secondary", "secondary", Color(0xFF42434B))
 
     /** Informational banners, badges, and neutral-positive status cues. */

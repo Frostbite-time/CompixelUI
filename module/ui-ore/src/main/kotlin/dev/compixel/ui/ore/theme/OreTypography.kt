@@ -9,11 +9,9 @@ import androidx.compose.ui.unit.sp
  * Selects which bundled OreUI font family drives [OreTheme.typography] when a [TextStyle.fontFamily] is unspecified.
  */
 enum class OreFontStyle {
-    /** Bundled Compixel pixel font (Monocraft + GNU Unifont) — default across Java Edition in-game UI. */
+    /** Bundled Compixel pixel font — default across in-game UI. */
     Pixel,
-    /**
-     * Bundled CompixelModern squared-geometric font (Chakra Petch + IBM Plex Sans SC) — opt-in modern display/panels.
-     */
+    /** Bundled CompixelModern squared-geometric font — opt-in modern display and panels. */
     Modern,
 }
 

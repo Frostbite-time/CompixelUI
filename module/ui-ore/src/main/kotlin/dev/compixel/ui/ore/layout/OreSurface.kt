@@ -28,9 +28,7 @@ enum class OreSurfaceStyle {
     Raised,
     /** Transparent or subtly tinted surface framed by a 1dp hairline border. */
     Outlined,
-    /**
-     * OreUI v2 Single Outer Casing: 1dp outer border, soft inner face rim with bottom-corner accents, and 2dp ledge.
-     */
+    /** OreUI single outer casing: 1dp outer border, soft inner face rim with bottom-corner accents, and 2dp ledge. */
     Shell,
 }
 

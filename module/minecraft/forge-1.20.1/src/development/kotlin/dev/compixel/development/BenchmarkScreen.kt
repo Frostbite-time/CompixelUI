@@ -26,11 +26,11 @@ import dev.compixel.forge.item.MinecraftItemIcon
 import dev.compixel.forge.item.MinecraftItemTooltip
 import dev.compixel.testing.suite.BenchmarkCase
 import dev.compixel.testing.suite.BenchmarkKind
-import net.minecraft.core.registries.BuiltInRegistries
 import net.minecraft.network.chat.Component
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
 import net.minecraft.world.item.enchantment.Enchantments
+import net.minecraftforge.registries.ForgeRegistries
 
 internal class BenchmarkModel {
     val preview = dev.compixel.demo.preview.DemoModel()
@@ -118,7 +118,8 @@ private constructor(
 }
 
 private fun benchmarkIcons(refresh: NativeRefresh, configure: ItemStack.() -> Unit = {}): List<ItemIcon> =
-    BuiltInRegistries.ITEM.asSequence()
+    ForgeRegistries.ITEMS.values
+        .asSequence()
         .filter { it !== Items.AIR }
         .take(255)
         .map { ItemIcon.snapshot(ItemStack(it).apply(configure), refresh) }

@@ -4,7 +4,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/** Pixel-snapped layout and tactile-bevel metrics for OreUI controls (HTML 2px ≡ Compixel 1dp). */
+/** Pixel-snapped layout and tactile-bevel metrics for OreUI controls. */
 @Immutable
 data class OreMetrics(
     val buttonMinHeight: Dp,

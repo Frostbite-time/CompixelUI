@@ -58,7 +58,7 @@ private fun resourceId(value: String): ResourceLocation {
     val separator = value.indexOf(':')
     val namespace = if (separator < 0) "minecraft" else value.substring(0, separator)
     val path = if (separator < 0) value else value.substring(separator + 1)
-    return ResourceLocation(namespace, path)
+    return requireNotNull(ResourceLocation.tryBuild(namespace, path)) { "Invalid resource path: $value" }
 }
 
 /** Typed resources shared by the client's compositions, across screens and HUD layers. */

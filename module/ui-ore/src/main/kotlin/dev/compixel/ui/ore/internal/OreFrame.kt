@@ -26,8 +26,8 @@ internal fun oreDisabledCasing(colors: ColorValues): Color =
     lerp(colors[OreColors.frameEdge], colors[OreColors.panel], 0.42f)
 
 /**
- * Draws a crisp OreUI v2 face with a single uniform 1dp closed inner [rim] around all four sides and [fill] inside `[x,
- * y, width, height]`. No split light/dark bevels or corner pixels.
+ * Draws a crisp OreUI face with a single uniform 1dp closed inner [rim] around all four sides and [fill] inside `[x, y,
+ * width, height]`. No split light/dark bevels or corner pixels.
  */
 internal fun DrawScope.drawBeveledFace(
     x: Float,
@@ -87,9 +87,9 @@ internal fun DrawScope.drawKeycapBlock(
 }
 
 /**
- * OreUI v2 Single Outer Casing (`OrePanel`, `OreDialog`, `OreWindow`): 1dp crisp outer casing, 2dp vertical bottom
- * ledge, and a subtle translucent [faceEdge] rim along all four sides whose side and bottom passes naturally overlap at
- * the bottom-left and bottom-right corners for quiet corner accent depth.
+ * OreUI single outer casing (`OrePanel`, `OreDialog`, `OreWindow`): 1dp crisp outer casing, 2dp vertical bottom ledge,
+ * and a subtle translucent [faceEdge] rim along all four sides whose side and bottom passes naturally overlap at the
+ * bottom-left and bottom-right corners for quiet corner accent depth.
  */
 internal fun Modifier.oreShellFrame(
     fill: Color,
@@ -136,7 +136,7 @@ internal fun Modifier.oreShellFrame(
     }
 }
 
-/** Clean 1dp hairline container (`card-flat`, menus, popovers, tooltips, outlined buttons). Zero 3D ledge nesting. */
+/** Clean 1dp hairline container (flat cards, menus, popovers, tooltips, outlined buttons). Zero 3D ledge nesting. */
 internal fun Modifier.oreFlatFrame(
     fill: Color,
     border: Color,
@@ -176,9 +176,9 @@ internal fun Modifier.oreFlatFrame(
 }
 
 /**
- * OreUI v2 Borderless Carved Well (`OreSurfaceStyle.Recessed`, text inputs, Variant B steppers/segmented/chip rails,
- * list trays, trees): strict 90° top-down lighting with NO outer black frame — only solid [fill], top inner cast
- * [shadow], and subtle bottom catch-light [bottomLip].
+ * OreUI borderless carved well (`OreSurfaceStyle.Recessed`, text inputs, recessed steppers/segmented/chip rails, list
+ * trays, trees): strict 90° top-down lighting with NO outer black frame — only solid [fill], top inner cast [shadow],
+ * and subtle bottom catch-light [bottomLip].
  *
  * When [ringColor] is non-null (focused or error state on inputs), a completely closed 4-side 1dp ring is drawn ON TOP
  * along the perimeter, and the top cast shadow tucks neatly inside the ring so the top edge is never obscured.

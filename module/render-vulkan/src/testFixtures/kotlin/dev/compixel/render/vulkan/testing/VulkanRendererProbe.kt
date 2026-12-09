@@ -167,7 +167,7 @@ private class ProbeTarget(
     private var buffer = VK_NULL_HANDLE
     private var bufferMemory = VK_NULL_HANDLE
     private var pool = VK_NULL_HANDLE
-    private lateinit var command: VkCommandBuffer
+    private val command: VkCommandBuffer
     private val byteSize = width.toLong() * height * 4
     private val usage =
         VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT or

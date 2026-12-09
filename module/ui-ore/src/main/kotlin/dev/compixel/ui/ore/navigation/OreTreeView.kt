@@ -84,10 +84,9 @@ private data class TreeRow(
 )
 
 /**
- * Lazy, single-selection tree inspired by IBM Carbon's clean hierarchical Tree View: pure structured indentation
- * without cluttered connector lines, crisp pixel disclosure triangles (`▶` / `▼`) aligned in a shared gutter so sibling
- * leaves and branches share one vertical text edge, full-width hover/selection rows with a flush leading accent bar,
- * and keyboard `:focus-visible` outline.
+ * Lazy, single-selection hierarchical tree view: pure structured indentation without cluttered connector lines, crisp
+ * pixel disclosure triangles (`▶` / `▼`) aligned in a shared gutter so sibling leaves and branches share one vertical
+ * text edge, full-width hover/selection rows with a flush leading accent bar, and keyboard `:focus-visible` outline.
  */
 @Composable
 fun OreTreeView(

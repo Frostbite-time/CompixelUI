@@ -24,6 +24,8 @@ internal object ClientBootstrap {
         // The player's scheme choices and colors, which the color editor saves.
         MinecraftColorSchemes.store.reload()
         // The mod list's Config button opens the color editor for CompixelUI's own Ore schemes.
+        // ModLoadingContext.get() is required for Forge 47.2.18+ runtime compatibility.
+        @Suppress("DEPRECATION")
         ModLoadingContext.get().registerExtensionPoint(ConfigScreenHandler.ConfigScreenFactory::class.java) {
             ConfigScreenHandler.ConfigScreenFactory { parent -> ColorEditorScreen(parent, OreDesign()) }
         }

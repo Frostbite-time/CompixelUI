@@ -40,8 +40,8 @@ import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 
 /**
- * OreUI v2 borderless zebra list row (`Selected > Hovered > Zebra > Transparent`). Zero nested row borders: alternating
- * rows pass `striped = index % 2 == 1`, hovered rows brighten calmly with [OreColors.rowHover], and selected rows use
+ * Borderless zebra list row (`Selected > Hovered > Zebra > Transparent`). Zero nested row borders: alternating rows
+ * pass `striped = index % 2 == 1`, hovered rows brighten calmly with [OreColors.rowHover], and selected rows use
  * [OreColors.rowSelected] plus a crisp leading [OreColors.indicator] bar.
  *
  * Leave [onClick] as `null` for a read-only display row: text keeps normal contrast and [striped] zebra striping, while

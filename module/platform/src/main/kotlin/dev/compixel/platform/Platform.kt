@@ -69,7 +69,7 @@ data class SoundSpec(
         /** Explicit silence: suppresses playback for a role or a single control. */
         val None = SoundSpec("", volume = 0f, pitch = 1f)
 
-        /** Vanilla Minecraft UI button click (`minecraft:ui.button.click`), matching native screens. */
+        /** Standard UI button click (`minecraft:ui.button.click`), matching native screens. */
         val DefaultClick = SoundSpec("minecraft:ui.button.click", volume = DEFAULT_VOLUME, pitch = 1f)
     }
 }

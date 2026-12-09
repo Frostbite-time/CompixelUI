@@ -83,8 +83,8 @@ import kotlinx.coroutines.launch
 /**
  * Stable id and presentation belong to the caller; activation never implies a server-side operation.
  *
- * Set [dividerBefore] to `true` to insert a subtle 1 px Carbon-style group divider immediately above this item (ignored
- * for the first item in the menu).
+ * Set [dividerBefore] to `true` to insert a subtle 1 px group divider immediately above this item (ignored for the
+ * first item in the menu).
  */
 data class OreMenuItem(
     val id: String,
@@ -101,9 +101,9 @@ data class OreMenuItem(
 
 /**
  * Lightweight, flat floating popup menu sharing [OreTooltip]'s transient overlay language (flat surface, subtle 2 dp
- * rounding distinguishing temporary popups, whisper-thin 1 px hairline edge, single soft downward shadow) with
- * Carbon-inspired row anatomy: uniform background (no zebra striping), optional 1 px group dividers, consistent leading
- * icon/check alignment, and high-contrast solid [OreColors.danger] hover states on danger commands.
+ * rounding distinguishing temporary popups, whisper-thin 1 px hairline edge, single soft downward shadow) with clean
+ * row anatomy: uniform background (no zebra striping), optional 1 px group dividers, consistent leading icon/check
+ * alignment, and high-contrast solid [OreColors.danger] hover states on danger commands.
  *
  * Place inside the anchor's `Box`; a non-null [offset] opens at an anchor-local pointer position. By default
  * (`initialIndex = -1`), no row is pre-highlighted when the menu opens — items highlight on pointer hover or arrow-key

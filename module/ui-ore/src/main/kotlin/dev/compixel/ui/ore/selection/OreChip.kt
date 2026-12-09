@@ -55,8 +55,8 @@ import kotlin.math.roundToInt
 private val LocalInOreChipGroup = compositionLocalOf { false }
 
 /**
- * OreUI v2 Variant B multi-select chip strip: a single borderless recessed well that joins child [OreChip] items with
- * crisp 1px internal vertical seams (matching [OreSegmentedButton] and [dev.compixel.ui.ore.input.OreIntField]).
+ * Multi-select chip strip: a single borderless recessed well that joins child [OreChip] items with crisp 1px internal
+ * vertical seams (matching [OreSegmentedButton] and [dev.compixel.ui.ore.input.OreIntField]).
  */
 @Composable
 fun OreChipGroup(
@@ -83,10 +83,10 @@ fun OreChipGroup(
 }
 
 /**
- * OreUI v2 Variant B multi-select filter/toggle chip. Place inside [OreChipGroup] for a joined recessed strip with 1px
- * internal seams, or standalone where it renders its own recessed well. Checked items highlight calmly with
- * [OreColors.rowSelected], a bottom [OreColors.indicator] bar, and a crisp pixel mini-checkbox. Supply [onDismiss] to
- * show a trailing dismiss glyph.
+ * Multi-select filter/toggle chip. Place inside [OreChipGroup] for a joined recessed strip with 1px internal seams, or
+ * standalone where it renders its own recessed well. Checked items highlight calmly with [OreColors.rowSelected], a
+ * bottom [OreColors.indicator] bar, and a crisp pixel mini-checkbox. Supply [onDismiss] to show a trailing dismiss
+ * glyph.
  */
 @Composable
 fun OreChip(

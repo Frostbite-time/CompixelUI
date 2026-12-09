@@ -233,8 +233,9 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
     fun areaModifier(): Modifier = Modifier.onGloballyPositioned { area = it.boundsInRoot() }
 
     /**
-     * A slot in Ore's look: its frame, item icon and amount, lit while the slot is [MenuSlotState.hovered]. [overlay]
-     * draws above that look across the slot's bounds, for example a hover mark of your own.
+     * A slot in Ore's look: its frame, item icon and optional amount (controlled by [showAmount]), lit while the slot
+     * is [MenuSlotState.hovered]. [overlay] draws above that look across the slot's bounds, for example a hover mark of
+     * your own.
      */
     // The JVM name keeps it apart from the overload that draws its own content.
     @JvmName("OreLookSlot")
@@ -242,25 +243,26 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
     fun Slot(
         slotId: Int,
         modifier: Modifier = Modifier,
+        showAmount: Boolean = true,
         overlay: (@Composable BoxScope.(MenuSlotState) -> Unit)? = null,
     ) {
         val region = slotRegion(slotId)
         val state = state(slotId)
         // The slot fills a size given by modifier and otherwise keeps Ore's minimum size.
         Box(modifier.then(region), propagateMinConstraints = true) {
-            OreSlot(marked = state.marked, highlighted = state.hovered, contentModifier = Modifier.size(16.dp)) {
-                OreSlotContent(state)
-            }
+            OreSlot(marked = state.marked, highlighted = state.hovered) { OreSlotContent(state, showAmount) }
             if (overlay != null) Box(Modifier.matchParentSize()) { overlay(state) }
         }
     }
 
     @Composable
-    private fun OreSlotContent(state: MenuSlotState) =
+    private fun OreSlotContent(state: MenuSlotState, showAmount: Boolean) =
         BoxWithConstraints(Modifier.fillMaxSize()) {
             state.icon?.let { MinecraftItemIcon(it, Modifier.fillMaxSize()) }
-            val amount = if (maxWidth < 19.dp) state.compactAmount else state.amount
-            if (amount.isNotEmpty()) OreSlotAmount(amount, Modifier.align(Alignment.BottomEnd), maxWidth)
+            if (showAmount) {
+                val amount = if (maxWidth < 19.dp) state.compactAmount else state.amount
+                if (amount.isNotEmpty()) OreSlotAmount(amount, Modifier.align(Alignment.BottomEnd), maxWidth)
+            }
         }
 
     /**

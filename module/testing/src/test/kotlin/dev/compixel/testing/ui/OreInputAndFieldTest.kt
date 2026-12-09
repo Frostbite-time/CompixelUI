@@ -1,109 +1,42 @@
 package dev.compixel.testing.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.*
 import androidx.compose.ui.unit.dp
-import dev.compixel.host.UiSession
 import dev.compixel.platform.*
+import dev.compixel.platform.Modifiers
+import dev.compixel.platform.MouseButton
+import dev.compixel.platform.PointerAction
+import dev.compixel.platform.PointerInput
+import dev.compixel.platform.UiKey
 import dev.compixel.ui.ore.button.OreButton
-import dev.compixel.ui.ore.button.OreButtonStyle
-import dev.compixel.ui.ore.button.OreIconButton
+import dev.compixel.ui.ore.input.OreColorPicker
+import dev.compixel.ui.ore.input.OreDoubleField
 import dev.compixel.ui.ore.input.OreIntField
+import dev.compixel.ui.ore.input.OreLongField
 import dev.compixel.ui.ore.input.OreSlider
 import dev.compixel.ui.ore.input.OreTextField
-import dev.compixel.ui.ore.inventory.OreSlot
-import dev.compixel.ui.ore.selection.OreCheckbox
-import dev.compixel.ui.ore.selection.OreSwitch
-import dev.compixel.ui.ore.theme.OreTheme
-import dev.compixel.ui.theme.LocalSoundPlayer
-import dev.compixel.ui.theme.UiSoundPlayer
 import kotlin.test.*
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.jupiter.api.Test
 
-class OreControlsTest {
-    @Test
-    fun `custom icon actions retain mouse keyboard feedback and disabled behavior in every style`() {
-        for (style in OreButtonStyle.entries) {
-            val enabled = mutableStateOf(true)
-            var clicks = 0
-            val played = mutableListOf<SoundSpec>()
-            Fixture { bound ->
-                CompositionLocalProvider(LocalSoundPlayer provides UiSoundPlayer { played += it }) {
-                    OreIconButton(
-                        "Custom action",
-                        { clicks++ },
-                        bound("custom"),
-                        enabled = enabled.value,
-                        style = style,
-                    ) {
-                        val color = OreTheme.contentColor
-                        Canvas(Modifier.size(8.dp)) { drawRect(color) }
-                    }
-                    OreIconButton(
-                        "Disabled",
-                        { fail("Disabled icon activated: $style") },
-                        bound("disabled"),
-                        enabled = false,
-                        style = style,
-                    ) {
-                        val color = OreTheme.contentColor
-                        Canvas(Modifier.size(8.dp)) { drawRect(color) }
-                    }
-                }
-            }
-                .use { fixture ->
-                    fixture.click("custom")
-                    fixture.key(UiKey.ENTER)
-                    assertEquals(2, clicks, "Mouse and keyboard: $style")
-                    assertEquals(
-                        listOf(SoundSpec.DefaultClick, SoundSpec.DefaultClick),
-                        played,
-                        "Exactly one sound per activation: $style",
-                    )
-                    enabled.value = false
-                    fixture.frame()
-                    fixture.key(UiKey.ENTER)
-                    fixture.click("custom")
-                    fixture.click("disabled")
-                    assertEquals(2, clicks, "Disabling a focused icon must block activation: $style")
-                    assertEquals(2, played.size, "Disabled icons must stay silent: $style")
-                }
-        }
-    }
-
-    @Test
-    fun `slot keeps its content geometry independent from its frame`() {
-        var defaultContent = Rect.Zero
-        var customContent = Rect.Zero
-        Fixture { bound ->
-            OreSlot(bound("default-slot").size(28.dp)) {
-                Box(Modifier.fillMaxSize().onGloballyPositioned { defaultContent = it.boundsInRoot() })
-            }
-            OreSlot(bound("custom-slot").size(40.dp), contentModifier = Modifier.size(24.dp)) {
-                Box(Modifier.fillMaxSize().onGloballyPositioned { customContent = it.boundsInRoot() })
-            }
-        }
-            .use { fixture ->
-                val defaultFrame = fixture.bounds.getValue("default-slot")
-                val customFrame = fixture.bounds.getValue("custom-slot")
-                val defaultArea = defaultContent
-                val customArea = customContent
-                assertEquals(28f, defaultFrame.width)
-                assertEquals(40f, customFrame.width)
-                assertEquals(16f, defaultArea.width)
-                assertEquals(24f, customArea.width)
-            }
-    }
-
+class OreInputAndFieldTest {
     @Test
     fun `integer editor preserves partial edits and saturates full signed range without overflow`() {
         val value = mutableIntStateOf(-5)
-        Fixture { bound -> OreIntField(value.intValue, { value.intValue = it }, bound("number").width(300.dp)) }
+        ColumnFixture { bound -> OreIntField(value.intValue, { value.intValue = it }, bound("number").width(300.dp)) }
             .use { fixture ->
                 fixture.click("number")
                 fixture.key(UiKey.A, ctrlOrCmd)
@@ -141,7 +74,7 @@ class OreControlsTest {
         val value = mutableIntStateOf(20)
         val enabled = mutableStateOf(true)
         val updates = mutableListOf<Int>()
-        Fixture { bound ->
+        ColumnFixture { bound ->
             OreIntField(
                 value.intValue,
                 {
@@ -186,7 +119,7 @@ class OreControlsTest {
     fun `integer editor steps from the committed value when its draft is out of range`() {
         val value = mutableIntStateOf(20)
         val updates = mutableListOf<Int>()
-        Fixture { bound ->
+        ColumnFixture { bound ->
             OreIntField(
                 value.intValue,
                 {
@@ -221,7 +154,7 @@ class OreControlsTest {
     @Test
     fun `integer editor clamps out of range drafts on enter and focus loss`() {
         val value = mutableIntStateOf(20)
-        Fixture { bound ->
+        ColumnFixture { bound ->
             OreIntField(value.intValue, { value.intValue = it }, bound("number").width(300.dp), range = 10..100)
             OreButton("Other", {}, bound("other"))
         }
@@ -242,71 +175,10 @@ class OreControlsTest {
             }
     }
 
-    private class Fixture(content: @Composable (ModifierFactory) -> Unit) : AutoCloseable {
-        val bounds = mutableMapOf<String, Rect>()
-        var time = 1_000_000_000L
-        val session =
-            UiSession(Viewport(400, 350)) {
-                OreTheme {
-                    Column(Modifier.fillMaxSize()) {
-                        content { id -> Modifier.onGloballyPositioned { bounds[id] = it.boundsInRoot() } }
-                    }
-                }
-            }
-
-        init {
-            frame()
-        }
-
-        fun frame() {
-            time += 16_666_667
-            session.frame(time)?.close()
-        }
-
-        fun point(id: String) = bounds.getValue(id).center
-
-        fun click(id: String) {
-            val p = point(id)
-            session.pointer(PointerInput(PointerAction.MOVE, p.x, p.y))
-            session.pointer(PointerInput(PointerAction.PRESS, p.x, p.y, MouseButton.LEFT))
-            session.pointer(PointerInput(PointerAction.RELEASE, p.x, p.y, MouseButton.LEFT))
-            frame()
-        }
-
-        fun key(key: UiKey, modifiers: Modifiers = Modifiers()) {
-            session.key(KeyInput(key, true, modifiers))
-            session.key(KeyInput(key, false, modifiers))
-            frame()
-        }
-
-        override fun close() = session.close()
-    }
-
-    @Test
-    fun `buttons activate by mouse and keyboard while disabled buttons stay inactive`() {
-        var clicks = 0
-        val played = mutableListOf<SoundSpec>()
-        Fixture { bound ->
-            CompositionLocalProvider(LocalSoundPlayer provides UiSoundPlayer { played += it }) {
-                OreButton("Enabled", { clicks++ }, bound("enabled").width(200.dp))
-                OreButton("Disabled", { clicks += 100 }, bound("disabled").width(200.dp), enabled = false)
-            }
-        }
-            .use { fixture ->
-                fixture.click("enabled")
-                assertEquals(1, clicks)
-                fixture.key(UiKey.ENTER)
-                assertEquals(2, clicks)
-                fixture.click("disabled")
-                assertEquals(2, clicks)
-                assertEquals(listOf(SoundSpec.DefaultClick, SoundSpec.DefaultClick), played)
-            }
-    }
-
     @Test
     fun `Ore field preserves text selection Unicode and focus semantics`() {
         val value = mutableStateOf("")
-        Fixture { bound ->
+        ColumnFixture { bound ->
             OreTextField(value.value, { value.value = it }, bound("field").width(300.dp), placeholder = "Name")
         }
             .use { fixture ->
@@ -325,27 +197,10 @@ class OreControlsTest {
     }
 
     @Test
-    fun `checkbox and switch retain toggle behavior and disabled state`() {
-        val checked = mutableStateOf(false)
-        val switched = mutableStateOf(false)
-        Fixture { bound ->
-            OreCheckbox(checked.value, { checked.value = it }, bound("check"), label = "Check")
-            OreSwitch(switched.value, { switched.value = it }, bound("switch"))
-            OreCheckbox(false, { fail("Disabled checkbox changed") }, bound("disabled"), enabled = false)
-        }
-            .use { fixture ->
-                fixture.click("check")
-                fixture.click("switch")
-                fixture.click("disabled")
-                assertTrue(checked.value && switched.value)
-            }
-    }
-
-    @Test
     fun `slider supports captured drag and disable without taking focus`() {
         val value = mutableFloatStateOf(.5f)
         val enabled = mutableStateOf(true)
-        Fixture { bound ->
+        ColumnFixture { bound ->
             OreSlider(
                 value.floatValue,
                 { value.floatValue = it },
@@ -372,7 +227,7 @@ class OreControlsTest {
     fun `discrete slider snaps to the nearest step on drag and release`() {
         val value = mutableFloatStateOf(3f)
         var finishedCount = 0
-        Fixture { bound ->
+        ColumnFixture { bound ->
             OreSlider(
                 value.floatValue,
                 { value.floatValue = it },
@@ -395,6 +250,159 @@ class OreControlsTest {
                 assertEquals(1, finishedCount)
             }
     }
-}
 
-private typealias ModifierFactory = (String) -> Modifier
+    @Test
+    fun `long editing retains values beyond double precision and saturates signed endpoints`() {
+        val number = mutableLongStateOf(9_007_199_254_740_993L)
+        BoxFixture { b -> OreLongField(number.longValue, { number.longValue = it }, b("field").width(320.dp)) }
+            .use { f ->
+                f.click("field")
+                f.key(UiKey.UP)
+                assertEquals(9_007_199_254_740_994L, number.longValue)
+                f.replace("9223372036854775807")
+                f.key(UiKey.ENTER)
+                f.key(UiKey.UP, ctrlOrCmd)
+                assertEquals(Long.MAX_VALUE, number.longValue)
+                f.replace("-9223372036854775808")
+                f.key(UiKey.ENTER)
+                f.key(UiKey.DOWN, ctrlOrCmd)
+                assertEquals(Long.MIN_VALUE, number.longValue)
+                f.replace("9223372036854775808")
+                f.key(UiKey.ENTER)
+                assertEquals(Long.MAX_VALUE, number.longValue)
+                f.replace("-9223372036854775809")
+                f.key(UiKey.ENTER)
+                assertEquals(Long.MIN_VALUE, number.longValue)
+                f.key(UiKey.ESCAPE)
+                f.click("field")
+                f.key(UiKey.UP)
+                assertEquals(Long.MIN_VALUE + 1, number.longValue)
+            }
+    }
+
+    @Test
+    fun `double editor supports partial scientific input and clamps out of range values`() {
+        val number = mutableDoubleStateOf(.3)
+        BoxFixture { b ->
+            Column {
+                OreDoubleField(
+                    number.doubleValue,
+                    { number.doubleValue = it },
+                    b("field").width(320.dp),
+                    range = -2000.0..2000.0,
+                    step = .1,
+                )
+                OreButton("Other", {}, b("other"))
+            }
+        }
+            .use { f ->
+                f.click("field")
+                f.key(UiKey.UP)
+                assertEquals(.4, number.doubleValue)
+                f.replace("1e3")
+                f.key(UiKey.ENTER)
+                assertEquals(1000.0, number.doubleValue)
+                f.replace("1e999999999999")
+                f.key(UiKey.ENTER)
+                assertEquals(2000.0, number.doubleValue)
+                f.click("other")
+                f.click("field")
+                f.replace("-")
+                number.doubleValue = 100.0
+                f.frame()
+                f.session.commitText(".5")
+                f.frame()
+                f.key(UiKey.ENTER)
+                assertEquals(-.5, number.doubleValue)
+                f.replace("3000")
+                f.key(UiKey.ENTER)
+                assertEquals(2000.0, number.doubleValue)
+                f.replace("-3000")
+                f.key(UiKey.ENTER)
+                assertEquals(-2000.0, number.doubleValue)
+            }
+    }
+
+    @Test
+    fun `color hex uses RGBA and plane interaction preserves alpha`() {
+        val color = mutableStateOf(Color.Red)
+        val enabled = mutableStateOf(true)
+        BoxFixture { b -> OreColorPicker(color.value, { color.value = it }, b("picker").width(220.dp), enabled.value) }
+            .use { f ->
+                val rect = f.rect("picker")
+                f.clickAt(Offset(rect.center.x + 15, rect.bottom - 12))
+                f.replace("#11223344")
+                f.key(UiKey.ENTER)
+                assertEquals(0x44112233, color.value.toArgb())
+                f.clickAt(Offset(55f, 25f))
+                assertEquals(0x44, color.value.toArgb() ushr 24)
+                assertEquals(.75f, maxOf(color.value.red, color.value.green, color.value.blue), .02f)
+                val old = color.value
+                enabled.value = false
+                f.frame()
+                f.clickAt(Offset(120f, 70f))
+                assertEquals(old, color.value)
+            }
+    }
+
+    @Test
+    fun `color plane keeps its own saturation in dark colors`() {
+        val color = mutableStateOf(Color.Red)
+        BoxFixture { b -> OreColorPicker(color.value, { color.value = it }, b("picker").width(220.dp)) }
+            .use { f ->
+                fun hsv(): FloatArray = colorHsv(color.value)
+                val rect = f.rect("picker")
+                // 30 % saturation at 3 % brightness: 8 bits per channel turn it into 37.5 %
+                f.clickAt(Offset(rect.left + 66f, rect.top + 97f))
+                repeat(8) { f.key(UiKey.UP, Modifiers(shift = true)) }
+                assertEquals(.3f, hsv()[1], .01f)
+                assertEquals(.83f, hsv()[2], .01f)
+                // A color the picker did not choose replaces its own
+                color.value = Color(0xFF336699)
+                f.frame()
+                f.key(UiKey.RIGHT)
+                assertEquals(.6f, hsv()[2], .01f)
+            }
+    }
+
+    @Test
+    fun `color plane keeps its hue while the value returns step by step`() {
+        val color = mutableStateOf(Color.hsv(200f, 1f, 1f))
+        var frame = 0L
+        val requests = ArrayDeque<Pair<Long, Color>>()
+        BoxFixture { b ->
+            // Returns each change two frames later, at most one per frame, as a host passing changes through the
+            // game thread and back in snapshots may
+            LaunchedEffect(Unit) {
+                while (true) withFrameNanos {
+                    frame++
+                    if (requests.firstOrNull()?.let { it.first <= frame - 2 } == true)
+                        color.value = requests.removeFirst().second
+                }
+            }
+            OreColorPicker(color.value, { requests.addLast(frame to it) }, b("picker").width(220.dp))
+        }
+            .use { f ->
+                val rect = f.rect("picker")
+                fun pointer(action: PointerAction, x: Float, y: Float) =
+                    f.session.pointer(PointerInput(action, rect.left + x, rect.top + y, MouseButton.LEFT))
+                // Three steps at 2 % brightness; read back from 8-bit channels, their hues are 200°, 195° and 204°
+                f.hoverAt(Offset(rect.left + 150f, rect.top + 98f))
+                pointer(PointerAction.PRESS, 150f, 98f)
+                pointer(PointerAction.MOVE, 180f, 98f)
+                pointer(PointerAction.MOVE, 210f, 98f)
+                f.advance(8)
+                pointer(PointerAction.MOVE, 219f, 0f)
+                pointer(PointerAction.RELEASE, 219f, 0f)
+                f.advance(8)
+                assertEquals(200f, colorHsv(color.value)[0], 1f)
+            }
+    }
+
+    private fun colorHsv(c: Color): FloatArray {
+        val argb = c.toArgb()
+        return java.awt.Color.RGBtoHSB(argb shr 16 and 255, argb shr 8 and 255, argb and 255, null).also {
+            it[0] *= 360f
+        }
+    }
+}

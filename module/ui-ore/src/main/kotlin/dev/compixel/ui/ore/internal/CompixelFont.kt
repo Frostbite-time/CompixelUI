@@ -12,9 +12,9 @@ import org.tukaani.xz.XZInputStream
 
 /**
  * The xz-compressed fonts shipped by ui-ore:
- * - [RESOURCE_PATH] (`Compixel.ttf`): default pixel font (Monocraft + GNU Unifont) matching Minecraft Java Edition.
- * - [MODERN_RESOURCE_PATH] (`CompixelModern.ttf`): squared-geometric modern font (Chakra Petch + IBM Plex Sans SC)
- *   available on demand for modern display blocks and high-density panels.
+ * - [RESOURCE_PATH] (`Compixel.ttf`): default pixel font for in-game UI.
+ * - [MODERN_RESOURCE_PATH] (`CompixelModern.ttf`): squared-geometric modern font available on demand for modern display
+ *   blocks and high-density panels.
  *
  * Minecraft adapters unpack both into a built-in resource pack before resource loading so resource packs can override
  * either font independently.
@@ -35,7 +35,7 @@ object CompixelFont {
         data()
     }
 
-    /** Unpacks the modern Chakra Petch + IBM Plex Sans SC font eagerly if a host wants zero first-frame delay. */
+    /** Unpacks the modern squared-geometric font eagerly if a host wants zero first-frame delay. */
     @JvmStatic
     fun preloadModern() {
         modernData()

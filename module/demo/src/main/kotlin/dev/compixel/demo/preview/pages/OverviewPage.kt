@@ -1,4 +1,4 @@
-package dev.compixel.demo.preview
+package dev.compixel.demo.preview.pages
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -25,6 +25,10 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.compixel.demo.preview.DemoModel
+import dev.compixel.demo.preview.ShowcaseCategory
+import dev.compixel.demo.preview.ShowcaseEntry
+import dev.compixel.demo.preview.showcaseCatalog
 import dev.compixel.ui.ore.display.OreBadge
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
@@ -39,12 +43,8 @@ import dev.compixel.ui.ore.scroll.OreScrollbar
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 
-/**
- * IBM Carbon-inspired Components Overview gallery: header with live component count, category filter tabs, and a
- * responsive 2–4 column clickable card grid with miniature wireframe thumbnails.
- */
 @Composable
-internal fun ShowcaseOverviewPage(
+internal fun OverviewPage(
     model: DemoModel,
     hasNativeItems: Boolean,
     label: (String, String) -> String,
@@ -220,10 +220,10 @@ private fun OverviewThumbnail(entry: ShowcaseEntry) {
         "color-picker" -> {
             Column(Modifier.size(52.dp, 20.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Row(Modifier.fillMaxWidth().height(11.dp)) {
-                    Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF42A5F5)))
-                    Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFF4CAF50)))
-                    Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFFFFCA28)))
-                    Box(Modifier.weight(1f).fillMaxHeight().background(Color(0xFFEF5350)))
+                    Box(Modifier.weight(1f).fillMaxHeight().background(colors[OreColors.info]))
+                    Box(Modifier.weight(1f).fillMaxHeight().background(colors[OreColors.success]))
+                    Box(Modifier.weight(1f).fillMaxHeight().background(colors[OreColors.warning]))
+                    Box(Modifier.weight(1f).fillMaxHeight().background(colors[OreColors.danger]))
                 }
                 Box(Modifier.fillMaxWidth().height(4.dp).background(colors[OreColors.panel]))
             }

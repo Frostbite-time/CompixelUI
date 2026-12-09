@@ -27,7 +27,7 @@ private val LocalOreSounds = staticCompositionLocalOf { OreSounds.defaults }
 private val LocalOreTypography = staticCompositionLocalOf { OreTypography() }
 private val LocalOreMetrics = staticCompositionLocalOf { OreMetrics.Standard }
 private val LocalOreFontStyle = staticCompositionLocalOf { OreFontStyle.Pixel }
-internal val LocalOreContentColor = compositionLocalOf { Color(0xFFECEEF5) }
+internal val LocalOreContentColor = compositionLocalOf { OreColors.defaults[OreColors.text] }
 internal val LocalOreIconShadowColor = compositionLocalOf<Color?> { null }
 internal val LocalOreIconSize = compositionLocalOf { 12.dp }
 internal val LocalOreTextStyle = compositionLocalOf<TextStyle?> { null }
@@ -54,8 +54,8 @@ object OreTheme {
     /**
      * Both built-in reloadable OreUI font families:
      * - `fonts.pixel`: default Compixel pixel font (`compixel:font/compixel.ttf`).
-     * - `fonts.modern`: squared-geometric modern font (`compixel:font/compixel_modern.ttf`, Chakra Petch + IBM Plex
-     *   Sans SC) for places that explicitly request modern typography.
+     * - `fonts.modern`: squared-geometric modern font (`compixel:font/compixel_modern.ttf`) for places that explicitly
+     *   request modern typography.
      */
     val fonts: OreFonts
         @Composable

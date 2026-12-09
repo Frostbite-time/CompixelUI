@@ -1,5 +1,3 @@
-@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
-
 package dev.compixel.ui.ore.navigation
 
 import androidx.compose.foundation.background
@@ -9,7 +7,6 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -85,7 +82,6 @@ import kotlin.math.roundToInt
  * direct-entry page jump field paired with a ghost page-picker menu button, and previous/next step buttons. [page] is
  * 1-based and clamped safely into `1..totalPages`.
  */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun OrePagination(
     page: Int,
@@ -104,6 +100,7 @@ fun OrePagination(
     nextDescription: String = "Next page",
     sound: SoundSpec = OreTheme.sounds[OreSounds.tab],
     pageMenuDescription: String = "Select page",
+    menuSound: SoundSpec = OreTheme.sounds[OreSounds.menu],
 ) {
     require(pageSize > 0) { "pageSize must be positive: $pageSize" }
     require(totalItems >= 0) { "totalItems must be non-negative: $totalItems" }
@@ -140,7 +137,7 @@ fun OrePagination(
                         },
                         modifier = Modifier.width(54.dp),
                         enabled = enabled,
-                        sound = sound,
+                        sound = menuSound,
                     )
                 }
                 OreText(rangeText, style = OreTheme.typography.mono, color = colors[OreColors.mutedText])
@@ -159,6 +156,7 @@ fun OrePagination(
                         pageLabel = pageLabel,
                         menuDescription = pageMenuDescription,
                         sound = sound,
+                        menuSound = menuSound,
                         onPageChange = onPageChange,
                     )
                 } else {
@@ -205,6 +203,7 @@ private fun OrePageJumpCombo(
     pageLabel: (page: Int, totalPages: Int) -> String,
     menuDescription: String,
     sound: SoundSpec,
+    menuSound: SoundSpec,
     onPageChange: (Int) -> Unit,
 ) {
     val colors = OreTheme.colors
@@ -377,32 +376,32 @@ private fun OrePageJumpCombo(
                                 focused = it.isFocused
                             }
                             .onPreviewKeyEvent { event ->
-                                if (!enabled || event.type != KeyEventType.KeyDown) false
-                                else
-                                    when {
-                                        event.key == Key.Enter || event.key == Key.NumPadEnter -> {
-                                            commitDraft(clearFocus = true)
-                                            true
-                                        }
-                                        event.key == Key.Escape -> {
-                                            resetDraft()
-                                            focusManager.clearFocus()
-                                            true
-                                        }
-                                        event.key == Key.DirectionDown && event.isAltPressed -> {
-                                            menuExpanded = true
-                                            true
-                                        }
-                                        event.key == Key.DirectionUp -> {
-                                            stepPage(1)
-                                            true
-                                        }
-                                        event.key == Key.DirectionDown -> {
-                                            stepPage(-1)
-                                            true
-                                        }
-                                        else -> false
+                                if (!enabled || event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                                when (event.key) {
+                                    Key.Enter,
+                                    Key.NumPadEnter -> {
+                                        commitDraft(clearFocus = true)
+                                        true
                                     }
+                                    Key.Escape -> {
+                                        resetDraft()
+                                        focusManager.clearFocus()
+                                        true
+                                    }
+                                    Key.DirectionDown if event.isAltPressed -> {
+                                        menuExpanded = true
+                                        true
+                                    }
+                                    Key.DirectionUp -> {
+                                        stepPage(1)
+                                        true
+                                    }
+                                    Key.DirectionDown -> {
+                                        stepPage(-1)
+                                        true
+                                    }
+                                    else -> false
+                                }
                             },
                     enabled = enabled,
                     inputTransformation = digitsOnly,
@@ -443,7 +442,7 @@ private fun OrePageJumpCombo(
                             focusManager.clearFocus()
                         }
                         menuExpanded = !menuExpanded
-                        soundPlayer.play(sound)
+                        soundPlayer.play(menuSound)
                     },
                 contentAlignment = Alignment.Center,
             ) {
@@ -480,7 +479,7 @@ private fun OrePageJumpCombo(
             items = menuItems,
             modifier = Modifier.width(maxOf(with(density) { anchorWidth.toDp() }, 72.dp)),
             initialIndex = -1,
-            sound = sound,
+            sound = menuSound,
         )
     }
 }

@@ -20,7 +20,7 @@ import dev.compixel.ui.ore.theme.OreTheme
 import kotlin.math.roundToInt
 
 /**
- * Inline OreUI v2 semantic callout banner: soft tinted container with a 2dp leading status bar and zero nested outer
+ * Inline OreUI semantic callout banner: soft tinted container with a 2dp leading status bar and zero nested outer
  * border. Pass `icon = null` to hide the leading icon or supply a custom icon composable such as `{
  * OreIcon("mymod:icons/16/custom.svg") }`.
  */

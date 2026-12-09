@@ -27,15 +27,15 @@ import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 
 enum class OreTitleBarStyle {
-    /** AE2 / modern OreUI integrated header: title and actions sit seamlessly on the unified panel face. */
+    /** Integrated header: title and actions sit seamlessly on the unified panel face. */
     Integrated,
     /** Subtle raised header band separated by a 1dp hairline divider. */
     Banded,
 }
 
 /**
- * Primary OreUI window/panel shell with AE2-inspired integrated titlebar, 1dp hairline separation, and a tactile 2dp
- * outer bottom ledge. When [showTitleBar] is false, the titlebar occupies no space.
+ * Primary OreUI window/panel shell with an integrated titlebar, 1dp hairline separation, and a tactile 2dp outer bottom
+ * ledge. When [showTitleBar] is false, the titlebar occupies no space.
  */
 @Composable
 fun OrePanel(

@@ -11,6 +11,8 @@ import net.minecraftforge.fml.event.lifecycle.FMLConstructModEvent;
 /** Server-safe entry point. No Kotlin, Compose, AWT or Skiko initialization. */
 @Mod("compixel")
 public final class CompixelCommon {
+    // ModLoadingContext/FMLJavaModLoadingContext.get() are required for Forge 47.2.18+ compatibility.
+    @SuppressWarnings("removal")
     public CompixelCommon() {
         var bus =
                 net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext.get().getModEventBus();

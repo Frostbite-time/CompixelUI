@@ -47,8 +47,8 @@ private val LocalInOreTabRow = compositionLocalOf { false }
 
 enum class OreTabStyle {
     /**
-     * Docked OreUI v2 tab: framed active tab face ([OreColors.rowSelected]) with a 3-side tab outline and crisp 2dp
-     * bottom [OreColors.indicator] indicator sitting on a continuous bottom tab baseline.
+     * Docked OreUI tab: framed active tab face ([OreColors.rowSelected]) with a 3-side tab outline and crisp 2dp bottom
+     * [OreColors.indicator] indicator sitting on a continuous bottom tab baseline.
      */
     Underline,
     /** Calm, un-striped sidebar navigation row: [OreColors.rowSelected] + crisp leading [OreColors.indicator] bar. */

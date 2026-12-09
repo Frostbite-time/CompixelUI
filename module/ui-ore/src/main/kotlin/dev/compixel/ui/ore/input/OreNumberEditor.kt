@@ -71,7 +71,7 @@ import dev.compixel.ui.theme.LocalSoundPlayer
 import kotlin.math.roundToInt
 
 /**
- * OreUI v2 Variant B unified recessed stepper `[ − | 64 | + ]`:
+ * Unified recessed stepper `[ − | 64 | + ]`:
  * - Single borderless carved well with subtle internal 1px vertical seams (zero seam detachment when buttons press).
  * - Never draws an outer focus ring on the stepper container; only invalid drafts show a crisp error border.
  */

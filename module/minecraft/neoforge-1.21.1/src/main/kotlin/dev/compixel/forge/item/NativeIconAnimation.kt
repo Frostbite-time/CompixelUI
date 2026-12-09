@@ -9,6 +9,7 @@ import net.minecraft.core.Direction
 import net.minecraft.util.Mth
 import net.minecraft.util.RandomSource
 import net.minecraft.world.item.ItemStack
+import net.neoforged.neoforge.client.model.data.ModelData
 
 /** Resolves AUTO for newly cached immutable item handles and reports their appearance; reset on resource reload. */
 internal class NativeIconAnimation {
@@ -30,7 +31,8 @@ internal class NativeIconAnimation {
             if (pass.isCustomRenderer) return NativeRefresh.GAME_TICK
             for (face in Direction.entries + listOf(null)) {
                 random.setSeed(42)
-                if (pass.getQuads(null, face, random).any { animated(it.sprite) }) return NativeRefresh.GAME_TICK
+                if (pass.getQuads(null, face, random, ModelData.EMPTY, null).any { animated(it.sprite) })
+                    return NativeRefresh.GAME_TICK
             }
         }
         return NativeRefresh.ON_CHANGE

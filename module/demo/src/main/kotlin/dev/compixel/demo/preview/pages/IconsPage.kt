@@ -1,4 +1,4 @@
-package dev.compixel.demo.preview
+package dev.compixel.demo.preview.pages
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -9,6 +9,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import dev.compixel.demo.preview.DemoModel
+import dev.compixel.demo.preview.ShowcaseGroup
+import dev.compixel.demo.preview.ShowcasePageHeader
 import dev.compixel.ui.ore.display.OreBadge
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
@@ -27,7 +30,6 @@ import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 import dev.compixel.ui.resources.VectorIcon
 
-/** A domain icon kept by its consumer rather than the library, in Ore's pixel style. */
 internal val DemoNetworkArt =
     OrePixelArt(
         "................",

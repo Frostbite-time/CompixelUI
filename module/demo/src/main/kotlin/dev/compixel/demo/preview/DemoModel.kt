@@ -45,7 +45,7 @@ enum class DemoPage {
     Tree,
     Tooltips,
     Windows,
-    // --- Extended IBM Carbon-style showcase pages (appended to preserve existing ordinals) ---
+    // --- Extended component showcase pages (appended to preserve existing ordinals) ---
     Overview,
     Accordion,
     Progress,
@@ -90,7 +90,7 @@ fun adaptiveGalleryGuiUnitsPerDp(
 class DemoModel {
     // The built-in Ore scheme the gallery shows: default or light.
     var scheme by mutableStateOf("default")
-    // Default Java Edition pixel font (Compixel.ttf) or opt-in modern squared font (CompixelModern.ttf).
+    // Default pixel font (Compixel.ttf) or opt-in modern squared font (CompixelModern.ttf).
     var fontStyle by mutableStateOf(OreFontStyle.Pixel)
     val itemBrowser = ItemBrowserModel()
     val bounds = mutableMapOf<String, androidx.compose.ui.geometry.Rect>()
@@ -107,7 +107,7 @@ class DemoModel {
     // The catalog's first visible entry and the bounds of the entries laid out now, for the input checks.
     var firstVisibleEntry by mutableIntStateOf(0)
     val visibleEntries = mutableMapOf<Int, androidx.compose.ui.geometry.Rect>()
-    // Open directly onto the IBM Carbon-style Components Overview gallery.
+    // Open directly onto the Components Overview gallery.
     var page by mutableStateOf(DemoPage.Overview)
     var overviewFilter by mutableIntStateOf(0)
     var intValue by mutableIntStateOf(20)
