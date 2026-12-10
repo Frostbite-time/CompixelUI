@@ -148,6 +148,19 @@ class DemoModel {
     var paginationPage by mutableIntStateOf(1)
     var paginationPageSize by mutableIntStateOf(20)
     var dataTableSelected by mutableStateOf<Set<Any>>(setOf("api-gateway"))
+    var dataTableSelectionMode by mutableIntStateOf(2)
+    var dataTableSingleSelected by mutableStateOf<Any?>("api-gateway")
+    var dataTableFilter by mutableStateOf("")
+    var dataTablePaused by mutableStateOf(emptySet<Any>())
+    var popoverFilterOpen by mutableStateOf(false)
+    var popoverOnlyUnread by mutableStateOf(true)
+    var popoverIncludeArchived by mutableStateOf(false)
+    var popoverAppliedSummary by mutableStateOf("")
+    var codeSnippetWrap by mutableStateOf(false)
+    var codeSnippetLastCopied by mutableStateOf("")
+    var iconFilter by mutableStateOf("")
+    var selectedGlyph by mutableStateOf(dev.compixel.ui.ore.display.OreGlyph.Gear)
+    var iconShowShadow by mutableStateOf(true)
 
     /** Locale helper reading Compose [locale] state directly so lazy list items always recompose on language toggle. */
     fun tr(english: String, chinese: String): String = if (locale == "zh_cn") chinese else english

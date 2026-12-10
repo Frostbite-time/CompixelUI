@@ -5,7 +5,7 @@ import dev.compixel.demo.preview.DemoPage
 import dev.compixel.host.UiSession
 import dev.compixel.platform.*
 
-/** The actual F8 pages are also exercised from packaged, hidden GPU benchmark screens. */
+/** Representative F8 showcase pages exercised end-to-end by acceptance and desktop tests. */
 val oreComponentPages =
     listOf(
         DemoPage.Selection,
@@ -19,6 +19,10 @@ val oreComponentPages =
         DemoPage.Slots,
         DemoPage.Surfaces,
         DemoPage.Items,
+        DemoPage.DataTable,
+        DemoPage.Popover,
+        DemoPage.CodeSnippet,
+        DemoPage.Icons,
     )
 
 class OreComponentExercise(private val model: DemoModel, private val page: DemoPage) {
@@ -149,6 +153,47 @@ class OreComponentExercise(private val model: DemoModel, private val page: DemoP
                         exercised = true
                     }
                 }
+            DemoPage.DataTable ->
+                when (frame) {
+                    20 -> click("datatable-pause")
+                    40 -> {
+                        click("datatable-search")
+                        session.commitText("Auth")
+                    }
+                    60 -> {
+                        click("datatable-mode")
+                        exercised = true
+                    }
+                }
+            DemoPage.Popover ->
+                when (frame) {
+                    20 -> click("popover-trigger")
+                    40 -> click("popover-archived")
+                    60 -> {
+                        click("popover-apply")
+                        exercised = true
+                    }
+                }
+            DemoPage.CodeSnippet ->
+                when (frame) {
+                    20 -> click("snippet-inline")
+                    40 -> {
+                        click("snippet-wrap")
+                        exercised = true
+                    }
+                }
+            DemoPage.Icons ->
+                when (frame) {
+                    20 -> click("icons-shadow")
+                    35 -> {
+                        click("icons-search")
+                        session.commitText("search")
+                    }
+                    55 -> {
+                        click("icon-search")
+                        exercised = true
+                    }
+                }
             else -> error("Not a component page: $page")
         }
     }
@@ -167,6 +212,29 @@ class OreComponentExercise(private val model: DemoModel, private val page: DemoP
             DemoPage.Slots -> check(model.scrollPage == 1 && "slots-paged" in model.bounds)
             DemoPage.Surfaces -> check("surface-inset" in model.bounds && "surface-raised" in model.bounds)
             DemoPage.Items -> check(model.itemBrowser.selected == 0 && model.itemBrowser.firstVisible >= 120)
+            DemoPage.DataTable ->
+                check(
+                    "api-gateway" in model.dataTablePaused &&
+                        model.dataTableFilter == "Auth" &&
+                        model.dataTableSelectionMode == 1 &&
+                        "datatable-table" in model.bounds
+                )
+            DemoPage.Popover ->
+                check(
+                    !model.popoverFilterOpen && model.popoverIncludeArchived && model.popoverAppliedSummary.isNotEmpty()
+                )
+            DemoPage.CodeSnippet ->
+                check(
+                    model.codeSnippetLastCopied == "F3 + T" &&
+                        model.codeSnippetWrap &&
+                        "snippet-multiline" in model.bounds
+                )
+            DemoPage.Icons ->
+                check(
+                    !model.iconShowShadow &&
+                        model.iconFilter == "search" &&
+                        model.selectedGlyph == dev.compixel.ui.ore.display.OreGlyph.MagnifyingGlass
+                )
             else -> error("Not a component page")
         }
     }

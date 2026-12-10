@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -17,6 +16,7 @@ import dev.compixel.demo.preview.DemoModel
 import dev.compixel.demo.preview.ShowcaseGroup
 import dev.compixel.demo.preview.ShowcasePageHeader
 import dev.compixel.demo.preview.ShowcaseScrollPage
+import dev.compixel.demo.preview.demoBounds
 import dev.compixel.ui.ore.display.OreCodeSnippet
 import dev.compixel.ui.ore.display.OreCodeSnippetStyle
 import dev.compixel.ui.ore.display.OreText
@@ -28,7 +28,6 @@ import dev.compixel.ui.ore.theme.OreTheme
 @Composable
 internal fun CodeSnippetPage(model: DemoModel) {
     val colors = OreTheme.colors
-    var multiLineWrap by remember { mutableStateOf(false) }
     val copyText = model.tr("Copy", "复制")
     val copiedText = model.tr("Copied", "已复制")
     val expandText = model.tr("Show more", "展开全部")
@@ -95,9 +94,11 @@ internal fun CodeSnippetPage(model: DemoModel) {
                 OreText(model.tr("Reload packs with", "执行资源重载："), Modifier.align(Alignment.CenterVertically))
                 OreCodeSnippet(
                     code = "F3 + T",
+                    modifier = Modifier.demoBounds(model, "snippet-inline"),
                     style = OreCodeSnippetStyle.Inline,
                     copyLabel = copyText,
                     copiedLabel = copiedText,
+                    onCopy = { model.codeSnippetLastCopied = it },
                 )
                 OreText(model.tr("or override", "或覆写路径"), Modifier.align(Alignment.CenterVertically))
                 OreCodeSnippet(
@@ -131,18 +132,20 @@ internal fun CodeSnippetPage(model: DemoModel) {
                 ),
             trailing = {
                 OreCheckbox(
-                    multiLineWrap,
-                    { multiLineWrap = it },
+                    model.codeSnippetWrap,
+                    { model.codeSnippetWrap = it },
+                    modifier = Modifier.demoBounds(model, "snippet-wrap"),
                     label = model.tr("Word wrap", "自动换行"),
                 )
             },
         ) {
             OreCodeSnippet(
                 code = jsonSample,
+                modifier = Modifier.demoBounds(model, "snippet-multiline"),
                 style = OreCodeSnippetStyle.MultiLine,
                 collapsedMaxLines = 5,
                 expandedMaxHeight = 132.dp,
-                softWrap = multiLineWrap,
+                softWrap = model.codeSnippetWrap,
                 copyLabel = copyText,
                 copiedLabel = copiedText,
                 expandLabel = expandText,

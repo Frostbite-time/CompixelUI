@@ -173,4 +173,39 @@ class ClientSuitesTest {
         val cold = ScreenPixels(10, 10, IntArray(100) { 0xFF205090.toInt() })
         assertFailsWith<IllegalStateException> { SuitePixels.previewRegion(cold, "cold", 0, 0, 10, 10) }
     }
+
+    @Test
+    fun `dynamic ore benchmarks cover 0_3_0 surfaces and require active redraws`() {
+        val oreCases = BenchmarkPlan.cases.filter { it.name.startsWith("ore-") }
+        assertEquals(listOf("ore-items", "ore-datatable", "ore-icons"), oreCases.map { it.name })
+        val dynamic = oreCases.filter { it.kind == BenchmarkKind.ORE_DYNAMIC }
+        assertEquals(listOf("ore-datatable", "ore-icons"), dynamic.map { it.name })
+        fun rows(rendered: Boolean) =
+            (1L..120L).map { id ->
+                UiFrameProfile(
+                    id,
+                    id * 16_000_000L,
+                    1_000L,
+                    CpuPhase.entries.associateWith { 0L },
+                    CpuDetail.entries.associateWith { 0L },
+                    GpuPhase.entries.associateWith { null },
+                    GpuPhase.entries.associateWith { 0 },
+                    missingGpuResults = 0,
+                    renderThreadBytes = null,
+                    recordings = if (rendered) 1 else 0,
+                    rendered = rendered,
+                    generation = id,
+                    activeItems = 0,
+                    cachedItems = 0,
+                    pendingItems = 0,
+                    tooltipVisible = false,
+                )
+            }
+        for (case in dynamic) {
+            BenchmarkValidity.check(case, rows(rendered = true), 120, 0, 0, 0)
+            assertFailsWith<IllegalStateException> {
+                BenchmarkValidity.check(case, rows(rendered = false), 120, 0, 0, 0)
+            }
+        }
+    }
 }

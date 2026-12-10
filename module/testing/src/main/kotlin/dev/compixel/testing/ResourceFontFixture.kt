@@ -3,16 +3,25 @@ package dev.compixel.testing
 import dev.compixel.ui.ore.internal.CompixelFont
 import java.nio.ByteBuffer
 
-/** Resource-pack fixtures: the bundled font and a smaller copy, with valid SFNT checksums. */
+/** Resource-pack fixtures: the bundled pixel and modern fonts plus smaller copies with valid SFNT checksums. */
 object ResourceFontFixture {
-    const val PATH = "compixel:font/compixel.ttf"
+    const val PATH = CompixelFont.RESOURCE_PATH
+    const val MODERN_PATH = CompixelFont.MODERN_RESOURCE_PATH
 
     val original: ByteArray by lazy {
         CompixelFont.open().use { it.readBytes() }
     }
 
-    val smaller: ByteArray by lazy {
-        val bytes = original.copyOf()
+    val smaller: ByteArray by lazy { shrinkFont(original) }
+
+    val modernOriginal: ByteArray by lazy {
+        CompixelFont.openModern().use { it.readBytes() }
+    }
+
+    val modernSmaller: ByteArray by lazy { shrinkFont(modernOriginal) }
+
+    private fun shrinkFont(source: ByteArray): ByteArray {
+        val bytes = source.copyOf()
         val buffer = ByteBuffer.wrap(bytes)
         val headEntry =
             (0 until (buffer.getShort(4).toInt() and 0xFFFF))
@@ -37,6 +46,6 @@ object ResourceFontFixture {
         }
         buffer.putInt(headEntry + 4, checksum(head, buffer.getInt(headEntry + 12)))
         buffer.putInt(head + 8, 0xB1B0AFBA.toInt() - checksum(0, bytes.size))
-        bytes
+        return bytes
     }
 }

@@ -1,8 +1,10 @@
 package dev.compixel.development
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.*
@@ -24,23 +26,31 @@ import dev.compixel.forge.resources.fontResource
 import dev.compixel.forge.resources.painterResource
 import dev.compixel.forge.theme.ColorEditorScreen
 import dev.compixel.forge.theme.MinecraftColorSchemes
+import dev.compixel.forge.theme.SoundSchemeReloadListener
 import dev.compixel.host.UiSession
+import dev.compixel.platform.SoundSpec
 import dev.compixel.testing.ResourceFontFixture
 import dev.compixel.testing.suite.AcceptanceLog
 import dev.compixel.testing.suite.AcceptanceStep
 import dev.compixel.ui.UiDesign
 import dev.compixel.ui.ore.button.OreButton
 import dev.compixel.ui.ore.button.OreButtonStyle
+import dev.compixel.ui.ore.display.OreGlyph
+import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.editor.OreColorExport
 import dev.compixel.ui.ore.input.OreTextField
 import dev.compixel.ui.ore.layout.OreScreen
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreDesign
 import dev.compixel.ui.ore.theme.OreTheme
 import dev.compixel.ui.theme.ColorSchema
 import dev.compixel.ui.theme.ColorSchemeOwner
 import dev.compixel.ui.theme.LocalColorEditor
+import dev.compixel.ui.theme.SoundSchema
+import dev.compixel.ui.theme.SoundSchemeOwner
 import dev.compixel.ui.theme.colors
+import dev.compixel.ui.theme.sounds
 import java.awt.image.BufferedImage
 import java.io.File
 import java.util.UUID
@@ -68,9 +78,18 @@ internal class ThemeAcceptance(
         val accentHover = derived("accentHover", "accent", accent) { lerp(it[accent], Color.Black, .16f) }
     }
 
+    private object FixtureSounds : SoundSchema("compixel_theme_test") {
+        val click = sound("click", "general", SoundSpec.DefaultClick)
+        val toggle = derived("toggle", "selection", click)
+        val step = sound("step", "navigation", SoundSpec.DefaultClick)
+    }
+
+    private val fixtureSoundOwner = SoundSchemeOwner("compixel_theme_test", FixtureSounds)
+
     private val design =
         object : UiDesign {
             override val colorOwner = ColorSchemeOwner("compixel_theme_test", FixtureColors, default = "storage")
+            override val soundOwner = fixtureSoundOwner
 
             @Composable
             override fun Decorate(content: @Composable () -> Unit) {
@@ -83,12 +102,13 @@ internal class ThemeAcceptance(
                 OreTheme(ore) { CompositionLocalProvider(LocalFixtureColors provides colors, content = content) }
             }
 
-            override fun preview(): @Composable () -> Unit = { OreScreen("Preview") {} }
+            override fun preview(): @Composable () -> Unit = OreDesign().preview()
         }
 
     private val LocalFixtureColors = staticCompositionLocalOf { FixtureColors.defaults }
     private val owner = design.colorOwner
     private var colors = FixtureColors.defaults
+    private var activeSounds = FixtureSounds.defaults
     private var orePrimary = Color.Unspecified
     private val packs = mutableListOf<File>()
     private var originalPacks: List<String>? = null
@@ -102,6 +122,7 @@ internal class ThemeAcceptance(
     private var imageBounds: Rect? = null
     private var fadedBounds: Rect? = null
     private var backdropBounds: Rect? = null
+    private var iconBounds: Rect? = null
     private var imageSize = Size.Zero
     private var imageColor = BASE_IMAGE
     private var expectedImageSize = Size(8f, 4f)
@@ -110,6 +131,7 @@ internal class ThemeAcceptance(
     private var fontWidth = 0
     private var baseFontWidth = 0
     private var smallerFont = false
+    private var iconOverridden = false
 
     fun schedule() {
         script.act("open the color scheme fixture") {
@@ -124,6 +146,7 @@ internal class ThemeAcceptance(
                             mutableStateOf("")
                         }
                         val current = LocalFixtureColors.current
+                        val currentSounds = fixtureSoundOwner.sounds()
                         val primary = OreTheme.colors[OreColors.primary]
                         val editor = LocalColorEditor.current
                         val resourceFont = fontResource(ResourceFontFixture.PATH)
@@ -134,6 +157,7 @@ internal class ThemeAcceptance(
                             oreFont = textStyle.fontFamily
                             fontWidth = measuredFontWidth
                             colors = current
+                            activeSounds = currentSounds
                             orePrimary = primary
                             draft = text
                             edit = { text = it }
@@ -164,6 +188,26 @@ internal class ThemeAcceptance(
             check(nativeFont().contentEquals(ResourceFontFixture.original)) {
                 "Minecraft's resource manager did not expose the unpacked default TTF"
             }
+            check(
+                nativeResource("font", ResourceFontFixture.MODERN_PATH)
+                    .contentEquals(ResourceFontFixture.modernOriginal)
+            ) {
+                "Minecraft's resource manager did not expose the unpacked modern TTF"
+            }
+            val bundledIcons =
+                minecraft.resourceManager
+                    .listResources("icons/16") {
+                        it.toString().startsWith("compixel:icons/16/") && it.toString().endsWith(".svg")
+                    }
+                    .keys
+                    .map { it.toString() }
+                    .toSet()
+            check(bundledIcons.size == OreGlyph.entries.size) {
+                "Expected ${OreGlyph.entries.size} unpacked SVG icons in compixel:defaults, found ${bundledIcons.size}"
+            }
+            for (glyph in OreGlyph.entries) {
+                check(glyph.resourcePath in bundledIcons) { "Missing unpacked SVG icon ${glyph.resourcePath}" }
+            }
             edit("unsaved draft")
             originalPacks = minecraft.resourcePackRepository.selectedIds.toList()
             repeat(2) { packs += newPack("compixel-theme-test-${UUID.randomUUID()}-$it") }
@@ -171,7 +215,9 @@ internal class ThemeAcceptance(
             writeImage(1, UPPER_IMAGE, 4, 8)
             writeFont(0, ResourceFontFixture.original)
             writeFont(1, ResourceFontFixture.smaller)
+            writeIcon(1, SOLID_ICON_SVG.toByteArray())
             smallerFont = true
+            iconOverridden = true
             imageColor = UPPER_IMAGE
             expectedImageSize = Size(4f, 8f)
             write(0, "schemes/storage.json", """{"format":1,"colors":{"panel":"#CFD4E2"}}""")
@@ -181,6 +227,17 @@ internal class ThemeAcceptance(
                 "schemes/other.json",
                 """{"format":1,"name":"Other","extends":"storage","colors":{"panel":"#223344"}}""",
             )
+            write(
+                0,
+                "sounds/default.json",
+                """{"format":1,"sounds":{"click":{"id":"minecraft:block.lever.click","volume":0.3,"pitch":1.2},"step":null}}""",
+            )
+            write(
+                1,
+                "sounds/custom.json",
+                """{"format":1,"name":"Custom","extends":"default","sounds":{"click":"compixel_theme_test:sounds/ui/click.wav","broken":123}}""",
+            )
+            write(1, "sounds.json", """{"format":1,"default":"custom"}""")
             select(packs)
         }
         awaitColors("layered schemes", Color(0xFFE2DACA)) {
@@ -189,6 +246,19 @@ internal class ThemeAcceptance(
             check(orePrimary == colors[FixtureColors.accent]) { "Ore's controls did not follow the mod's colors" }
             // The owner's default is listed first, then the other files by path.
             check(MinecraftColorSchemes.current.paths(owner) == listOf("storage", "other"))
+            val expectedClick = SoundSpec("compixel_theme_test:sounds/ui/click.wav")
+            check(SoundSchemeReloadListener.schemes.default(fixtureSoundOwner) == "custom") {
+                "Sound scheme index default did not apply"
+            }
+            check(activeSounds[FixtureSounds.click] == expectedClick) {
+                "Custom sound scheme click override did not reach Compose: ${activeSounds[FixtureSounds.click]}"
+            }
+            check(activeSounds[FixtureSounds.toggle] == expectedClick) {
+                "Derived sound role did not follow base override: ${activeSounds[FixtureSounds.toggle]}"
+            }
+            check(activeSounds[FixtureSounds.step] == SoundSpec.None) {
+                "Inherited silent sound role did not apply: ${activeSounds[FixtureSounds.step]}"
+            }
         }
         script.act("make another scheme the default and break a color of the top file") {
             write(1, "schemes.json", """{"format":1,"default":"other"}""")
@@ -217,15 +287,19 @@ internal class ThemeAcceptance(
         script.act("remove the top resource-pack image") {
             check(imageFile(1).delete())
             check(fontFile(1).delete())
+            check(iconFile(1).delete())
             smallerFont = true
+            iconOverridden = false
             imageColor = LOWER_IMAGE
             expectedImageSize = Size(8f, 4f)
             reload = minecraft.reloadResourcePacks()
         }
         awaitColors("lower image", Color(0xFF5A6B7C)) {}
-        script.act("break the remaining resource-pack font") {
+        script.act("break the remaining resource-pack font and icon") {
             writeFont(0, byteArrayOf(1, 2, 3))
+            writeIcon(0, "<not-valid-svg".toByteArray())
             smallerFont = false
+            iconOverridden = false
             reload = minecraft.reloadResourcePacks()
         }
         awaitColors("invalid font fallback", Color(0xFF5A6B7C)) {}
@@ -235,6 +309,9 @@ internal class ThemeAcceptance(
             // the editor at once; the screen it replaced renders no frame to wait for.
             screen.tick()
             session.adopt(SuitePlatform.screen as? ColorEditorScreen ?: error("The color editor did not open"))
+        }
+        script.until("color editor rendered") {
+            (SuitePlatform.screen as ColorEditorScreen).rendererStatistics.renderedFrames > 0
         }
         script.act("export the player's colors as a new default scheme") {
             val editor = SuitePlatform.screen as ColorEditorScreen
@@ -266,8 +343,20 @@ internal class ThemeAcceptance(
         }
         awaitColors("removed schemes", FixtureColors.defaults[FixtureColors.panel], sameSession = false) {
             check(colors == FixtureColors.defaults)
+            check(SoundSchemeReloadListener.schemes.default(fixtureSoundOwner) == fixtureSoundOwner.default) {
+                "Sound scheme default did not reset after removing packs"
+            }
+            check(activeSounds == FixtureSounds.defaults) {
+                "Compose sound values did not restore defaults after removing packs"
+            }
             check(nativeFont().contentEquals(ResourceFontFixture.original)) {
                 "Minecraft did not restore the built-in font after removing the packs"
+            }
+            check(
+                nativeResource("font", ResourceFontFixture.MODERN_PATH)
+                    .contentEquals(ResourceFontFixture.modernOriginal)
+            ) {
+                "Minecraft did not restore the built-in modern font after removing the packs"
             }
         }
         script.act("finish color scheme acceptance") {
@@ -319,6 +408,25 @@ internal class ThemeAcceptance(
                         "$name: Compose alpha/tint was not applied to the resource image"
                     }
                 }
+                val icon = checkNotNull(iconBounds)
+                var iconTotal = 0
+                var iconWhite = 0
+                for (y in (icon.top.toInt() + 1) until (icon.bottom.toInt() - 1)) {
+                    for (x in (icon.left.toInt() + 1) until (icon.right.toInt() - 1)) {
+                        iconTotal++
+                        if (pixels.rgb(x, y) == 0xFFFFFF) iconWhite++
+                    }
+                }
+                val whiteRatio = iconWhite.toDouble() / iconTotal.coerceAtLeast(1)
+                if (iconOverridden) {
+                    check(whiteRatio > 0.85) {
+                        "$name: overridden SVG icon did not render as solid box (whiteRatio=$whiteRatio)"
+                    }
+                } else {
+                    check(whiteRatio in 0.05..0.55) {
+                        "$name: default/fallback SVG icon did not render cleanly (whiteRatio=$whiteRatio)"
+                    }
+                }
             }
         }
         script.until("$name capture completed") { session.capturesIdle }
@@ -344,6 +452,18 @@ internal class ThemeAcceptance(
                 colorFilter = ColorFilter.tint(Color.White),
             )
             Box(Modifier.size(16.dp).onGloballyPositioned { backdropBounds = it.boundsInRoot() })
+            Box(
+                Modifier.size(16.dp).background(Color(0xFF101820)).onGloballyPositioned {
+                    iconBounds = it.boundsInRoot()
+                }
+            ) {
+                OreIcon(
+                    OreGlyph.MagnifyingGlass,
+                    Modifier.fillMaxSize(),
+                    color = Color.White,
+                    shadowColor = Color.Transparent,
+                )
+            }
         }
     }
 
@@ -351,9 +471,13 @@ internal class ThemeAcceptance(
 
     private fun fontFile(priority: Int) = File(packs[priority], "assets/compixel/font/compixel.ttf")
 
-    private fun nativeFont(): ByteArray =
+    private fun iconFile(priority: Int) = File(packs[priority], "assets/compixel/icons/16/search.svg")
+
+    private fun nativeFont(): ByteArray = nativeResource("font", ResourceFontFixture.PATH)
+
+    private fun nativeResource(directory: String, id: String): ByteArray =
         minecraft.resourceManager
-            .listResources("font") { it.toString() == ResourceFontFixture.PATH }
+            .listResources(directory) { it.toString() == id }
             .values
             .single()
             .open()
@@ -361,6 +485,12 @@ internal class ThemeAcceptance(
 
     private fun writeFont(priority: Int, bytes: ByteArray) {
         val file = fontFile(priority)
+        check(file.parentFile.mkdirs() || file.parentFile.isDirectory)
+        file.writeBytes(bytes)
+    }
+
+    private fun writeIcon(priority: Int, bytes: ByteArray) {
+        val file = iconFile(priority)
         check(file.parentFile.mkdirs() || file.parentFile.isDirectory)
         file.writeBytes(bytes)
     }
@@ -375,6 +505,8 @@ internal class ThemeAcceptance(
 
     private companion object {
         const val IMAGE_PATH = "compixel_theme_test:textures/ui/panel.png"
+        const val SOLID_ICON_SVG =
+            """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><rect x="0" y="0" width="24" height="24" fill="currentColor"/></svg>"""
         val BASE_IMAGE = 0xFF3060C0.toInt()
         val LOWER_IMAGE = 0xFFC04020.toInt()
         val UPPER_IMAGE = 0xFF20A060.toInt()

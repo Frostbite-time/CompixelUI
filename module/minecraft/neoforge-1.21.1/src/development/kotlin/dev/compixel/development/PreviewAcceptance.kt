@@ -98,6 +98,8 @@ internal class PreviewAcceptance(
     }
 
     private fun textField() {
+        script.act("open the settings page") { post { screen.model.page = DemoPage.Settings } }
+        script.until("the profile field laid out") { model { page == DemoPage.Settings && "profile" in bounds } }
         script.act("focus the profile field") { click(control("profile")) }
         script.pause(100)
         script.until("text input opened for the field") { SuitePlatform.textInputOpen(screen) }
@@ -118,10 +120,12 @@ internal class PreviewAcceptance(
     }
 
     private fun modal() {
-        script.act("click Apply") { click(control("apply")) }
-        script.until("Apply opened the dialog") { model { dialog } }
+        script.act("open the modal showcase page") { post { screen.model.page = DemoPage.Modal } }
+        script.until("the modal trigger laid out") { model { page == DemoPage.Modal && "modal-confirm" in bounds } }
+        script.act("click Confirm to open OreDialog") { click(control("modal-confirm")) }
+        script.until("Confirm opened the dialog") { model { modalKind == 1 } }
         script.act("press Escape") { key(SuitePlatform.KEY_ESCAPE) }
-        script.until("Escape closed the dialog") { !model { dialog } }
+        script.until("Escape closed the dialog") { model { modalKind == 0 } }
         script.act("check that the screen stayed open") {
             check(SuitePlatform.screen === screen) { "Escape closed the screen before its dialog" }
         }

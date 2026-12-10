@@ -100,7 +100,6 @@ fun OreDemoScreen(
                     FooterLinkIcon(
                         tooltip = model.tr("GitHub · Frostbite-time/CompixelUI", "GitHub · 开源仓库"),
                         description = "GitHub",
-                        modifier = Modifier.demoBounds(model, "apply"),
                         onClick = {
                             model.pendingLink = DemoExternalLink.GitHub
                             model.dialog = true
@@ -114,26 +113,15 @@ fun OreDemoScreen(
                     val sidebarWidth = if (maxWidth >= 320.dp) 118.dp else 88.dp
                     Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         val navigationScroll = rememberScrollState()
-                        val filterText = if (model.page == DemoPage.Overview) model.query else model.navFilter
-                        val filteredEntries = allEntries.filter { it.matches(filterText) }
+                        val filteredEntries = allEntries.filter { it.matches(model.navFilter) }
                         Column(
                             Modifier.width(sidebarWidth).fillMaxHeight(),
                             verticalArrangement = Arrangement.spacedBy(4.dp),
                         ) {
-                            // Side-navigation filter box (also supplies `profile` bounds on Overview for acceptance
-                            // tests).
                             OreTextField(
-                                value = filterText,
-                                onValueChange = { next ->
-                                    model.navFilter = next
-                                    if (model.page == DemoPage.Overview) model.query = next
-                                },
-                                modifier =
-                                    Modifier.fillMaxWidth()
-                                        .then(
-                                            if (model.page != DemoPage.Settings) Modifier.demoBounds(model, "profile")
-                                            else Modifier
-                                        ),
+                                value = model.navFilter,
+                                onValueChange = { model.navFilter = it },
+                                modifier = Modifier.fillMaxWidth(),
                                 placeholder = model.tr("Find…", "查找…"),
                                 leadingIcon = { OreIcon(OreGlyph.MagnifyingGlass) },
                             )

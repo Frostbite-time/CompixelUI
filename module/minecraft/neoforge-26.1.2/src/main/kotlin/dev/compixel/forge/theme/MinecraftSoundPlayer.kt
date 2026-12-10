@@ -43,16 +43,68 @@ internal object MinecraftSoundPlayer {
         warned.clear()
     }
 
-    fun play(spec: SoundSpec) {
-        if (spec.isSilent) return
-        val location = tryParseId(spec.id) ?: return
-        val minecraft = Minecraft.getInstance()
+    internal enum class SoundRoute {
+        SILENT,
+        EVENT,
+        DIRECT_OGG,
+        STREAMING_OGG,
+        WAV,
+        INVALID,
+    }
+
+    internal data class ResolvedSound(
+        val route: SoundRoute,
+        val namespace: String = "",
+        val path: String = "",
+        val strippedOggPath: String = "",
+        val volume: Float = 0f,
+        val pitch: Float = 1f,
+    )
+
+    internal fun resolveRoute(spec: SoundSpec): ResolvedSound {
+        if (spec.isSilent) return ResolvedSound(SoundRoute.SILENT)
+        val location = tryParseId(spec.id) ?: return ResolvedSound(SoundRoute.INVALID)
         val volume = spec.volume.coerceIn(0f, 1f)
         val pitch = spec.pitch.coerceIn(0.5f, 2f)
-
         if (!spec.isAudioResource) {
+            return ResolvedSound(SoundRoute.EVENT, location.namespace, location.path, volume = volume, pitch = pitch)
+        }
+        return when {
+            location.path.endsWith(".ogg", ignoreCase = true) -> {
+                val stripped =
+                    if (location.path.startsWith("sounds/")) location.path.removePrefix("sounds/").removeSuffix(".ogg")
+                    else ""
+                if (stripped.isNotEmpty()) {
+                    ResolvedSound(SoundRoute.DIRECT_OGG, location.namespace, location.path, stripped, volume, pitch)
+                } else {
+                    ResolvedSound(
+                        SoundRoute.STREAMING_OGG,
+                        location.namespace,
+                        location.path,
+                        volume = volume,
+                        pitch = pitch,
+                    )
+                }
+            }
+            location.path.endsWith(".wav", ignoreCase = true) ->
+                ResolvedSound(SoundRoute.WAV, location.namespace, location.path, volume = volume, pitch = pitch)
+            else -> ResolvedSound(SoundRoute.INVALID)
+        }
+    }
+
+    fun play(spec: SoundSpec) {
+        val resolved = resolveRoute(spec)
+        if (resolved.route == SoundRoute.SILENT || resolved.route == SoundRoute.INVALID) return
+        val location = Identifier.fromNamespaceAndPath(resolved.namespace, resolved.path)
+        val minecraft = Minecraft.getInstance()
+
+        if (resolved.route == SoundRoute.EVENT) {
             minecraft.soundManager.play(
-                SimpleSoundInstance.forUI(SoundEvent.createVariableRangeEvent(location), pitch, volume)
+                SimpleSoundInstance.forUI(
+                    SoundEvent.createVariableRangeEvent(location),
+                    resolved.pitch,
+                    resolved.volume,
+                )
             )
             return
         }
@@ -63,24 +115,16 @@ internal object MinecraftSoundPlayer {
         }
 
         val instance =
-            when {
-                location.path.endsWith(".ogg", ignoreCase = true) -> {
-                    val stripped =
-                        if (location.path.startsWith("sounds/"))
-                            location.path.removePrefix("sounds/").removeSuffix(".ogg")
-                        else ""
-                    if (stripped.isNotEmpty()) {
-                        DirectOggSoundInstance(
-                            location,
-                            Identifier.fromNamespaceAndPath(location.namespace, stripped),
-                            volume,
-                            pitch,
-                        )
-                    } else {
-                        StreamingOggSoundInstance(location, volume, pitch)
-                    }
-                }
-                location.path.endsWith(".wav", ignoreCase = true) -> WavSoundInstance(location, volume, pitch)
+            when (resolved.route) {
+                SoundRoute.DIRECT_OGG ->
+                    DirectOggSoundInstance(
+                        location,
+                        Identifier.fromNamespaceAndPath(location.namespace, resolved.strippedOggPath),
+                        resolved.volume,
+                        resolved.pitch,
+                    )
+                SoundRoute.STREAMING_OGG -> StreamingOggSoundInstance(location, resolved.volume, resolved.pitch)
+                SoundRoute.WAV -> WavSoundInstance(location, resolved.volume, resolved.pitch)
                 else -> return
             }
         minecraft.soundManager.play(instance)
@@ -184,7 +228,7 @@ internal object MinecraftSoundPlayer {
             )
     }
 
-    private fun openWavStream(bytes: ByteArray): AudioStream {
+    internal fun openWavStream(bytes: ByteArray): AudioStream {
         val raw = AudioSystem.getAudioInputStream(BufferedInputStream(ByteArrayInputStream(bytes)))
         val source = raw.format
         val channels = source.channels.coerceIn(1, 2)

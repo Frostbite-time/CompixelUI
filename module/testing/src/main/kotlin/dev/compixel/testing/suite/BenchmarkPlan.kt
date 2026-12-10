@@ -1,10 +1,10 @@
 package dev.compixel.testing.suite
 
+import dev.compixel.demo.preview.DemoPage
 import dev.compixel.render.CpuDetail
 import dev.compixel.render.CpuPhase
 import dev.compixel.render.GpuPhase
 import dev.compixel.render.UiFrameProfile
-import dev.compixel.testing.ui.oreComponentPages
 import java.io.File
 
 enum class BenchmarkKind {
@@ -20,7 +20,8 @@ enum class BenchmarkKind {
     TOOLTIP,
     HUD_STATIC,
     HUD_ANIMATED,
-    ORE_COMPONENTS;
+    ORE_COMPONENTS,
+    ORE_DYNAMIC;
 
     /** Measured on the development HUD layer over the game view, with no screen open. */
     val hud: Boolean
@@ -56,10 +57,10 @@ object BenchmarkPlan {
             BenchmarkCase("rich-tooltip", BenchmarkKind.TOOLTIP),
             BenchmarkCase("hud-static", BenchmarkKind.HUD_STATIC),
             BenchmarkCase("hud-animated", BenchmarkKind.HUD_ANIMATED),
-        ) +
-            oreComponentPages.map {
-                BenchmarkCase("ore-${it.name.lowercase()}", BenchmarkKind.ORE_COMPONENTS, it.ordinal)
-            }
+            BenchmarkCase("ore-items", BenchmarkKind.ORE_COMPONENTS, DemoPage.Items.ordinal),
+            BenchmarkCase("ore-datatable", BenchmarkKind.ORE_DYNAMIC, DemoPage.DataTable.ordinal),
+            BenchmarkCase("ore-icons", BenchmarkKind.ORE_DYNAMIC, DemoPage.Icons.ordinal),
+        )
 
     fun samples(): Int =
         Integer.getInteger("compixel.benchmark.frames", 360).also {
@@ -123,6 +124,7 @@ object BenchmarkValidity {
                     BenchmarkKind.NATIVE_ANIMATED,
                     BenchmarkKind.HUD_ANIMATED,
                     BenchmarkKind.DRAWING_ANIMATED,
+                    BenchmarkKind.ORE_DYNAMIC,
                 )
         )
             check(rows.count { it.rendered } > samples * 9 / 10) {

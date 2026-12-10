@@ -78,4 +78,44 @@ class OreGalleryExerciseTest {
                 }
         }
     }
+
+    @Test
+    fun `settings profile field and modal dialog accept preview acceptance input`() {
+        val model = dev.compixel.demo.preview.DemoModel()
+        UiSession(Viewport(1280, 960, 2f)) { dev.compixel.demo.preview.OreDemoScreen(model) }
+            .use { session ->
+                var now = 1_000_000_000L
+                fun step() {
+                    now += 20_000_000L
+                    session.frame(now)?.close()
+                }
+                step()
+                model.page = dev.compixel.demo.preview.DemoPage.Settings
+                repeat(4) { step() }
+                val profile = checkNotNull(model.bounds["profile"]) { "Missing profile bounds" }
+                val center = profile.center
+                session.pointer(PointerInput(PointerAction.MOVE, center.x, center.y))
+                session.pointer(PointerInput(PointerAction.PRESS, center.x, center.y, MouseButton.LEFT))
+                session.pointer(PointerInput(PointerAction.RELEASE, center.x, center.y, MouseButton.LEFT))
+                repeat(4) { step() }
+                val text = "CompixelUI 界面 😀"
+                text.forEach { session.commitText(it.toString()) }
+                repeat(4) { step() }
+                assertEquals(text, model.query, "profile bounds=$profile center=$center")
+
+                model.page = dev.compixel.demo.preview.DemoPage.Modal
+                repeat(4) { step() }
+                val modalTrigger = checkNotNull(model.bounds["modal-confirm"]) { "Missing modal-confirm bounds" }
+                val mc = modalTrigger.center
+                session.pointer(PointerInput(PointerAction.MOVE, mc.x, mc.y))
+                session.pointer(PointerInput(PointerAction.PRESS, mc.x, mc.y, MouseButton.LEFT))
+                session.pointer(PointerInput(PointerAction.RELEASE, mc.x, mc.y, MouseButton.LEFT))
+                repeat(4) { step() }
+                assertEquals(1, model.modalKind)
+                session.key(KeyInput(UiKey.ESCAPE, true))
+                session.key(KeyInput(UiKey.ESCAPE, false))
+                repeat(4) { step() }
+                assertEquals(0, model.modalKind)
+            }
+    }
 }

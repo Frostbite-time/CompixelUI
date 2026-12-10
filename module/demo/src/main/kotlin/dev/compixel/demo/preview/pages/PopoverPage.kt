@@ -19,6 +19,7 @@ import dev.compixel.demo.preview.DemoPage
 import dev.compixel.demo.preview.ShowcaseGroup
 import dev.compixel.demo.preview.ShowcasePageHeader
 import dev.compixel.demo.preview.ShowcaseScrollPage
+import dev.compixel.demo.preview.demoBounds
 import dev.compixel.ui.ore.button.OreButton
 import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.display.OreGlyph
@@ -35,12 +36,8 @@ import dev.compixel.ui.ore.theme.OreTheme
 @Composable
 internal fun PopoverPage(model: DemoModel) {
     val colors = OreTheme.colors
-    var filterOpen by remember { mutableStateOf(false) }
     var quickOpen by remember { mutableStateOf(false) }
-    var onlyUnread by remember { mutableStateOf(true) }
-    var includeArchived by remember { mutableStateOf(false) }
     var threshold by remember { mutableFloatStateOf(0.5f) }
-    var appliedSummary by remember { mutableStateOf("") }
 
     ShowcaseScrollPage {
         ShowcasePageHeader(
@@ -64,25 +61,27 @@ internal fun PopoverPage(model: DemoModel) {
                 Box {
                     OreButton(
                         model.tr("Filter options", "筛选条件"),
-                        { filterOpen = !filterOpen },
+                        { model.popoverFilterOpen = !model.popoverFilterOpen },
+                        Modifier.demoBounds(model, "popover-trigger"),
                         style = OreButtonStyle.Primary,
                         leadingIcon = { OreIcon(OreGlyph.Funnel) },
                     )
                     OrePopover(
-                        expanded = filterOpen,
-                        onDismissRequest = { filterOpen = false },
+                        expanded = model.popoverFilterOpen,
+                        onDismissRequest = { model.popoverFilterOpen = false },
                         caret = true,
                         maxWidth = 196.dp,
                     ) {
                         OreText(model.tr("Filter messages", "筛选列表"), style = OreTheme.typography.title)
                         OreCheckbox(
-                            checked = onlyUnread,
-                            onCheckedChange = { onlyUnread = it },
+                            checked = model.popoverOnlyUnread,
+                            onCheckedChange = { model.popoverOnlyUnread = it },
                             label = model.tr("Unread only", "仅显示未读"),
                         )
                         OreCheckbox(
-                            checked = includeArchived,
-                            onCheckedChange = { includeArchived = it },
+                            checked = model.popoverIncludeArchived,
+                            onCheckedChange = { model.popoverIncludeArchived = it },
+                            modifier = Modifier.demoBounds(model, "popover-archived"),
                             label = model.tr("Include archived", "包含已归档"),
                         )
                         OreDivider()
@@ -94,21 +93,22 @@ internal fun PopoverPage(model: DemoModel) {
                             OreButton(
                                 model.tr("Reset", "重置"),
                                 {
-                                    onlyUnread = true
-                                    includeArchived = false
+                                    model.popoverOnlyUnread = true
+                                    model.popoverIncludeArchived = false
                                 },
                                 style = OreButtonStyle.InlineTonal,
                             )
                             OreButton(
                                 model.tr("Apply", "应用"),
                                 {
-                                    appliedSummary =
+                                    model.popoverAppliedSummary =
                                         model.tr(
-                                            "Applied: unread=$onlyUnread, archived=$includeArchived",
-                                            "已应用：仅未读=$onlyUnread，含归档=$includeArchived",
+                                            "Applied: unread=${model.popoverOnlyUnread}, archived=${model.popoverIncludeArchived}",
+                                            "已应用：仅未读=${model.popoverOnlyUnread}，含归档=${model.popoverIncludeArchived}",
                                         )
-                                    filterOpen = false
+                                    model.popoverFilterOpen = false
                                 },
+                                Modifier.demoBounds(model, "popover-apply"),
                                 style = OreButtonStyle.InlinePrimary,
                             )
                         }
@@ -141,8 +141,12 @@ internal fun PopoverPage(model: DemoModel) {
                     }
                 }
             }
-            if (appliedSummary.isNotEmpty()) {
-                OreText(appliedSummary, style = OreTheme.typography.caption, color = colors[OreColors.indicator])
+            if (model.popoverAppliedSummary.isNotEmpty()) {
+                OreText(
+                    model.popoverAppliedSummary,
+                    style = OreTheme.typography.caption,
+                    color = colors[OreColors.indicator],
+                )
             }
         }
         OreDivider()

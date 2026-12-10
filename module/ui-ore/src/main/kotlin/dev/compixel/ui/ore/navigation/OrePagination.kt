@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.input.selectAll
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -227,7 +228,7 @@ private fun OrePageJumpCombo(
         }
         if (!enabled) menuExpanded = false
     }
-    LaunchedEffect(draft, state.text) {
+    SideEffect {
         if (state.text.toString() != draft) {
             state.setTextAndPlaceCursorAtEnd(draft)
         }

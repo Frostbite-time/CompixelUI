@@ -100,6 +100,7 @@ private fun smoke(directory: File) {
                             DemoPage.Pagination,
                             DemoPage.Popover,
                         ) + dev.compixel.testing.ui.oreComponentPages)
+                        .distinct()
                         .flatMap { page ->
                             listOf(
                                 Triple(
@@ -154,6 +155,7 @@ private fun smoke(directory: File) {
                                 DemoPage.Pagination,
                                 DemoPage.Popover,
                             ) + dev.compixel.testing.ui.oreComponentPages)
+                            .distinct()
                             .map { page ->
                                 Triple(
                                     "ore-$name-${page.name.lowercase()}",

@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -24,6 +23,7 @@ import dev.compixel.demo.preview.DemoModel
 import dev.compixel.demo.preview.ShowcaseGroup
 import dev.compixel.demo.preview.ShowcasePageHeader
 import dev.compixel.demo.preview.ShowcaseScrollPage
+import dev.compixel.demo.preview.demoBounds
 import dev.compixel.ui.ore.button.OreButton
 import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.display.OreBadge
@@ -40,7 +40,6 @@ import dev.compixel.ui.ore.theme.OreTheme
 
 @Composable
 internal fun ModalPage(model: DemoModel) {
-    var activeModal by remember { mutableIntStateOf(0) } // 0=none, 1=confirm, 2=destructive, 3=form, 4=scrollable
     var presetName by remember { mutableStateOf("Night_Ocean_Theme") }
     var lastOutcome by remember { mutableStateOf("") }
     ShowcaseScrollPage {
@@ -64,13 +63,13 @@ internal fun ModalPage(model: DemoModel) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OreButton(
                     model.tr("Confirm", "确认弹窗"),
-                    { activeModal = 1 },
-                    Modifier.weight(1f),
+                    { model.modalKind = 1 },
+                    Modifier.weight(1f).demoBounds(model, "modal-confirm"),
                     style = OreButtonStyle.Primary,
                 )
                 OreButton(
                     model.tr("Danger", "危险确认"),
-                    { activeModal = 2 },
+                    { model.modalKind = 2 },
                     Modifier.weight(1f),
                     style = OreButtonStyle.Danger,
                 )
@@ -78,13 +77,13 @@ internal fun ModalPage(model: DemoModel) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 OreButton(
                     model.tr("Form input", "表单弹窗"),
-                    { activeModal = 3 },
+                    { model.modalKind = 3 },
                     Modifier.weight(1f),
                     style = OreButtonStyle.Secondary,
                 )
                 OreButton(
                     model.tr("Scrollable log", "滚动长内容"),
-                    { activeModal = 4 },
+                    { model.modalKind = 4 },
                     Modifier.weight(1f),
                     style = OreButtonStyle.Outlined,
                 )
@@ -103,12 +102,12 @@ internal fun ModalPage(model: DemoModel) {
             }
         }
     }
-    if (activeModal == 1) {
+    if (model.modalKind == 1) {
         OreDialog(
             title = model.tr("Apply changes?", "应用更改？"),
             onDismissRequest = {
                 lastOutcome = model.tr("Confirm dialog dismissed", "确认弹窗已取消")
-                activeModal = 0
+                model.modalKind = 0
             },
             closeLabel = model.tr("Close", "关闭"),
             buttons = {
@@ -116,7 +115,7 @@ internal fun ModalPage(model: DemoModel) {
                     model.tr("Cancel", "取消"),
                     {
                         lastOutcome = model.tr("Cancelled", "已取消")
-                        activeModal = 0
+                        model.modalKind = 0
                     },
                     style = OreButtonStyle.Secondary,
                 )
@@ -124,7 +123,7 @@ internal fun ModalPage(model: DemoModel) {
                     model.tr("Apply", "应用"),
                     {
                         lastOutcome = model.tr("Applied settings", "已应用设置")
-                        activeModal = 0
+                        model.modalKind = 0
                     },
                     style = OreButtonStyle.Primary,
                 )
@@ -133,12 +132,12 @@ internal fun ModalPage(model: DemoModel) {
             OreText(model.tr("Your updated settings will take effect immediately.", "更新后的配置将立即生效。"))
         }
     }
-    if (activeModal == 2) {
+    if (model.modalKind == 2) {
         OreDialog(
             title = model.tr("Delete preset?", "删除预设？"),
             onDismissRequest = {
                 lastOutcome = model.tr("Delete cancelled", "已取消删除")
-                activeModal = 0
+                model.modalKind = 0
             },
             closeLabel = model.tr("Close", "关闭"),
             buttons = {
@@ -146,7 +145,7 @@ internal fun ModalPage(model: DemoModel) {
                     model.tr("Cancel", "取消"),
                     {
                         lastOutcome = model.tr("Delete cancelled", "已取消删除")
-                        activeModal = 0
+                        model.modalKind = 0
                     },
                     style = OreButtonStyle.Secondary,
                 )
@@ -154,7 +153,7 @@ internal fun ModalPage(model: DemoModel) {
                     model.tr("Delete", "删除"),
                     {
                         lastOutcome = model.tr("Preset deleted", "已删除预设")
-                        activeModal = 0
+                        model.modalKind = 0
                     },
                     style = OreButtonStyle.Danger,
                 )
@@ -163,12 +162,12 @@ internal fun ModalPage(model: DemoModel) {
             OreCallout(model.tr("This action cannot be undone.", "此操作不可撤销。"), tone = OreTone.Danger)
         }
     }
-    if (activeModal == 3) {
+    if (model.modalKind == 3) {
         OreDialog(
             title = model.tr("Export color pack", "导出配色包"),
             onDismissRequest = {
                 lastOutcome = model.tr("Export dismissed", "已取消导出")
-                activeModal = 0
+                model.modalKind = 0
             },
             closeLabel = model.tr("Close", "关闭"),
             buttons = {
@@ -176,7 +175,7 @@ internal fun ModalPage(model: DemoModel) {
                     model.tr("Cancel", "取消"),
                     {
                         lastOutcome = model.tr("Export cancelled", "已取消导出")
-                        activeModal = 0
+                        model.modalKind = 0
                     },
                     style = OreButtonStyle.Secondary,
                 )
@@ -184,7 +183,7 @@ internal fun ModalPage(model: DemoModel) {
                     model.tr("Export", "导出"),
                     {
                         lastOutcome = model.tr("Exported \"$presetName\"", "已导出 “$presetName”")
-                        activeModal = 0
+                        model.modalKind = 0
                     },
                     enabled = presetName.isNotBlank(),
                     style = OreButtonStyle.Primary,
@@ -201,13 +200,13 @@ internal fun ModalPage(model: DemoModel) {
             )
         }
     }
-    if (activeModal == 4) {
+    if (model.modalKind == 4) {
         val logScroll = rememberScrollState()
         OreDialog(
             title = model.tr("Build execution log", "任务执行日志"),
             onDismissRequest = {
                 lastOutcome = model.tr("Log dialog closed", "已关闭日志弹窗")
-                activeModal = 0
+                model.modalKind = 0
             },
             closeLabel = model.tr("Close", "关闭"),
             buttons = {
@@ -215,7 +214,7 @@ internal fun ModalPage(model: DemoModel) {
                     model.tr("Done", "完成"),
                     {
                         lastOutcome = model.tr("Log reviewed", "已查阅日志")
-                        activeModal = 0
+                        model.modalKind = 0
                     },
                     style = OreButtonStyle.Primary,
                 )

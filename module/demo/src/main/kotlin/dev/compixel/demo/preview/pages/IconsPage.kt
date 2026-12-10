@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import dev.compixel.demo.preview.DemoModel
 import dev.compixel.demo.preview.ShowcaseGroup
 import dev.compixel.demo.preview.ShowcasePageHeader
+import dev.compixel.demo.preview.demoBounds
 import dev.compixel.ui.ore.display.OreBadge
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
@@ -154,14 +155,11 @@ private val glyphFamilies =
 @Composable
 internal fun IconsPage(model: DemoModel) {
     val colors = OreTheme.colors
-    var iconFilter by remember { mutableStateOf("") }
-    var selectedGlyph by remember { mutableStateOf(OreGlyph.Gear) }
-    var showShadow by remember { mutableStateOf(true) }
-    val iconShadow: Color? = if (showShadow) null else Color.Transparent
+    val iconShadow: Color? = if (model.iconShowShadow) null else Color.Transparent
     val scroll = rememberScrollState()
     val filteredFamilies =
-        remember(iconFilter) {
-            val q = iconFilter.trim()
+        remember(model.iconFilter) {
+            val q = model.iconFilter.trim()
             if (q.isEmpty()) glyphFamilies
             else
                 glyphFamilies.mapNotNull { family ->
@@ -193,7 +191,11 @@ internal fun IconsPage(model: DemoModel) {
                         style = OreTheme.typography.caption,
                         color = colors[OreColors.mutedText],
                     )
-                    OreSwitch(showShadow, { showShadow = it })
+                    OreSwitch(
+                        model.iconShowShadow,
+                        { model.iconShowShadow = it },
+                        Modifier.demoBounds(model, "icons-shadow"),
+                    )
                 }
             },
         )
@@ -203,9 +205,9 @@ internal fun IconsPage(model: DemoModel) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             OreTextField(
-                value = iconFilter,
-                onValueChange = { iconFilter = it },
-                modifier = Modifier.weight(1f),
+                value = model.iconFilter,
+                onValueChange = { model.iconFilter = it },
+                modifier = Modifier.weight(1f).demoBounds(model, "icons-search"),
                 placeholder = model.tr("Filter glyphs by name or ID…", "按名称或 ID 搜索图标…"),
                 leadingIcon = { OreIcon(OreGlyph.MagnifyingGlass) },
             )
@@ -219,9 +221,9 @@ internal fun IconsPage(model: DemoModel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                    OreText("OreGlyph.${selectedGlyph.name}", style = OreTheme.typography.label)
+                    OreText("OreGlyph.${model.selectedGlyph.name}", style = OreTheme.typography.label)
                     OreText(
-                        selectedGlyph.iconId,
+                        model.selectedGlyph.iconId,
                         style = OreTheme.typography.mono,
                         color = colors[OreColors.mutedText],
                     )
@@ -231,7 +233,7 @@ internal fun IconsPage(model: DemoModel) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     for (dpSize in listOf(8, 12, 16, 20)) {
-                        OreIcon(selectedGlyph, Modifier.size(dpSize.dp), shadowColor = iconShadow)
+                        OreIcon(model.selectedGlyph, Modifier.size(dpSize.dp), shadowColor = iconShadow)
                     }
                 }
                 Row(
@@ -239,25 +241,25 @@ internal fun IconsPage(model: DemoModel) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     OreIcon(
-                        selectedGlyph,
+                        model.selectedGlyph,
                         Modifier.size(14.dp),
                         colors[OreColors.primary],
                         shadowColor = iconShadow,
                     )
                     OreIcon(
-                        selectedGlyph,
+                        model.selectedGlyph,
                         Modifier.size(14.dp),
                         colors[OreColors.warning],
                         shadowColor = iconShadow,
                     )
                     OreIcon(
-                        selectedGlyph,
+                        model.selectedGlyph,
                         Modifier.size(14.dp),
                         colors[OreColors.danger],
                         shadowColor = iconShadow,
                     )
                     OreIcon(
-                        selectedGlyph,
+                        model.selectedGlyph,
                         Modifier.size(14.dp),
                         colors[OreColors.mutedText],
                         shadowColor = iconShadow,
@@ -274,7 +276,7 @@ internal fun IconsPage(model: DemoModel) {
                     OreSurface(Modifier.fillMaxWidth().height(64.dp), style = OreSurfaceStyle.Recessed) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             OreText(
-                                model.tr("No glyphs match \"$iconFilter\"", "没有匹配 “$iconFilter” 的图标"),
+                                model.tr("No glyphs match \"${model.iconFilter}\"", "没有匹配 “${model.iconFilter}” 的图标"),
                                 color = colors[OreColors.mutedText],
                             )
                         }
@@ -286,7 +288,9 @@ internal fun IconsPage(model: DemoModel) {
                             style = OreTheme.typography.label,
                             color = colors[OreColors.mutedText],
                         )
-                        GlyphSamples(family.glyphs, selectedGlyph, iconShadow) { selectedGlyph = it }
+                        GlyphSamples(model, family.glyphs, model.selectedGlyph, iconShadow) {
+                            model.selectedGlyph = it
+                        }
                     }
                 }
                 OreDivider()
@@ -332,6 +336,7 @@ internal fun IconsPage(model: DemoModel) {
 
 @Composable
 private fun GlyphSamples(
+    model: DemoModel,
     glyphs: List<OreGlyph>,
     selected: OreGlyph,
     shadowColor: Color?,
@@ -342,8 +347,10 @@ private fun GlyphSamples(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (glyph in row) {
                 val isSelected = glyph == selected
+                val targetModifier =
+                    if (glyph == OreGlyph.MagnifyingGlass) Modifier.demoBounds(model, "icon-search") else Modifier
                 OreCard(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).then(targetModifier),
                     style = if (isSelected) OreCardStyle.Outlined else OreCardStyle.Filled,
                     selected = isSelected,
                     onClick = { onSelect(glyph) },

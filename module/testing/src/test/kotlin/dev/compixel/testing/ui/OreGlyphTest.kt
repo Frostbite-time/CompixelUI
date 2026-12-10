@@ -45,7 +45,7 @@ class OreGlyphTest {
     }
 
     @Test
-    fun `all 50 bundled SVG glyphs decode as distinct 24x24 pixel vectors with clean AE2 shadows`() {
+    fun `all 50 bundled SVG glyphs decode as distinct 24x24 pixel vectors with clean drop shadows`() {
         assertEquals(50, OreGlyph.entries.size)
         val ids = OreGlyph.entries.map { it.iconId }
         assertEquals(ids.size, ids.toSet().size, "Duplicate iconId")

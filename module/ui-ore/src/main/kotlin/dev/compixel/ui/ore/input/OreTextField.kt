@@ -22,6 +22,7 @@ import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -176,7 +177,7 @@ fun OreTextField(
     val state = rememberTextFieldState(value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
 
-    LaunchedEffect(value, state.text) {
+    SideEffect {
         if (state.text.toString() != value) {
             state.setTextAndPlaceCursorAtEnd(value)
         }

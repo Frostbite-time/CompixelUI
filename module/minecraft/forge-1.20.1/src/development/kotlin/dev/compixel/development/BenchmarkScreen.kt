@@ -72,7 +72,9 @@ private constructor(
         get() = (componentExercise?.complete ?: true) && (!drawings.active || nativeDrawingStatistics.cachedImages == 4)
 
     init {
-        if (componentExercise != null) model.preview.page = dev.compixel.demo.preview.DemoPage.entries[fixture.count]
+        if (fixture.kind == BenchmarkKind.ORE_COMPONENTS || fixture.kind == BenchmarkKind.ORE_DYNAMIC) {
+            model.preview.page = dev.compixel.demo.preview.DemoPage.entries[fixture.count]
+        }
         // This packaged run has no consumer mod: verify the library supplies its own coordinate access.
         val slot = net.minecraft.world.inventory.Slot(net.minecraft.world.SimpleContainer(1), 0, 0, 0)
         slot.x = 7
@@ -114,8 +116,43 @@ private constructor(
         componentExercise?.advance(checkNotNull(session))
         if (fixture.kind in setOf(BenchmarkKind.ANIMATION, BenchmarkKind.LIST, BenchmarkKind.NATIVE_SCROLL))
             session!!.post(Runnable { model.step++ })
+        if (fixture.kind == BenchmarkKind.ORE_DYNAMIC) {
+            session!!.post(
+                Runnable {
+                    val next = ++model.step
+                    when (dev.compixel.demo.preview.DemoPage.entries[fixture.count]) {
+                        dev.compixel.demo.preview.DemoPage.DataTable -> {
+                            val id = BENCHMARK_SERVICES[next % BENCHMARK_SERVICES.size]
+                            model.preview.dataTableSelected = setOf(id)
+                            model.preview.dataTablePaused = if (next % 2 == 0) setOf(id) else emptySet()
+                        }
+                        dev.compixel.demo.preview.DemoPage.Icons -> {
+                            val glyphs = dev.compixel.ui.ore.display.OreGlyph.entries
+                            model.preview.selectedGlyph = glyphs[next % glyphs.size]
+                            model.preview.iconShowShadow = (next / 4) % 2 == 0
+                        }
+                        else -> Unit
+                    }
+                }
+            )
+        }
     }
 }
+
+private val BENCHMARK_SERVICES =
+    listOf(
+        "api-gateway",
+        "auth-service",
+        "search-index",
+        "mail-worker",
+        "media-encoder",
+        "cache-store",
+        "backup-sync",
+        "log-collector",
+        "metrics-hub",
+        "cdn-edge",
+        "task-runner",
+    )
 
 private fun benchmarkIcons(refresh: NativeRefresh, configure: ItemStack.() -> Unit = {}): List<ItemIcon> =
     ForgeRegistries.ITEMS.values
@@ -133,7 +170,7 @@ private fun BenchmarkContent(
     samples: Map<Int, ItemIcon>,
     drawings: dev.compixel.development.render.NativeDrawingBenchmark,
 ) {
-    if (fixture.kind == BenchmarkKind.ORE_COMPONENTS) {
+    if (fixture.kind == BenchmarkKind.ORE_COMPONENTS || fixture.kind == BenchmarkKind.ORE_DYNAMIC) {
         dev.compixel.demo.preview.OreDemoScreen(
             model.preview,
             tooltipItem = { modifier ->
@@ -168,8 +205,9 @@ private fun BenchmarkContent(
     ) {
         BasicText("CompixelUI · ${fixture.name}", style = text.copy(fontSize = 24.sp))
         when (fixture.kind) {
-            // Screens never show HUD cases; ORE_COMPONENTS returned above.
+            // Screens never show HUD cases; ORE_COMPONENTS and ORE_DYNAMIC returned above.
             BenchmarkKind.ORE_COMPONENTS,
+            BenchmarkKind.ORE_DYNAMIC,
             BenchmarkKind.HUD_STATIC,
             BenchmarkKind.HUD_ANIMATED -> Unit
             BenchmarkKind.STATIC,

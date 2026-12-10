@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -18,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.compixel.demo.preview.DemoModel
 import dev.compixel.demo.preview.ShowcasePageHeader
+import dev.compixel.demo.preview.demoBounds
 import dev.compixel.ui.ore.button.OreButton
 import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.display.OreBadge
@@ -66,26 +66,22 @@ private val demoServices =
 @Composable
 internal fun DataTablePage(model: DemoModel) {
     val colors = OreTheme.colors
-    var selectionMode by remember { mutableIntStateOf(2) } // 0 = None, 1 = Single, 2 = Multi
     var showSearch by remember { mutableStateOf(true) }
     var showSelectionBar by remember { mutableStateOf(true) }
     var sortable by remember { mutableStateOf(true) }
-    var filter by remember { mutableStateOf("") }
     var sort by remember { mutableStateOf<OreTableSort?>(null) }
-    var singleSelected by remember { mutableStateOf<Any?>("api-gateway") }
-    var pausedIds by remember { mutableStateOf(emptySet<Any>()) }
 
     val filtered =
-        remember(filter, showSearch, model.locale) {
-            val q = if (showSearch) filter.trim() else ""
+        remember(model.dataTableFilter, showSearch, model.locale) {
+            val q = if (showSearch) model.dataTableFilter.trim() else ""
             if (q.isEmpty()) demoServices
             else demoServices.filter { it.nameEn.contains(q, true) || it.nameZh.contains(q, true) }
         }
 
     fun togglePaused(ids: Collection<Any>) {
         if (ids.isEmpty()) return
-        val allPaused = ids.all { it in pausedIds }
-        pausedIds = if (allPaused) pausedIds - ids.toSet() else pausedIds + ids
+        val allPaused = ids.all { it in model.dataTablePaused }
+        model.dataTablePaused = if (allPaused) model.dataTablePaused - ids.toSet() else model.dataTablePaused + ids
     }
 
     val columns =
@@ -154,7 +150,7 @@ internal fun DataTablePage(model: DemoModel) {
                 width = 54.dp,
                 alignment = Alignment.End,
             ) { row ->
-                val paused = row.id in pausedIds
+                val paused = row.id in model.dataTablePaused
                 OreBadge(
                     text = if (paused) model.tr("Paused", "已暂停") else model.tr(row.statusEn, row.statusZh),
                     tone = if (paused) OreTone.Neutral else row.tone,
@@ -166,9 +162,9 @@ internal fun DataTablePage(model: DemoModel) {
         if (showSearch) {
             {
                 OreTextField(
-                    value = filter,
-                    onValueChange = { filter = it },
-                    modifier = Modifier.weight(1f),
+                    value = model.dataTableFilter,
+                    onValueChange = { model.dataTableFilter = it },
+                    modifier = Modifier.weight(1f).demoBounds(model, "datatable-search"),
                     placeholder = model.tr("Filter services...", "筛选服务..."),
                     leadingIcon = { OreIcon(OreGlyph.MagnifyingGlass) },
                 )
@@ -184,7 +180,7 @@ internal fun DataTablePage(model: DemoModel) {
 
     val activeSort = if (sortable) sort else null
     val apiTag =
-        when (selectionMode) {
+        when (model.dataTableSelectionMode) {
             0 -> "OreDataTable"
             1 -> "OreSingleSelectDataTable"
             else -> "OreMultiSelectDataTable"
@@ -207,9 +203,9 @@ internal fun DataTablePage(model: DemoModel) {
                     model.tr("Single select", "单选"),
                     model.tr("Multi select", "多选"),
                 ),
-            selectedIndex = selectionMode,
-            onSelectionChange = { selectionMode = it },
-            modifier = Modifier.fillMaxWidth(),
+            selectedIndex = model.dataTableSelectionMode,
+            onSelectionChange = { model.dataTableSelectionMode = it },
+            modifier = Modifier.fillMaxWidth().demoBounds(model, "datatable-mode"),
         )
         Row(
             Modifier.fillMaxWidth(),
@@ -220,18 +216,18 @@ internal fun DataTablePage(model: DemoModel) {
             OreCheckbox(
                 showSelectionBar,
                 { showSelectionBar = it },
-                enabled = selectionMode != 0,
+                enabled = model.dataTableSelectionMode != 0,
                 label = model.tr("Selection bar", "已选栏"),
             )
             OreCheckbox(sortable, { sortable = it }, label = model.tr("Header sort", "表头排序"))
         }
-        when (selectionMode) {
+        when (model.dataTableSelectionMode) {
             0 ->
                 OreDataTable(
                     items = filtered,
                     columns = columns,
                     key = { it.id },
-                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    modifier = Modifier.fillMaxWidth().weight(1f).demoBounds(model, "datatable-table"),
                     sort = activeSort,
                     onSortChange = { sort = it },
                     toolbar = toolbarSlot,
@@ -241,16 +237,16 @@ internal fun DataTablePage(model: DemoModel) {
                     items = filtered,
                     columns = columns,
                     key = { it.id },
-                    selectedKey = singleSelected,
-                    onSelectionChange = { singleSelected = it },
-                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    selectedKey = model.dataTableSingleSelected,
+                    onSelectionChange = { model.dataTableSingleSelected = it },
+                    modifier = Modifier.fillMaxWidth().weight(1f).demoBounds(model, "datatable-table"),
                     sort = activeSort,
                     onSortChange = { sort = it },
                     toolbar = toolbarSlot,
                     selectionActions =
                         if (showSelectionBar) {
                             { selectedKey, clear ->
-                                val isPaused = selectedKey != null && selectedKey in pausedIds
+                                val isPaused = selectedKey != null && selectedKey in model.dataTablePaused
                                 OreButton(
                                     if (isPaused) model.tr("Resume", "恢复") else model.tr("Pause", "暂停"),
                                     { selectedKey?.let { togglePaused(listOf(it)) } },
@@ -282,7 +278,7 @@ internal fun DataTablePage(model: DemoModel) {
                     items = filtered,
                     columns = columns,
                     key = { it.id },
-                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    modifier = Modifier.fillMaxWidth().weight(1f).demoBounds(model, "datatable-table"),
                     selectedKeys = model.dataTableSelected,
                     onSelectionChange = { model.dataTableSelected = it },
                     sort = activeSort,
@@ -291,10 +287,11 @@ internal fun DataTablePage(model: DemoModel) {
                     batchActions =
                         if (showSelectionBar) {
                             { count, clear ->
-                                val allPaused = count > 0 && model.dataTableSelected.all { it in pausedIds }
+                                val allPaused = count > 0 && model.dataTableSelected.all { it in model.dataTablePaused }
                                 OreButton(
                                     if (allPaused) model.tr("Resume", "批量恢复") else model.tr("Pause", "批量暂停"),
                                     { togglePaused(model.dataTableSelected) },
+                                    Modifier.demoBounds(model, "datatable-pause"),
                                     enabled = count > 0,
                                     style = OreButtonStyle.InlinePrimary,
                                     leadingIcon = { OreIcon(if (allPaused) OreGlyph.Play else OreGlyph.Pause) },
