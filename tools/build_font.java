@@ -37,7 +37,7 @@ import java.util.zip.ZipFile;
 public class build_font {
     static final int PIXEL = 60; // Half of Monocraft's pixel, which is 120 units of its 1080-unit em.
     static final int SPACING = 2; // In Unifont pixels, after each glyph.
-    static final int BASELINE = 14; // Unifont rows above the baseline.
+    static final int BASELINE = 15; // Unifont rows above the baseline.
 
     static final Set<Character.UnicodeBlock> BLOCKS = Set.of(
             // Latin, Greek, Cyrillic, Armenian, Georgian
