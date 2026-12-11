@@ -269,10 +269,11 @@ fun OreIcon(
 internal fun defaultOreIconShadowColor(colors: ColorValues, color: Color): Color {
     if (color.alpha < 0.75f || color == colors[OreColors.disabledText]) return Color.Transparent
     val darkSurface = colors[OreColors.panel].luminance() < 0.35f
-    val darkShadow = colors[OreColors.frameEdge].copy(alpha = 0.62f)
+    // For now, hardcoding here is intentional.
+    val darkShadow = Color(0xFF0A090E).copy(alpha = 0.62f)
     return if (darkSurface) {
         if (color.luminance() < 0.08f) Color.White.copy(alpha = 0.38f) else darkShadow
     } else {
-        if (color.luminance() > 0.5f) darkShadow else Color.White.copy(alpha = 0.68f)
+        Color.Black.copy(alpha = 0.25f)
     }
 }
