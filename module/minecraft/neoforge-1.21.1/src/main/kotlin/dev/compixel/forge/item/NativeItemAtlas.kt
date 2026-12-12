@@ -10,6 +10,7 @@ import dev.compixel.forge.render.ScreenFrameRenderer
 import dev.compixel.host.NativeImageSource
 import dev.compixel.host.ScreenMetrics
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 import net.minecraft.client.Minecraft
 import org.jetbrains.skia.Image
 
@@ -127,13 +128,23 @@ internal class NativeItemAtlas(
                     val icon = placement.icon
                     graphics.pose().pushPose()
                     try {
-                        // The placement starts on a pixel, where the game draws its own items too.
-                        graphics.pose().translate(placement.x * units, placement.y * units, 0f)
+                        val left = placement.x * units
+                        val top = placement.y * units
                         if (icon.drawing == null) {
+                            // Give item render hooks the GUI coordinates. Only the fractional offset needs a transform.
+                            val x = left.roundToInt()
+                            val y = top.roundToInt()
+                            val dx = left - x
+                            val dy = top - y
+                            if (dx != 0f || dy != 0f) graphics.pose().translate(dx, dy, 0f)
                             // Held by the local player, as in a container slot; compass and clock models need a holder.
-                            graphics.renderItem(icon.stack, 0, 0)
-                            graphics.renderItemDecorations(font, icon.stack, 0, 0)
-                        } else icon.drawing.accept(graphics)
+                            graphics.renderItem(icon.stack, x, y)
+                            graphics.renderItemDecorations(font, icon.stack, x, y)
+                        } else {
+                            // Custom drawings expect a local origin at the top left of the icon.
+                            graphics.pose().translate(left, top, 0f)
+                            icon.drawing.accept(graphics)
+                        }
                     } finally {
                         graphics.pose().popPose()
                     }

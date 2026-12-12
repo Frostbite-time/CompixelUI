@@ -122,6 +122,8 @@ abstract class ComposeScreen(
         layer.open(width, height)
     }
 
+    internal fun prepareFrame() = layer.prepare(width, height)
+
     // Compose supplies the backdrop, as on 1.20.1/1.21.1: skip the vanilla panorama, blur and
     // menu texture, but keep the deferred subtitle pass that vanilla runs here.
     override fun extractBackground(guiGraphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {

@@ -65,8 +65,10 @@ Everything — game logic, input dispatch, Compose composition/layout, Skia rend
 1. **Host sync**: checks viewport/DPI changes, window focus, color/sound schemes and resource-reload epoch.
 2. **Compose & layout**: advances `FrameClock` (held steady until the first presented frame so initial setup never eats entrance animations), drives `UiSession` layout and updates container slot state.
 3. **Native image preparation**: draws visible item atlas pages, tooltips and `NativeDrawing`s off-screen on the game thread within per-frame budgets; GPU backends share textures directly and idle frames reuse caches.
-4. **Record & present**: re-records and rasterizes a `RecordedFrame` only when content changes, then composites into Minecraft's active graphics context (OpenGL restores vanilla state; Vulkan reuses the game's device and queues). Container screens sync slot coordinates before `super.render` so recipe viewers and carried items layer accurately.
+4. **Record & present**: re-records and rasterizes a `RecordedFrame` only when content changes, then composites into Minecraft's active graphics context (OpenGL restores vanilla state; Vulkan reuses the game's device and queues). Container screens sync slot coordinates before native background and slot hooks run.
 5. **Post-frame flush**: updates IME cursor rects (26.x), plays deduplicated sounds, drains `gameThread.post` work and executes deferred close/URI actions.
+
+`ComposeScreen`, `ComposeMenuScreen` and `ComposeInventoryScreen` prepare their frame in `ScreenEvent.Render.Pre` so animations applied during screen rendering stay out of cached native images. The screen presents that frame in its normal draw order. Direct calls that skip the event prepare on demand. HUD layers prepare and present in their own layer callback, even when no screen is open.
 
 Recorded Compose frames retain references to off-screen GPU images, and the renderer waits until all references clear before releasing underlying textures.
 

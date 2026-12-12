@@ -115,6 +115,8 @@ abstract class ComposeScreen(
         layer.open(width, height)
     }
 
+    internal fun prepareFrame(graphics: GuiGraphics) = layer.prepare(graphics, width, height)
+
     override fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
         layer.render(guiGraphics, width, height)
         // Widgets from screen initialization events draw above Compose; the vanilla backdrop is not drawn.

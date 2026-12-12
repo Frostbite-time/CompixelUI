@@ -199,7 +199,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
         )
     }
 
-    override fun render(graphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
+    internal fun prepareFrame(graphics: GuiGraphics) {
         updateViewport()
         if (!isUiWindowFocused() || !inventory.interactionsEnabled || sendingAction()) cancelInteraction()
         mirrorDrag()
@@ -207,6 +207,11 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
         // Lay out before the native background hooks, so they see this frame's container geometry.
         layer.prepare(graphics, width, height)
         updateSlotCoordinates()
+    }
+
+    override fun render(graphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {
+        // Direct render calls can bypass NeoForge's screen pre-event.
+        if (!layer.framePrepared) prepareFrame(graphics)
         // Preserve native render hooks used by recipe overlays and other container integrations.
         super.render(graphics, mouseX, mouseY, partialTick)
         inventory.overlay(graphics, mouseX, mouseY, drawCursor = false)

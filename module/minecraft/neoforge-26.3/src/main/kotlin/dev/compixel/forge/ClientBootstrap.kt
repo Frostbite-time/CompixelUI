@@ -12,12 +12,14 @@ import dev.compixel.forge.theme.SoundSchemeReloadListener
 import dev.compixel.ui.ore.theme.OreDesign
 import net.minecraft.resources.Identifier
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener
+import net.neoforged.bus.api.EventPriority
 import net.neoforged.bus.api.IEventBus
 import net.neoforged.fml.ModContainer
 import net.neoforged.neoforge.client.event.AddClientReloadListenersEvent
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent
 import net.neoforged.neoforge.client.event.ClientTickEvent
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent
+import net.neoforged.neoforge.client.event.ScreenEvent
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory
 import net.neoforged.neoforge.common.NeoForge
 
@@ -37,6 +39,7 @@ internal object ClientBootstrap {
         NeoForge.EVENT_BUS.addListener(FrameRetirement::shutdown)
         NeoForge.EVENT_BUS.addListener(::tick)
         NeoForge.EVENT_BUS.addListener(::leaveWorld)
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ::prepareScreen)
         // The warm-up takes one step in each frame a screen draws; in the world, the exit layer gives it its frames.
         NeoForge.EVENT_BUS.addListener(::warmUp)
         modEventBus.addListener(::registerReloadListeners)
@@ -61,10 +64,17 @@ internal object ClientBootstrap {
     private fun registerLayers(event: RegisterGuiLayersEvent) =
         event.registerAboveAll(CompixelGuiLayers.SCREEN_EXITS, ScreenExits)
 
-    // HUD layers publish their content's state once per client tick; covered screens and exits follow their menus.
-    private fun warmUp(event: net.neoforged.neoforge.client.event.ScreenEvent.Render.Post) =
-        ClientWarmup.frame(event.guiGraphics)
+    // Capture native images before screen animations can affect their cached pixels.
+    private fun prepareScreen(event: ScreenEvent.Render.Pre) {
+        when (val screen = event.screen) {
+            is ComposeScreen -> screen.prepareFrame()
+            is ComposeInventoryScreen<*> -> screen.prepareFrame()
+        }
+    }
 
+    private fun warmUp(event: ScreenEvent.Render.Post) = ClientWarmup.frame(event.guiGraphics)
+
+    // HUD layers publish their content's state once per client tick; covered screens and exits follow their menus.
     private fun tick(event: ClientTickEvent.Post) {
         tickHudLayers()
         CoveredScreens.tick()

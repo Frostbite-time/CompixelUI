@@ -196,12 +196,10 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
         )
     }
 
-    // As on 1.20.1/1.21.1, Compose supplies the container backdrop: skip the vanilla dimming,
-    // but keep the deferred subtitle pass that vanilla runs here. The frame is laid out here,
-    // so the background event that follows already sees this frame's container geometry.
+    // Keep vanilla's deferred subtitles and supply slot geometry even when a caller skips ScreenEvent.Render.Pre.
     override fun extractBackground(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
         Minecraft.getInstance().gui.extractDeferredSubtitles()
-        prepareFrame()
+        if (!layer.framePrepared) prepareFrame()
     }
 
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
@@ -212,7 +210,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
         inventory.overlay(graphics, mouseX, mouseY, drawCursor = false)
     }
 
-    private fun prepareFrame() {
+    internal fun prepareFrame() {
         updateViewport()
         if (!isUiWindowFocused() || !inventory.interactionsEnabled || sendingAction()) cancelInteraction()
         mirrorDrag()

@@ -14,8 +14,10 @@ import net.minecraftforge.client.ConfigScreenHandler
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent
 import net.minecraftforge.client.event.RegisterClientReloadListenersEvent
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent
+import net.minecraftforge.client.event.ScreenEvent
 import net.minecraftforge.common.MinecraftForge
 import net.minecraftforge.event.TickEvent
+import net.minecraftforge.eventbus.api.EventPriority
 import net.minecraftforge.eventbus.api.IEventBus
 import net.minecraftforge.fml.ModLoadingContext
 
@@ -32,6 +34,7 @@ internal object ClientBootstrap {
         MinecraftForge.EVENT_BUS.addListener(dev.compixel.forge.sync.ClientMenuSync::tick)
         MinecraftForge.EVENT_BUS.addListener(::tick)
         MinecraftForge.EVENT_BUS.addListener(::leaveWorld)
+        MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, ::prepareScreen)
         // The warm-up takes one step in each frame a screen draws; in the world, the exit layer gives it its frames.
         MinecraftForge.EVENT_BUS.addListener(::warmUp)
         modEventBus.addListener(::registerReloadListeners)
@@ -54,10 +57,17 @@ internal object ClientBootstrap {
     private fun registerOverlays(event: RegisterGuiOverlaysEvent) =
         event.registerAboveAll(CompixelGuiLayers.SCREEN_EXITS.path, ScreenExits)
 
-    // HUD layers publish their content's state once per client tick; covered screens and exits follow their menus.
-    private fun warmUp(event: net.minecraftforge.client.event.ScreenEvent.Render.Post) =
-        ClientWarmup.frame(event.guiGraphics)
+    // Capture native images before screen animations can affect their cached pixels.
+    private fun prepareScreen(event: ScreenEvent.Render.Pre) {
+        when (val screen = event.screen) {
+            is ComposeScreen -> screen.prepareFrame(event.guiGraphics)
+            is ComposeInventoryScreen<*> -> screen.prepareFrame(event.guiGraphics)
+        }
+    }
 
+    private fun warmUp(event: ScreenEvent.Render.Post) = ClientWarmup.frame(event.guiGraphics)
+
+    // HUD layers publish their content's state once per client tick; covered screens and exits follow their menus.
     private fun tick(event: TickEvent.ClientTickEvent) {
         if (event.phase != TickEvent.Phase.END) return
         tickHudLayers()

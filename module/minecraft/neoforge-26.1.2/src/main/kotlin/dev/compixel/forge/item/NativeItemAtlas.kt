@@ -12,6 +12,7 @@ import dev.compixel.host.NativeImageSource
 import dev.compixel.host.ScreenMetrics
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.ceil
+import kotlin.math.roundToInt
 import net.minecraft.client.Minecraft
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
@@ -148,13 +149,23 @@ internal class NativeItemAtlas(
                     val drawing = icon.drawing
                     graphics.pose().pushMatrix()
                     try {
-                        // The placement starts on a pixel, where the game draws its own items too.
-                        graphics.pose().translate(placement.x * 16f / imageSize, placement.y * 16f / imageSize)
+                        val left = placement.x * 16f / imageSize
+                        val top = placement.y * 16f / imageSize
                         if (drawing == null) {
+                            // Give item render hooks the GUI coordinates. Only the fractional offset needs a transform.
+                            val x = left.roundToInt()
+                            val y = top.roundToInt()
+                            val dx = left - x
+                            val dy = top - y
+                            if (dx != 0f || dy != 0f) graphics.pose().translate(dx, dy)
                             // Held by the local player, as in a container slot; compass and clock models need a holder.
-                            graphics.item(icon.stack, 0, 0)
-                            graphics.itemDecorations(font, icon.stack, 0, 0)
-                        } else drawing.accept(graphics)
+                            graphics.item(icon.stack, x, y)
+                            graphics.itemDecorations(font, icon.stack, x, y)
+                        } else {
+                            // Custom drawings expect a local origin at the top left of the icon.
+                            graphics.pose().translate(left, top)
+                            drawing.accept(graphics)
+                        }
                     } finally {
                         graphics.pose().popMatrix()
                     }
