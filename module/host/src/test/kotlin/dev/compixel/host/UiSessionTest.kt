@@ -299,6 +299,32 @@ class UiSessionTest {
     }
 
     @Test
+    fun `a native focus transfer cancels preedit and leaves the scene interactive`() {
+        val state = TextFieldState()
+        UiSession(Viewport(320, 120)) { BasicTextField(state, Modifier.fillMaxSize()) }
+            .use { session ->
+                fun click() {
+                    session.pointer(PointerInput(PointerAction.PRESS, 10f, 10f, MouseButton.LEFT))
+                    session.pointer(PointerInput(PointerAction.RELEASE, 10f, 10f, MouseButton.LEFT))
+                }
+                session.frame(1_000_000)?.close()
+                click()
+                session.frame(2_000_000)?.close()
+                assertTrue(session.commitText("keep"))
+                assertTrue(session.setComposingText(ComposingText("draft", 5)))
+                session.releaseKeyboardFocus()
+                assertFalse(session.hasTextInputFocus)
+                assertFalse(session.commitText("elsewhere"))
+                assertEquals("keep", state.text.toString())
+                session.frame(3_000_000)?.close()
+                assertFalse(session.textInputFocused)
+                click()
+                session.frame(4_000_000)?.close()
+                assertTrue(session.commitText("back"))
+            }
+    }
+
+    @Test
     fun `window blur cancels input until refocused and clicked again`() {
         val value = mutableStateOf(TextFieldValue(""))
         UiSession(Viewport(320, 120)) {

@@ -123,6 +123,14 @@ class UiSession(
         bridge.setFocused(focused)
     }
 
+    internal val hasKeyboardFocus: Boolean
+        get() = !closed.get() && bridge.hasKeyboardFocus
+
+    internal fun releaseKeyboardFocus() {
+        checkOpen()
+        bridge.releaseKeyboardFocus()
+    }
+
     fun pointer(event: PointerInput): Boolean {
         checkOpen()
         return bridge.pointer(event)

@@ -109,6 +109,28 @@ internal class PreviewAcceptance(
             script.act("click the field while composing") { click(control("profile")) }
             script.until("the click discarded the composition") { model { query }.isEmpty() }
         }
+        script.act("transfer editor focus to a native overlay") {
+            val editor = checkNotNull(screen.focused)
+            check(editor.isFocused && screen.hasTextInputFocus)
+            screen.setFocused(editor)
+            check(screen.hasTextInputFocus)
+            editor.setFocused(false)
+            screen.setFocused(null)
+            check(!screen.hasTextInputFocus && !editor.isFocused)
+            // A viewer restoring its saved listener must not revive the editor.
+            editor.setFocused(true)
+            screen.setFocused(editor)
+            check(screen.focused == null && !screen.charTyped('x', 0))
+        }
+        script.until("the overlay owns input") {
+            !screen.hasTextInputFocus &&
+                model { query }.isEmpty() &&
+                (!SuitePlatform.preeditSupported || !SuitePlatform.textInputOpen(screen))
+        }
+        script.act("return to the profile field") { click(control("profile")) }
+        script.until("the field reclaimed keyboard input") {
+            screen.focused?.isFocused == true && screen.hasTextInputFocus && SuitePlatform.textInputOpen(screen)
+        }
         script.act("type supplementary Unicode text") { TEXT.forEach { screen.charTyped(it, 0) } }
         script.until("the typed text reached the field") { model { query } == TEXT }
         script.act("select all and delete") {

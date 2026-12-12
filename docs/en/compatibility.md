@@ -64,5 +64,6 @@ CompixelUI automatically follows Minecraft's active graphics API (OpenGL, or Vul
 ## Keyboard, IME & third-party mods
 
 - **Text input & IME**: keys and punctuation respect the active keyboard layout with selection and clipboard support. On `26.x`, focused fields hook directly into Minecraft's native text input with inline IME preedit composition; on `1.20.1` and `1.21.1`, composition appears in the OS IME candidate window.
+- **Keyboard focus** — When a Compose control has focus, `Screen.getFocused()` returns a shared `GuiEventListener` for that screen. Native widgets and recipe viewers can take focus from buttons, sliders, text fields and custom focusable controls. Only text input activates IME handling and suppresses inventory shortcuts. A focus transfer cancels uncommitted IME composition.
 - **Recipe viewers & other mods**: container screens preserve vanilla `AbstractContainerScreen` hooks for JEI / REI / EMI and inventory extensions; widgets added by other mods render above Compose content and receive input first.
 - **Dedicated servers**: safe to install on physical servers — server execution never touches client graphics or Compose classes.

@@ -54,6 +54,7 @@ abstract class ComposeScreen(
             design = design,
             nativeDrawingOptions = nativeDrawingOptions,
             windowFocused = { isUiWindowFocused() },
+            screen = this,
             contentState = contentState,
             closeHost = ::onClose,
             openColorEditor = { Minecraft.getInstance().setScreen(ColorEditorScreen(this, design)) },
@@ -135,7 +136,7 @@ abstract class ComposeScreen(
             setFocused(child)
             return true
         }
-        setFocused(null)
+        if (focused.isNativeWidget) setFocused(null)
         return layer.handled(layer.press(mouseX, mouseY, button))
     }
 
@@ -166,15 +167,20 @@ abstract class ComposeScreen(
     // A focused widget, otherwise Compose, gets keys and text first. What they leave reaches vanilla
     // handling (Escape, focus navigation); an unconsumed event returns false, so its Post event fires.
     override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean =
-        focused == null && layer.handled(layer.keyPressed(keyCode, scanCode, modifiers)) ||
+        !focused.isNativeWidget && layer.handled(layer.keyPressed(keyCode, scanCode, modifiers)) ||
             super.keyPressed(keyCode, scanCode, modifiers)
 
     override fun keyReleased(keyCode: Int, scanCode: Int, modifiers: Int): Boolean =
-        focused == null && layer.handled(layer.keyReleased(keyCode, scanCode, modifiers)) ||
+        !focused.isNativeWidget && layer.handled(layer.keyReleased(keyCode, scanCode, modifiers)) ||
             super.keyReleased(keyCode, scanCode, modifiers)
 
     override fun charTyped(codePoint: Char, modifiers: Int): Boolean =
-        focused == null && layer.handled(layer.charTyped(codePoint)) || super.charTyped(codePoint, modifiers)
+        !focused.isNativeWidget && layer.handled(layer.charTyped(codePoint)) || super.charTyped(codePoint, modifiers)
+
+    override fun setFocused(listener: GuiEventListener?) {
+        if (listener is ComposeFocusProxy && (!listener.isFocused || listener === focused)) return
+        super.setFocused(listener)
+    }
 
     override fun onClose() {
         Minecraft.getInstance().setScreen(parent)

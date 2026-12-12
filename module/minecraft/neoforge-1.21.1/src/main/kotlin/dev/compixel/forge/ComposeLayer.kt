@@ -60,6 +60,7 @@ internal class ComposeLayer(
     design: UiDesign = OreDesign(),
     private val nativeDrawingOptions: NativeDrawingOptions = NativeDrawingOptions(),
     windowFocused: () -> Boolean,
+    screen: Screen? = null,
     /** Runs after each frame's layout and before its drawing; true when it changed state the content reads. */
     prepareFrameContent: () -> Boolean = { false },
     /** The content's game state, opened before each session composes and closed with it. */
@@ -83,6 +84,12 @@ internal class ComposeLayer(
         openColorEditor,
         content,
     ) {
+    private val focusProxy = screen?.let { ComposeFocusProxy(it, ::releaseKeyboardFocus) }
+
+    override fun syncKeyboardFocus(focused: Boolean) {
+        focusProxy?.sync(focused)
+    }
+
     private val logger = LogUtils.getLogger()
     private val itemMailbox = NativeImageMailbox<ItemIcon> { it.id }
     private val drawingMailbox = NativeImageMailbox<NativeDrawing> { it.id }

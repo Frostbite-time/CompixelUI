@@ -226,6 +226,21 @@ class SceneBridge(
         dirty.set(true)
     }
 
+    /** The active scene layer has a focused control. Its root is a non-focusable group. */
+    val hasKeyboardFocus: Boolean
+        get() {
+            checkOpen()
+            return info.isWindowFocused && scene.focusManager.hasFocus
+        }
+
+    /** A native control took keyboard focus. Keep the window, scene lifecycle and pointer gestures active. */
+    fun releaseKeyboardFocus() = running {
+        if (!hasKeyboardFocus) return@running
+        textInput.setComposing(null)
+        scene.focusManager.releaseFocus()
+        textInput.stopInput()
+    }
+
     fun setFocused(focused: Boolean) = running {
         checkOpen()
         if (info.isWindowFocused == focused) return@running

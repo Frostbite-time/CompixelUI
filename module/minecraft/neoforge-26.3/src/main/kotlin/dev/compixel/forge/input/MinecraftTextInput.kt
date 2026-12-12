@@ -34,7 +34,7 @@ internal class MinecraftTextInput : HostTextInput.Target {
     fun preedit(session: UiSession?, event: PreeditEvent?): Boolean =
         input.setComposingText(session, event.toComposingText())
 
-    fun beforePress(session: UiSession?) = input.discard(session)
+    fun discardComposition(session: UiSession?) = input.discard(session)
 
     fun close() = input.close()
 

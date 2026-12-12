@@ -56,6 +56,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
             nativeDrawingOptions = nativeDrawingOptions,
             design = design,
             windowFocused = { isUiWindowFocused() },
+            screen = this,
             prepareFrameContent = { inventory.refreshAfterLayout() },
             contentState = contentState,
             closeHost = ::onClose,
@@ -278,7 +279,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
             setFocused(child)
             return true
         }
-        setFocused(null)
+        if (focused.isNativeWidget) setFocused(null)
         val area = inventory.areaBounds()
         val outside = area != null && (x < area.left || x >= area.right || y < area.top || y >= area.bottom)
         nativePress = !sendingAction() && inventory.interactionsEnabled && (inventory.slotAt(x, y) >= 0 || outside)
@@ -356,6 +357,10 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
         }
         if (hasTextInputFocus || !inventory.interactionsEnabled || sendingAction())
             return layer.handled(layer.keyPressed(keyCode, scanCode, modifiers)) || closeOnEscape(keyCode)
+        // Give the focused control first use of navigation while retaining vanilla inventory shortcuts.
+        if (focused is ComposeFocusProxy && isFocusNavigationKey(keyCode))
+            return layer.handled(layer.keyPressed(keyCode, scanCode, modifiers)) ||
+                super.keyPressed(keyCode, scanCode, modifiers)
         return super.keyPressed(keyCode, scanCode, modifiers) ||
             layer.handled(layer.keyPressed(keyCode, scanCode, modifiers))
     }
@@ -376,6 +381,11 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
 
     private fun sendingAction() =
         (container as? dev.compixel.forge.sync.SyncedMenu)?.menuSync()?.isSendingAction() == true
+
+    override fun setFocused(listener: GuiEventListener?) {
+        if (listener is ComposeFocusProxy && (!listener.isFocused || listener === focused)) return
+        super.setFocused(listener)
+    }
 
     override fun onClose() {
         cancelInteraction()

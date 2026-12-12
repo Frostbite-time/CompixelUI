@@ -58,6 +58,7 @@ abstract class ComposeScreen(
             design = design,
             nativeDrawingOptions = nativeDrawingOptions,
             windowFocused = { isUiWindowFocused() },
+            screen = this,
             contentState = contentState,
             closeHost = ::onClose,
             openColorEditor = { Minecraft.getInstance().gui.setScreen(ColorEditorScreen(this, design)) },
@@ -148,7 +149,7 @@ abstract class ComposeScreen(
             setFocused(child)
             return true
         }
-        setFocused(null)
+        if (focused.isNativeWidget) setFocused(null)
         return layer.handled(layer.press(event.x(), event.y(), event.button()))
     }
 
@@ -179,23 +180,22 @@ abstract class ComposeScreen(
     // A focused widget, otherwise Compose, gets keys and text first. What they leave reaches vanilla
     // handling (Escape, focus navigation); an unconsumed event returns false, so its Post event fires.
     override fun keyPressed(event: KeyEvent): Boolean =
-        focused == null && layer.handled(layer.keyPressed(event)) || super.keyPressed(event)
+        !focused.isNativeWidget && layer.handled(layer.keyPressed(event)) || super.keyPressed(event)
 
     override fun keyReleased(event: KeyEvent): Boolean =
-        focused == null && layer.handled(layer.keyReleased(event)) || super.keyReleased(event)
+        !focused.isNativeWidget && layer.handled(layer.keyReleased(event)) || super.keyReleased(event)
 
     override fun charTyped(event: CharacterEvent): Boolean =
-        focused == null && layer.handled(layer.charTyped(event)) || super.charTyped(event)
+        !focused.isNativeWidget && layer.handled(layer.charTyped(event)) || super.charTyped(event)
 
-    // IME support (26.x only; see MinecraftTextInput): a focused widget manages Minecraft's text input and
-    // Compose reclaims it afterwards, while input method composition goes where typed text goes.
     override fun setFocused(listener: GuiEventListener?) {
+        if (listener is ComposeFocusProxy && (!listener.isFocused || listener === focused)) return
         super.setFocused(listener)
-        layer.nativeFocusChanged(listener != null)
+        layer.nativeFocusChanged(listener.isNativeWidget)
     }
 
     override fun preeditUpdated(event: PreeditEvent?): Boolean =
-        focused == null && layer.handled(layer.preedit(event)) || super.preeditUpdated(event)
+        !focused.isNativeWidget && layer.handled(layer.preedit(event)) || super.preeditUpdated(event)
 
     override fun onClose() {
         // Gui owns both the parent-screen and return-to-game transitions.

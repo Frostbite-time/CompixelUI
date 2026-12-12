@@ -4,7 +4,9 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicTextField
@@ -15,6 +17,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
@@ -164,6 +169,13 @@ class UiLayerTest {
         var currentColorSchemes = ColorSchemes.Empty
         var currentSoundSchemes = SoundSchemes.Empty
         val warnings = mutableListOf<String>()
+        var keyboardFocus = false
+
+        override fun syncKeyboardFocus(focused: Boolean) {
+            keyboardFocus = focused
+        }
+
+        fun transferFocus() = releaseKeyboardFocus()
 
         override val thread = UiThread.current()
 
@@ -580,6 +592,52 @@ class UiLayerTest {
         assertTrue(System.nanoTime() - started >= 140_000_000L, "The screen closed before its popup faded")
         assertTrue(drawn.any { it > 0f && it < 1f }, "The popup did not fade: $drawn")
         layer.close()
+    }
+
+    @Test
+    fun `keyboard focus follows non-text controls across navigation and native transfers`() {
+        val request = FocusRequester()
+        val focused = BooleanArray(2)
+        val layer =
+            TestLayer(state()) {
+                Row {
+                    repeat(2) { index ->
+                        val modifier = if (index == 0) Modifier.focusRequester(request) else Modifier
+                        Box(modifier.size(30.dp).onFocusChanged { focused[index] = it.isFocused }.focusable())
+                    }
+                }
+            }
+        fun tab(backward: Boolean = false) {
+            val press = KeyInput(UiKey.TAB, true, Modifiers(shift = backward))
+            assertTrue(layer.handled(layer.key(press)))
+            layer.handled(layer.key(press.copy(pressed = false)))
+        }
+        layer.open(200, 100)
+        try {
+            layer.render(Unit, 200, 100)
+            assertFalse(layer.keyboardFocus)
+            tab()
+            assertTrue(layer.keyboardFocus)
+            assertTrue(focused[0])
+            assertFalse(layer.hasTextInputFocus)
+            tab()
+            assertTrue(focused[1])
+            tab(backward = true)
+            assertTrue(focused[0])
+            layer.transferFocus()
+            assertFalse(focused.any { it })
+            layer.render(Unit, 200, 100)
+            assertFalse(layer.keyboardFocus)
+            request.requestFocus()
+            layer.render(Unit, 200, 100)
+            assertTrue(layer.keyboardFocus)
+            assertFalse(layer.hasTextInputFocus)
+            layer.suspend()
+            assertFalse(layer.keyboardFocus)
+            assertFalse(focused.any { it })
+        } finally {
+            layer.close()
+        }
     }
 
     @Test

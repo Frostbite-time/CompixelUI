@@ -220,8 +220,19 @@ abstract class UiLayer<G, D>(
     /** Runs after each prepared frame, for example to follow the focused text field with the platform's text input. */
     protected open fun afterFrame(session: UiSession, metrics: ScreenMetrics) {}
 
-    /** Runs before a pointer press reaches Compose. */
-    protected open fun beforePress(session: UiSession?) {}
+    /** Mirrors the focused Compose control to a host that shares keyboard focus with native controls. */
+    protected open fun syncKeyboardFocus(focused: Boolean) {}
+
+    /** Discards an unconfirmed composition before a press or a transfer to another control. */
+    protected open fun discardComposition(session: UiSession?) {}
+
+    /** Called by the host when a native control takes keyboard focus from Compose. */
+    protected fun releaseKeyboardFocus() {
+        heldKeys.clear()
+        characters.reset()
+        discardComposition(session)
+        session?.releaseKeyboardFocus()
+    }
 
     /**
      * Runs when the session stops taking input: first when the layer closes, and when the host is covered or closes
@@ -445,7 +456,10 @@ abstract class UiLayer<G, D>(
                 frameProfiler.measureCpu(CpuPhase.FRAME_RELEASE) { it.close() }
             }
         }
-        frameProfiler.measureCpu(CpuPhase.HOST) { afterFrame(active, current) }
+        frameProfiler.measureCpu(CpuPhase.HOST) {
+            syncKeyboardFocus(active.hasKeyboardFocus)
+            afterFrame(active, current)
+        }
         return current
     }
 
@@ -491,13 +505,15 @@ abstract class UiLayer<G, D>(
      * nothing more from the event.
      */
     fun handled(consumed: Boolean): Boolean {
+        // Another input event can reach a native overlay before the next frame.
+        syncKeyboardFocus(session?.hasKeyboardFocus == true)
         contentState.runTasks()
         runRequests()
         return consumed || !contentState.isOpen
     }
 
     fun press(x: Double, y: Double, button: MouseButton?): Boolean {
-        beforePress(session)
+        discardComposition(session)
         return pointer(PointerAction.PRESS, x, y, button)
     }
 
@@ -547,6 +563,7 @@ abstract class UiLayer<G, D>(
             prepared = null
             frameProfiler?.endFrame()
         }
+        syncKeyboardFocus(false)
         beforeClose()
         closeRequested = false // A request ends with the session that made it.
         editorRequested = false
@@ -664,6 +681,7 @@ abstract class UiLayer<G, D>(
         windowFocus = now
         if (!now) dismissTransient()
         session?.setFocused(now)
+        if (!now) syncKeyboardFocus(false)
     }
 
     private fun pointer(

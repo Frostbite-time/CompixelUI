@@ -58,6 +58,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
             nativeDrawingOptions = nativeDrawingOptions,
             design = design,
             windowFocused = { isUiWindowFocused() },
+            screen = this,
             prepareFrameContent = { inventory.refreshAfterLayout() },
             contentState = contentState,
             closeHost = ::onClose,
@@ -293,7 +294,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
             setFocused(child)
             return true
         }
-        setFocused(null)
+        if (focused.isNativeWidget) setFocused(null)
         val area = inventory.areaBounds()
         val outside = area != null && (x < area.left || x >= area.right || y < area.top || y >= area.bottom)
         nativePress = !sendingAction() && inventory.interactionsEnabled && (inventory.slotAt(x, y) >= 0 || outside)
@@ -370,6 +371,9 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
         }
         if (hasTextInputFocus || !inventory.interactionsEnabled || sendingAction())
             return layer.handled(layer.keyPressed(event)) || closeOnEscape(event)
+        // Give the focused control first use of navigation while retaining vanilla inventory shortcuts.
+        if (focused is ComposeFocusProxy && isFocusNavigationKey(event.key()))
+            return layer.handled(layer.keyPressed(event)) || super.keyPressed(event)
         return super.keyPressed(event) || layer.handled(layer.keyPressed(event))
     }
 
@@ -379,11 +383,10 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
     override fun charTyped(event: CharacterEvent): Boolean =
         focused?.charTyped(event) == true || layer.handled(layer.charTyped(event))
 
-    // IME support (26.x only; see MinecraftTextInput): a focused widget manages Minecraft's text input and
-    // Compose reclaims it afterwards, while input method composition goes where typed text goes.
     override fun setFocused(listener: GuiEventListener?) {
+        if (listener is ComposeFocusProxy && (!listener.isFocused || listener === focused)) return
         super.setFocused(listener)
-        layer.nativeFocusChanged(listener != null)
+        layer.nativeFocusChanged(listener.isNativeWidget)
     }
 
     override fun preeditUpdated(event: PreeditEvent?): Boolean =
