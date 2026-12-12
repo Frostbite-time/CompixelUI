@@ -83,32 +83,6 @@ class OreThemeTest {
         assertSame(OreTextContextMenu, menu)
     }
 
-    @Test
-    fun `OreTheme defaults to Compixel pixel font and exposes the bundled modern font on demand`() {
-        var pixelFont: Any? = null
-        var modernFont: Any? = null
-        var modernThemeFont: Any? = null
-        UiSession(Viewport(80, 40)) {
-                OreTheme {
-                    val defaultFamily = OreTheme.typography.body.fontFamily
-                    val fonts = OreTheme.fonts
-                    OreTheme(fontStyle = OreFontStyle.Modern) {
-                        val m = OreTheme.typography.body.fontFamily
-                        SideEffect {
-                            pixelFont = defaultFamily
-                            modernFont = fonts.modern
-                            modernThemeFont = m
-                        }
-                    }
-                }
-            }
-            .use { session -> session.frame(1_000_000_000L)?.close() }
-        assertNotNull(pixelFont)
-        assertNotNull(modernFont)
-        assertNotEquals(pixelFont, modernFont)
-        assertEquals(modernFont, modernThemeFont)
-    }
-
     private fun assertReadable(colors: ColorValues, scheme: String) {
         fun contrast(a: Color, b: Color): Float =
             (maxOf(a.luminance(), b.luminance()) + .05f) / (minOf(a.luminance(), b.luminance()) + .05f)

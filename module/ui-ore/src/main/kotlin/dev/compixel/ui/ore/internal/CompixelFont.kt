@@ -10,62 +10,40 @@ import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import org.tukaani.xz.XZInputStream
 
-/**
- * The xz-compressed fonts shipped by ui-ore:
- * - [RESOURCE_PATH] (`Compixel.ttf`): default pixel font for in-game UI.
- * - [MODERN_RESOURCE_PATH] (`CompixelModern.ttf`): squared-geometric modern font available on demand for modern display
- *   blocks and high-density panels.
- *
- * Minecraft adapters unpack both into a built-in resource pack before resource loading so resource packs can override
- * either font independently.
- */
+/** The XZ-compressed pixel font shared by Ore and Minecraft's built-in resource pack. */
 object CompixelFont {
     const val RESOURCE_PATH = "compixel:font/compixel.ttf"
-    const val MODERN_RESOURCE_PATH = "compixel:font/compixel_modern.ttf"
+    private const val BUNDLED_FONT = "/dev/compixel/ui/ore/Compixel.ttf.xz"
 
-    private val bytes by lazy { readXz("/dev/compixel/ui/ore/Compixel.ttf.xz", "Compixel") }
-    private val modernBytes by lazy { readXz("/dev/compixel/ui/ore/CompixelModern.ttf.xz", "CompixelModern") }
+    private val bytes by lazy {
+        val stream =
+            checkNotNull(CompixelFont::class.java.getResourceAsStream(BUNDLED_FONT)) {
+                "The Compixel font resource ($BUNDLED_FONT) is missing"
+            }
+        XZInputStream(BufferedInputStream(stream)).use { it.readBytes() }
+    }
 
     internal val family by lazy { FontFamily(Font("compixel-bundled", ::data)) }
-    internal val modernFamily by lazy { FontFamily(Font("compixel-modern-bundled", ::modernData)) }
 
-    /** Unpacks the default pixel font now. Adapters call this while the game loads so no screen waits for it. */
+    /** Adapters unpack the font while the game loads so no screen waits for it. */
     @JvmStatic
     fun preload() {
         data()
     }
 
-    /** Unpacks the modern squared-geometric font eagerly if a host wants zero first-frame delay. */
-    @JvmStatic
-    fun preloadModern() {
-        modernData()
-    }
-
     /** A read-only stream of the bundled pixel font, independent of any resource-pack replacement. */
     @JvmStatic fun open(): InputStream = ByteArrayInputStream(bytes)
 
-    /** A read-only stream of the bundled modern font, independent of any resource-pack replacement. */
-    @JvmStatic fun openModern(): InputStream = ByteArrayInputStream(modernBytes)
-
-    /** Writes both standard font resources inside a host's built-in resource pack and returns the pixel font path. */
+    /** Writes the pixel font to the host's cached built-in resource pack. */
     @JvmStatic
     fun unpackTo(packRoot: Path): Path {
-        val pixelFile = packRoot.resolve("assets/compixel/font/compixel.ttf")
-        Files.createDirectories(pixelFile.parent)
-        open().use { Files.copy(it, pixelFile, StandardCopyOption.REPLACE_EXISTING) }
-        val modernFile = packRoot.resolve("assets/compixel/font/compixel_modern.ttf")
-        openModern().use { Files.copy(it, modernFile, StandardCopyOption.REPLACE_EXISTING) }
-        return pixelFile
+        val file = packRoot.resolve("assets/compixel/font/compixel.ttf")
+        Files.createDirectories(file.parent)
+        open().use { Files.copy(it, file, StandardCopyOption.REPLACE_EXISTING) }
+        // The pack directory survives upgrades. Remove the font cached by earlier builds.
+        Files.deleteIfExists(file.resolveSibling("compixel_modern.ttf"))
+        return file
     }
 
-    internal fun data(): ByteArray = bytes
-
-    internal fun modernData(): ByteArray = modernBytes
-
-    private fun readXz(resource: String, name: String): ByteArray =
-        checkNotNull(CompixelFont::class.java.getResourceAsStream(resource)) {
-                "The $name font resource ($resource) is missing"
-            }
-            .let { XZInputStream(BufferedInputStream(it)) }
-            .use { it.readBytes() }
+    private fun data(): ByteArray = bytes
 }

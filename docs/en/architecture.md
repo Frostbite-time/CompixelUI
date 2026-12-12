@@ -34,7 +34,7 @@ flowchart TB
 | `render-gl`, `render-vulkan` | OpenGL and Vulkan + Skia GPU backends (the only shared modules permitted to depend on LWJGL) |
 | `compose-bridge` | Runs Compose scenes on the host UI thread and schedules native image atlases (`NativeImageAtlas`) and drawings |
 | `ui-core` | `UiDesign`, color/sound schemas and layering, ref-counted resource loading (`UiResources`), `LocalOverlayVisibility` and `CtrlOrCmd` |
-| `ui-ore` | Ore UI component library, Dark/Light & sound presets, 50 SVG icons, dual XZ-compressed fonts, metrics and color editor |
+| `ui-ore` | Ore UI component library, Dark/Light & sound presets, 50 SVG icons, the XZ-compressed Compixel pixel font, metrics and color editor |
 | `host` | `UiLayer`, `UiSession`, `gameState` / `gameThread` bridge, `ScreenTransition`, IME state and local color persistence |
 | `menu-sync` | Pure-Java server-authoritative menu sync (`SyncSchema`, `SyncMap`, `MenuAction`, rate limiting and chunked reassembly) |
 | `slot-core` | Pure-Java immutable `SlotBehavior` gesture rules and declarative `SlotTransferRoutes` |
@@ -78,7 +78,7 @@ Recorded Compose frames retain references to off-screen GPU images, and the rend
   - Deduplicates shared ICU data and XZ-compresses Skiko natives for Windows, Linux and macOS (`x64` + `arm64`); `SkikoNatives` extracts and hash-verifies only the active platform's native library before Compose starts.
   - Nests independent helper libraries with compatibility ranges from [runtime-library-ranges.properties](../../gradle/runtime-library-ranges.properties) via Jar-in-Jar so mod loaders can negotiate versions; internal-only dependencies (such as `xz`) are relocated under `dev.compixel.runtime.relocate.*`.
   - Locks exact contents via `module/runtime/bundle.lock` and checks runtime version parity at startup.
-- **Built-in fonts & SVG icons**: both XZ-compressed fonts (`compixel.ttf`, `compixel_modern.ttf`) and the 50 SVG icons unpack at startup into a hidden required built-in resource pack at the bottom of the resource stack, allowing any resource pack to override them cleanly with `F3+T` live reloads.
+- **Built-in font and SVG icons** — At startup, the adapter decompresses the Compixel pixel font (`compixel.ttf`) and writes it alongside 50 SVG icons in a hidden, required resource pack. This pack sits at the bottom of the stack so other packs can override its files. Press **F3+T** to reload them in place.
 
 ## Access Transformers & Mixin constraints
 

@@ -19,7 +19,7 @@ New to CompixelUI? Start with **Getting started**, then pick the guides you need
 | --- | --- | --- |
 | Dark/Light presets, in-game color editor, resource-pack JSON & color keys · 深浅预设、配色编辑器、资源包覆盖与色位参考 | [Color schemes](en/themes/colors.md) | [配色](zh-CN/themes/colors.md) |
 | UI sound roles, built-in schemes, `.ogg`/`.wav` packs & custom schemas · 音效角色、内置方案、资源包替换与代码覆写 | [Sound schemes](en/themes/sounds.md) | [音效方案](zh-CN/themes/sounds.md) |
-| Bitmaps, 50 SVG vector icons, dual built-in fonts & custom resource types · 图片、50 枚 SVG 图标、双内置字体与自定义资源 | [Images, icons and fonts](en/resources.md) | [图片、图标与字体](zh-CN/resources.md) |
+| Bitmaps, 50 SVG vector icons, the Compixel pixel font & custom resource types · 图片、50 枚 SVG 图标、Compixel 像素字体与自定义资源 | [Images, icons and fonts](en/resources.md) | [图片、图标与字体](zh-CN/resources.md) |
 
 ## Minecraft Integration · Minecraft 集成
 

@@ -19,7 +19,7 @@
 | `scroll` | `OreScrollbar`、`OreHorizontalScrollbar`、`OreScrollbarStyle`、`OreScrollTrack`、`OreHorizontalScrollTrack` |
 | `overlay` | `OreMenu`、`OreContextMenuArea`、`OreTextContextMenu`、`OreTooltip`、`OrePopover`、`OreToggletip`、`OreDialog`、`OreConfirmLinkDialog`、`ProvideConfirmUriHandler`、`OreWindow` |
 | `inventory` | `OreSlot`、`OreSlotGroup`、`OreSlotAmount` |
-| `theme` | `OreTheme`、`OreColors`、`OreSounds`、`OreTypography`、`OreFonts`、`OreFontStyle`、`OreMetrics`、`OreDesign` |
+| `theme` | `OreTheme`、`OreColors`、`OreSounds`、`OreTypography`、`OreMetrics`、`OreDesign` |
 | `editor` | `OreColorEditor` |
 
 ## 屏幕外壳与工作区
@@ -230,7 +230,7 @@ OreTreeView(
 
 ## 在游戏中试用全部组件
 
-在开发运行配置中加入 `development` 产物，进入游戏后按 **F8** 即可浏览全部内置组件展厅并实时切换深浅主题与字体：
+在开发运行配置中加入 `development` 产物，进入游戏后按 **F8** 即可浏览全部内置组件展厅并实时切换深浅主题：
 
 ```groovy
 localRuntime "dev.compixel:compixel-neoforge-1.21.1:${compixel_version}:development"

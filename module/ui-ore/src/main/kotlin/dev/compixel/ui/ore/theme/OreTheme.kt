@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import dev.compixel.ui.UiDesign
 import dev.compixel.ui.ore.internal.CompixelFont
@@ -26,7 +27,6 @@ private val LocalOreColors = staticCompositionLocalOf { OreColors.defaults }
 private val LocalOreSounds = staticCompositionLocalOf { OreSounds.defaults }
 private val LocalOreTypography = staticCompositionLocalOf { OreTypography() }
 private val LocalOreMetrics = staticCompositionLocalOf { OreMetrics.Standard }
-private val LocalOreFontStyle = staticCompositionLocalOf { OreFontStyle.Pixel }
 internal val LocalOreContentColor = compositionLocalOf { OreColors.defaults[OreColors.text] }
 internal val LocalOreIconShadowColor = compositionLocalOf<Color?> { null }
 internal val LocalOreIconSize = compositionLocalOf { 12.dp }
@@ -44,37 +44,19 @@ object OreTheme {
     val metrics: OreMetrics
         @Composable get() = LocalOreMetrics.current
 
-    val fontStyle: OreFontStyle
-        @Composable get() = LocalOreFontStyle.current
-
     /** Active foreground content color propagated into buttons, tabs, menus, callouts, and icon slots. */
     val contentColor: Color
         @Composable get() = LocalOreContentColor.current
 
-    /**
-     * Both built-in reloadable OreUI font families:
-     * - `fonts.pixel`: default Compixel pixel font (`compixel:font/compixel.ttf`).
-     * - `fonts.modern`: squared-geometric modern font (`compixel:font/compixel_modern.ttf`) for places that explicitly
-     *   request modern typography.
-     */
-    val fonts: OreFonts
-        @Composable
-        get() {
-            val pixel = fontResource(CompixelFont.RESOURCE_PATH, CompixelFont.family)
-            val modern = fontResource(CompixelFont.MODERN_RESOURCE_PATH, CompixelFont.modernFamily)
-            return remember(pixel, modern) { OreFonts(pixel = pixel, modern = modern) }
-        }
+    /** The Compixel pixel font, including any resource-pack override at `compixel:font/compixel.ttf`. */
+    val fontFamily: FontFamily
+        @Composable get() = fontResource(CompixelFont.RESOURCE_PATH, CompixelFont.family)
 
     val typography: OreTypography
         @Composable
         get() {
             val styles = LocalOreTypography.current
-            val activeFontStyle = LocalOreFontStyle.current
-            val font =
-                when (activeFontStyle) {
-                    OreFontStyle.Pixel -> fontResource(CompixelFont.RESOURCE_PATH, CompixelFont.family)
-                    OreFontStyle.Modern -> fontResource(CompixelFont.MODERN_RESOURCE_PATH, CompixelFont.modernFamily)
-                }
+            val font = fontFamily
             return remember(styles, font) {
                 styles.copy(
                     display = styles.display.copy(fontFamily = styles.display.fontFamily ?: font),
@@ -89,18 +71,13 @@ object OreTheme {
         }
 }
 
-/**
- * Gives [content] Ore's [colors], [sounds], [typography], [metrics], and [fontStyle]: its controls, text selection and
- * text-field menus. By default [fontStyle] is [OreFontStyle.Pixel] (Compixel); wrap specific modern sections with
- * `OreTheme(fontStyle = OreFontStyle.Modern)` or read `OreTheme.fonts.modern` directly.
- */
+/** Applies Ore's [colors], [sounds], [typography] and [metrics] to [content], including text selection and menus. */
 @Composable
 fun OreTheme(
     colors: ColorValues = OreTheme.colors,
     sounds: SoundValues = OreTheme.sounds,
     typography: OreTypography = LocalOreTypography.current,
     metrics: OreMetrics = LocalOreMetrics.current,
-    fontStyle: OreFontStyle = LocalOreFontStyle.current,
     content: @Composable () -> Unit,
 ) {
     require(colors.schema === OreColors) { "OreTheme needs Ore colors, not ${colors.schema}" }
@@ -111,7 +88,6 @@ fun OreTheme(
         LocalOreSounds provides sounds,
         LocalOreTypography provides typography,
         LocalOreMetrics provides metrics,
-        LocalOreFontStyle provides fontStyle,
         LocalOreContentColor provides colors[OreColors.text],
         LocalOreIconShadowColor provides null,
         LocalOreIconSize provides 12.dp,

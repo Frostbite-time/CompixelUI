@@ -66,7 +66,7 @@ Interactive `runClient` and `:desktop:run` runs automatically attach a lightweig
 
 1. Launch IDEA's `runClient` (or `:desktop:run`) configuration in **Debug** mode — **JetBrains Runtime (JBR)** is recommended so adding/removing methods and lambdas reloads smoothly.
 2. After editing `@Composable`, layout or drawing code, invoke **Reload Changed Classes** (`Ctrl+F9`).
-3. Active Compose screens recompose in place on the next frame while keeping outer page state (such as the active F8 tab, theme and font).
+3. Active Compose screens recompose in place on the next frame while keeping outer page state (such as the active F8 tab, theme and language).
 
 ## 4. Automated testing
 

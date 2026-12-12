@@ -12,7 +12,7 @@ import net.minecraft.server.packs.repository.Pack
 import net.minecraft.server.packs.repository.PackSource
 import net.minecraftforge.event.AddPackFindersEvent
 
-/** Supplies the unpacked fonts and SVG icons through Minecraft's ordinary resource-pack stack. */
+/** Supplies the unpacked pixel font and SVG icons through Minecraft's ordinary resource-pack stack. */
 internal object BuiltinResources {
     fun register(event: AddPackFindersEvent) {
         if (event.packType != PackType.CLIENT_RESOURCES) return

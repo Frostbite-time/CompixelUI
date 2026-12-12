@@ -5,7 +5,6 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import dev.compixel.ui.ore.display.OreTone
-import dev.compixel.ui.ore.theme.OreFontStyle
 
 enum class Fixture {
     READY,
@@ -90,8 +89,6 @@ fun adaptiveGalleryGuiUnitsPerDp(
 class DemoModel {
     // The built-in Ore scheme the gallery shows: default or light.
     var scheme by mutableStateOf("default")
-    // Default pixel font (Compixel.ttf) or opt-in modern squared font (CompixelModern.ttf).
-    var fontStyle by mutableStateOf(OreFontStyle.Pixel)
     val itemBrowser = ItemBrowserModel()
     val bounds = mutableMapOf<String, androidx.compose.ui.geometry.Rect>()
     var locale by mutableStateOf("en_us")

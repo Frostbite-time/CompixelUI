@@ -35,7 +35,6 @@ import dev.compixel.ui.ore.overlay.OreTooltip
 import dev.compixel.ui.ore.overlay.OreTooltipMode
 import dev.compixel.ui.ore.scroll.OreScrollbar
 import dev.compixel.ui.ore.theme.OreColors
-import dev.compixel.ui.ore.theme.OreFontStyle
 import dev.compixel.ui.ore.theme.OreSounds
 import dev.compixel.ui.ore.theme.OreTheme
 import dev.compixel.ui.theme.LocalSoundPlayer
@@ -51,25 +50,13 @@ fun OreDemoScreen(
     val zh = model.locale == "zh_cn"
     val hasNative = nativeContent != null
     val allEntries = remember(hasNative) { showcaseCatalog.filter { hasNative || !it.requiresNativeItems } }
-    OreTheme(OreColors.scheme(model.scheme), fontStyle = model.fontStyle) {
+    OreTheme(OreColors.scheme(model.scheme)) {
         Box(Modifier.fillMaxSize()) {
             OreScreen(
                 "CompixelUI",
                 maxWidth = 640.dp,
                 maxHeight = 460.dp,
                 actions = {
-                    val isPixel = model.fontStyle == OreFontStyle.Pixel
-                    OreTooltip(
-                        if (isPixel) model.tr("Font: Pixel · Click to switch to Modern", "当前字体：像素体 · 点击切换现代体")
-                        else model.tr("Font: Modern · Click to switch to Pixel", "当前字体：现代体 · 点击切换像素体"),
-                        mode = OreTooltipMode.Immediate,
-                    ) {
-                        OreButton(
-                            if (isPixel) model.tr("Pixel", "像素体") else model.tr("Modern", "现代体"),
-                            { model.fontStyle = if (isPixel) OreFontStyle.Modern else OreFontStyle.Pixel },
-                            style = OreButtonStyle.InlineTonal,
-                        )
-                    }
                     val isDark = model.scheme == "default"
                     OreTooltip(
                         if (isDark) model.tr("Theme: Dark · Click to switch to Light", "当前主题：深色 · 点击切换浅色")

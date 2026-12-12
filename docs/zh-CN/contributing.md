@@ -66,7 +66,7 @@
 
 1. 以 **Debug** 模式启动 IDEA 的 `runClient`（或 `:desktop:run`）配置，推荐使用 **JetBrains Runtime (JBR)** 以支持增删方法和 Lambda。
 2. 修改 `@Composable`、布局或绘制代码后，点击 **Reload Changed Classes**（`Ctrl+F9`）。
-3. 活跃中的 Compose 界面会在下一帧原地热重组并保留页面状态（如 F8 当前页签、主题与字体）。
+3. 活跃中的 Compose 界面会在下一帧原地热重组并保留页面状态（如 F8 当前页签、主题与语言）。
 
 ## 4. 自动化测试
 

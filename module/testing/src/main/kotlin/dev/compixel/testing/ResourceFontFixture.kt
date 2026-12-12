@@ -3,22 +3,15 @@ package dev.compixel.testing
 import dev.compixel.ui.ore.internal.CompixelFont
 import java.nio.ByteBuffer
 
-/** Resource-pack fixtures: the bundled pixel and modern fonts plus smaller copies with valid SFNT checksums. */
+/** Resource-pack fixtures: the bundled pixel font and a smaller copy with valid SFNT checksums. */
 object ResourceFontFixture {
     const val PATH = CompixelFont.RESOURCE_PATH
-    const val MODERN_PATH = CompixelFont.MODERN_RESOURCE_PATH
 
     val original: ByteArray by lazy {
         CompixelFont.open().use { it.readBytes() }
     }
 
     val smaller: ByteArray by lazy { shrinkFont(original) }
-
-    val modernOriginal: ByteArray by lazy {
-        CompixelFont.openModern().use { it.readBytes() }
-    }
-
-    val modernSmaller: ByteArray by lazy { shrinkFont(modernOriginal) }
 
     private fun shrinkFont(source: ByteArray): ByteArray {
         val bytes = source.copyOf()

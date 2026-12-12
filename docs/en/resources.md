@@ -79,41 +79,18 @@ All 50 built-in icons load through the resource-pack stack at `assets/compixel/i
 - **Toggles & security (7)**: `locked`, `unlocked`, `view`, `view-off`, `pin`, `bookmark`, `star`
 - **Files & data (6)**: `folder`, `document`, `save`, `download`, `upload`, `link`
 
-## Dual built-in fonts & custom fonts
+## The built-in pixel font and custom fonts
 
-### Switching & overriding built-in fonts
+Ore uses the **Compixel** pixel font by default. To replace it, put a valid TTF or OTF file at `assets/compixel/font/compixel.ttf` in your resource pack. Keep that filename, enable the pack and press **F3+T**. Ore reads the font file directly, so no changes to Minecraft's `font/*.json` providers are needed. If the file is missing or invalid, Ore falls back to the bundled pixel font.
 
-Ore ships two independent fonts that resource packs can replace individually with any valid TTF or OTF file:
+![Compixel pixel font in Minecraft](../assets/font-pixel-en.png)
 
-| Font style | Resource path | Character |
-| --- | --- | --- |
-| `OreFontStyle.Pixel` (default) | `assets/compixel/font/compixel.ttf` | Pixel font matching Minecraft's aesthetic |
-| `OreFontStyle.Modern` | `assets/compixel/font/compixel_modern.ttf` | Squared modern sans-serif for dense tables and longer prose |
-
-| Pixel (`OreFontStyle.Pixel`) | Modern (`OreFontStyle.Modern`) |
-| :---: | :---: |
-| ![Compixel pixel font in Minecraft](../assets/font-pixel-en.png) | ![Compixel Modern font in Minecraft](../assets/font-modern-en.png) |
-
-Switch styles for a subtree or a single text run in code:
-
-```kotlin
-// Switch default font style for a subtree
-OreTheme(fontStyle = OreFontStyle.Modern) {
-    OreText("Modern typography in this section")
-}
-
-// Pick a font family for a single label
-OreText("Modern body", fontFamily = OreTheme.fonts.modern)
-```
-
-> These are standalone UI font files and do not read Minecraft's bitmap `font/*.json` providers; to override Ore's fonts, replace the `.ttf` paths above directly.
-
-### Loading custom fonts: `fontResource`
+`OreTheme.fontFamily` returns the font resolved from the active resource packs. Every `OreTypography` style without an explicit `fontFamily` inherits it. To give a single label a different font, load your own file with `fontResource`.
 
 ```kotlin
 import dev.compixel.forge.resources.fontResource
 
-val mono = fontResource("examplemod:font/terminal.ttf", fallback = OreTheme.fonts.pixel)
+val mono = fontResource("examplemod:font/terminal.ttf", fallback = OreTheme.fontFamily)
 OreText("SYS-OK 0x4F2A", fontFamily = mono)
 ```
 

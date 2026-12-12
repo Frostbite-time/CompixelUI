@@ -19,7 +19,7 @@ All packages below live under `dev.compixel.ui.ore`:
 | `scroll` | `OreScrollbar`, `OreHorizontalScrollbar`, `OreScrollbarStyle`, `OreScrollTrack`, `OreHorizontalScrollTrack` |
 | `overlay` | `OreMenu`, `OreContextMenuArea`, `OreTextContextMenu`, `OreTooltip`, `OrePopover`, `OreToggletip`, `OreDialog`, `OreConfirmLinkDialog`, `ProvideConfirmUriHandler`, `OreWindow` |
 | `inventory` | `OreSlot`, `OreSlotGroup`, `OreSlotAmount` |
-| `theme` | `OreTheme`, `OreColors`, `OreSounds`, `OreTypography`, `OreFonts`, `OreFontStyle`, `OreMetrics`, `OreDesign` |
+| `theme` | `OreTheme`, `OreColors`, `OreSounds`, `OreTypography`, `OreMetrics`, `OreDesign` |
 | `editor` | `OreColorEditor` |
 
 ## Screen shell & workspace
@@ -230,7 +230,7 @@ OreTreeView(
 
 ## Try every control in-game
 
-Add the `development` artifact to your dev runtime and press **F8** in-game to explore every built-in showcase and toggle themes and fonts live:
+Add the `development` artifact to your dev runtime and press **F8** in-game to explore every built-in showcase and switch between the Dark and Light themes:
 
 ```groovy
 localRuntime "dev.compixel:compixel-neoforge-1.21.1:${compixel_version}:development"

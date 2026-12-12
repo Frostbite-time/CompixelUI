@@ -10,14 +10,17 @@ import dev.compixel.platform.ResourceSource
 import dev.compixel.platform.Viewport
 import dev.compixel.testing.ResourceFontFixture
 import dev.compixel.ui.ore.display.OreText
-import dev.compixel.ui.ore.theme.OreFontStyle
+import dev.compixel.ui.ore.internal.CompixelFont
 import dev.compixel.ui.ore.theme.OreTheme
 import dev.compixel.ui.ore.theme.OreTypography
 import dev.compixel.ui.resources.LocalResources
 import dev.compixel.ui.resources.UiResources
 import dev.compixel.ui.resources.fontResource
+import java.nio.file.Files
+import java.nio.file.Path
 import kotlin.test.*
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
 
 class ResourceFontTest {
     @Test
@@ -48,9 +51,11 @@ class ResourceFontTest {
                         }
                         val styles = OreTheme.typography
                         val explicit = fontResource(ResourceFontFixture.PATH)
+                        val themeFont = OreTheme.fontFamily
                         val measured = rememberTextMeasurer().measure("Reload", styles.body).size.width
                         SideEffect {
-                            assertSame(explicit, styles.body.fontFamily)
+                            assertSame(explicit, themeFont)
+                            assertSame(themeFont, styles.body.fontFamily)
                             font = styles.body.fontFamily
                             width = measured
                             draft = text
@@ -159,83 +164,12 @@ class ResourceFontTest {
     }
 
     @Test
-    fun reloadingTheModernFontIsIndependentOfTheDefaultPixelFont() {
-        var pixelBytes = ResourceFontFixture.original
-        var modernBytes = ResourceFontFixture.modernOriginal
-        val errors = mutableListOf<Exception>()
-        val resources =
-            UiResources(
-                ResourceSource { path ->
-                    when (path) {
-                        ResourceFontFixture.PATH -> pixelBytes
-                        ResourceFontFixture.MODERN_PATH -> modernBytes
-                        else -> null
-                    }
-                },
-                onError = { _, error -> errors += error },
-            )
-        val typography = OreTypography(body = OreTypography().body.copy(fontSize = 16.sp))
-        var pixelFont: FontFamily? = null
-        var modernFont: FontFamily? = null
-        var pixelWidth = 0
-        var modernWidth = 0
-        UiSession(Viewport(320, 100)) {
-                CompositionLocalProvider(LocalResources provides resources) {
-                    OreTheme(typography = typography) {
-                        val pixelStyle = OreTheme.typography.body
-                        val outerFonts = OreTheme.fonts
-                        val measuredPixel = rememberTextMeasurer().measure("CompixelModern", pixelStyle).size.width
-                        SideEffect {
-                            assertEquals(outerFonts.pixel, pixelStyle.fontFamily)
-                            pixelFont = pixelStyle.fontFamily
-                            pixelWidth = measuredPixel
-                        }
-                        OreText("CompixelModern", style = pixelStyle)
-                        OreTheme(fontStyle = OreFontStyle.Modern) {
-                            val modernStyle = OreTheme.typography.body
-                            val innerFonts = OreTheme.fonts
-                            val measuredModern =
-                                rememberTextMeasurer().measure("CompixelModern", modernStyle).size.width
-                            SideEffect {
-                                assertEquals(innerFonts.modern, modernStyle.fontFamily)
-                                modernFont = modernStyle.fontFamily
-                                modernWidth = measuredModern
-                            }
-                            OreText("CompixelModern", style = modernStyle)
-                        }
-                    }
-                }
-            }
-            .use { session ->
-                session.frame(1)?.close()
-                val originalPixelWidth = pixelWidth
-                val originalModernWidth = modernWidth
-                val originalPixelFont = pixelFont
-                val originalModernFont = modernFont
-                assertTrue(originalPixelWidth > 0 && originalModernWidth > 0)
-                assertNotEquals(pixelFont, modernFont)
-
-                // Overriding compixel_modern.ttf shrinks modern text without affecting the pixel font identity or
-                // width.
-                modernBytes = ResourceFontFixture.modernSmaller
-                resources.reload()
-                session.frame(2)?.close()
-                assertEquals(originalPixelFont, pixelFont)
-                assertNotEquals(originalModernFont, modernFont)
-                assertTrue(
-                    modernWidth in 1 until originalModernWidth,
-                    "$modernWidth did not shrink from $originalModernWidth",
-                )
-                assertEquals(originalPixelWidth, pixelWidth)
-
-                // Corrupting compixel_modern.ttf falls back to the bundled modern font cleanly.
-                modernBytes = byteArrayOf(1, 2, 3)
-                resources.reload()
-                session.frame(3)?.close()
-                assertEquals(originalModernWidth, modernWidth)
-                assertEquals(originalPixelWidth, pixelWidth)
-                assertEquals(1, errors.size)
-            }
-        assertEquals(0, resources.cachedResources)
+    fun unpackingRefreshesTheCachedPackWithoutLeavingObsoleteFonts(@TempDir root: Path) {
+        val fonts = Files.createDirectories(root.resolve("assets/compixel/font"))
+        Files.write(fonts.resolve("compixel_modern.ttf"), byteArrayOf(1))
+        val pixel = CompixelFont.unpackTo(root)
+        assertEquals(fonts.resolve("compixel.ttf"), pixel)
+        assertContentEquals(ResourceFontFixture.original, Files.readAllBytes(pixel))
+        assertEquals(listOf(pixel), Files.list(fonts).use { it.toList() })
     }
 }

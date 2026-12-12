@@ -24,7 +24,7 @@ CompixelUI brings Jetpack Compose to Minecraft: Java Edition. Write screens, con
 
 - **Ore UI component library**: a full set of controls inspired by Minecraft: Bedrock Edition's Ore UI — shells, buttons, text and numeric inputs, sliders, tabs, data tables and pagination, code snippets, menus, popovers, nested tooltips, floating windows and tree views.
 - **Themes, sounds & live editor**: built-in Dark and Light color schemes, an in-game color editor with a live 4-page preview, and resource-pack color and sound schemes that reload in place with `F3+T`.
-- **Vector icons & dual fonts**: 50 pixel-aligned SVG vector icons (`OreGlyph` / `OreIcon`) overridable via resource packs, plus two bundled fonts — **Compixel** (pixel) and **Compixel Modern** (modern).
+- **Vector icons and pixel font** — Resource packs can replace all 50 pixel-aligned SVG icons (`OreGlyph` / `OreIcon`) and the bundled **Compixel** pixel font.
 - **Real items, native drawing & containers**: embed any `ItemStack` (with animations, enchantment glint and vanilla tooltips) or custom native rendering (such as 3D entity previews) directly in Compose; lay out real menu slots with `OreSlotGroup` while clicks, drags, shift-clicks and recipe viewer hooks keep working.
 - **HUD layers & menu sync**: draw Compose overlays over the game view, backed by batched, chunked server-authoritative menu synchronization and typed client actions.
 - **OpenGL & Vulkan support**: follows the game's active graphics backend (with Vulkan supported on 26.2 and 26.3).
@@ -74,6 +74,6 @@ CompixelUI is a library mod — install it when a mod you play requires it. Down
 
 ## License
 
-CompixelUI is released under the [MIT License](LICENSE). Bundled libraries keep their own licenses; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Default text uses the bundled **Compixel** pixel font ([Monocraft](https://github.com/IdreesInc/Monocraft) + [GNU Unifont](https://unifoundry.com/unifoundry/), [OFL 1.1](licenses/assets/compixel-font/LICENSE.txt)), alongside the optional **Compixel Modern** font ([Chakra Petch](https://github.com/cadsondemak/chakra-petch) + [IBM Plex Sans SC](https://github.com/IBM/plex), [OFL 1.1](licenses/assets/compixel-modern-font/LICENSE.txt)), both under the SIL Open Font License 1.1. Built-in vector glyphs include icons derived from [Pixelarticons](https://github.com/halfmage/pixelarticons) under the [MIT License](licenses/assets/pixelarticons/LICENSE.txt).
+CompixelUI is released under the [MIT License](LICENSE). Bundled libraries keep their own licenses; see [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Default text uses the bundled **Compixel** pixel font ([Monocraft](https://github.com/IdreesInc/Monocraft) + [GNU Unifont](https://unifoundry.com/unifoundry/), [OFL 1.1](licenses/assets/compixel-font/LICENSE.txt)). Built-in vector glyphs include icons derived from [Pixelarticons](https://github.com/halfmage/pixelarticons) under the [MIT License](licenses/assets/pixelarticons/LICENSE.txt).
 
 CompixelUI is not an official Minecraft product and is not associated with Mojang or Microsoft.

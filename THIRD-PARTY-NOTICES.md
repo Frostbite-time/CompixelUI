@@ -15,7 +15,7 @@ CompixelUI 使用下列第三方库、字体和图标，其用途及适用许可
 | JetBrains | Annotations and JBR API / 注解库及 JBR API | Apache-2.0 |
 | JSpecify | Nullness annotations / 空值性注解 | Apache-2.0 |
 | [Skiko](https://github.com/JetBrains/skiko) | Skia bindings (OpenGL and Vulkan) / Skia 绑定（OpenGL 与 Vulkan） | Apache-2.0 |
-| [XZ for Java](https://tukaani.org/xz/java.html) | Unpacking the Skiko native libraries and bundled fonts / 解压 Skiko 原生库与内置字体 | [0BSD](licenses/runtime/xz/LICENSE.txt) |
+| [XZ for Java](https://tukaani.org/xz/java.html) | Unpacking the Skiko native libraries and bundled font / 解压 Skiko 原生库与内置字体 | [0BSD](licenses/runtime/xz/LICENSE.txt) |
 
 Except XZ for Java, these libraries are distributed under the [Apache License, Version 2.0](licenses/common/Apache-2.0.txt). Their accompanying copyright and NOTICE files form part of this distribution.
 
@@ -54,15 +54,9 @@ Skiko 原生库包含 Skia 及辅助组件，适用许可如下。
 
 ## Fonts / 字体
 
-CompixelUI ships two bundled fonts under the **SIL Open Font License 1.1**:
+Ore's **Compixel** pixel font combines **Monocraft** by Idrees Hassan (glyphs kept unchanged) with glyphs of **GNU Unifont** by Roman Czyborra, Paul Hardy and other contributors, converted from Unifont's bitmaps for the other characters of Minecraft's languages. Unifont's authors additionally offer it under the GNU GPL 2 or later with the font embedding exception. CompixelUI builds the font with `tools/build_font.java` and distributes it under the **SIL Open Font License 1.1**. See the full license and copyright notices in [licenses/assets/compixel-font/LICENSE.txt](licenses/assets/compixel-font/LICENSE.txt).
 
-1. **Compixel** (default Ore UI pixel font): combines **Monocraft** by Idrees Hassan (glyphs kept unchanged) with glyphs of **GNU Unifont** by Roman Czyborra, Paul Hardy and other contributors, converted from Unifont's bitmaps for the other characters of Minecraft's languages. Unifont's authors additionally offer it under the GNU GPL 2 or later with the font embedding exception. Built by `tools/build_font.java`; full license and copyright notices are in [licenses/assets/compixel-font/LICENSE.txt](licenses/assets/compixel-font/LICENSE.txt).
-2. **Compixel Modern** (opt-in squared modern font): combines **Chakra Petch Medium** by Cadson Demak (Latin, digits, punctuation) with **IBM Plex Sans SC Medium** by IBM Corp. (CJK and extended symbols) into a single TrueType font. Built by `tools/build_modern_font.py`; full license and copyright notices are in [licenses/assets/compixel-modern-font/LICENSE.txt](licenses/assets/compixel-modern-font/LICENSE.txt).
-
-CompixelUI 随附两套依 **SIL Open Font License 1.1** 分发的内置字体：
-
-1. **Compixel**（默认 Ore 像素字体）：合成了 Idrees Hassan 创作的 **Monocraft** 字体（字形保持不变）与 Roman Czyborra、Paul Hardy 等贡献者创作的 **GNU Unifont** 点阵转换字形，用于 Minecraft 各语言中 Monocraft 缺少的字符。Unifont 的作者另以 GNU GPL 2 或更高版本加字体嵌入例外提供该字体。由 `tools/build_font.java` 生成，完整许可及版权声明见 [licenses/assets/compixel-font/LICENSE.txt](licenses/assets/compixel-font/LICENSE.txt)。
-2. **Compixel Modern**（按需启用的方角现代字体）：将 Cadson Demak 创作的 **Chakra Petch Medium**（拉丁字母、数字与标点）与 IBM Corp. 创作的 **IBM Plex Sans SC Medium**（中日韩及扩展字符）合并为单一 TrueType 字体。由 `tools/build_modern_font.py` 生成，完整许可及版权声明见 [licenses/assets/compixel-modern-font/LICENSE.txt](licenses/assets/compixel-modern-font/LICENSE.txt)。
+Ore 的 **Compixel** 像素字体结合了 Idrees Hassan 创作的 **Monocraft** 字体（字形保持不变）与 Roman Czyborra、Paul Hardy 等贡献者创作的 **GNU Unifont** 点阵转换字形，用于 Minecraft 各语言中 Monocraft 缺少的字符。Unifont 的作者另以 GNU GPL 2 或更高版本加字体嵌入例外提供该字体。CompixelUI 使用 `tools/build_font.java` 生成该字体，并按 **SIL Open Font License 1.1** 分发。完整许可及版权声明见 [licenses/assets/compixel-font/LICENSE.txt](licenses/assets/compixel-font/LICENSE.txt)。
 
 ## Icons / 图标
 

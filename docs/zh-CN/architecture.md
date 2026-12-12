@@ -34,7 +34,7 @@ flowchart TB
 | `render-gl`、`render-vulkan` | OpenGL 与 Vulkan + Skia GPU 渲染后端（仅这两模块允许依赖 LWJGL） |
 | `compose-bridge` | 在宿主 UI 线程驱动 Compose 场景、调度原生图像图集（`NativeImageAtlas`）与原生绘制 |
 | `ui-core` | `UiDesign`、配色/音效 Schema 与资源包叠加、通用资源加载与引用计数缓存（`UiResources`）、`LocalOverlayVisibility` 与 `CtrlOrCmd` |
-| `ui-ore` | Ore UI 组件库、内置深/浅配色与音效方案、50 枚 SVG 矢量图标、双 XZ 压缩字体、度量与游戏内配色编辑器 |
+| `ui-ore` | Ore UI 组件库、内置深/浅配色与音效方案、50 枚 SVG 矢量图标、经 XZ 压缩的 Compixel 像素字体、度量与游戏内配色编辑器 |
 | `host` | `UiLayer`、`UiSession`、`gameState` / `gameThread` 桥接、`ScreenTransition`、输入法状态与本地配色持久化 |
 | `menu-sync` | 纯 Java 服务端权威菜单同步协议（`SyncSchema`、`SyncMap`、`MenuAction`、限流与分片重组） |
 | `slot-core` | 纯 Java 不可变槽位手势策略（`SlotBehavior`）与声明式快捷转移路由（`SlotTransferRoutes`） |
@@ -78,7 +78,7 @@ Compose 录制的帧持有对离屏 GPU 图像的引用，渲染器会等待所�
   - Skiko 的 Windows/Linux/macOS（x64 + arm64）原生库经 ICU 数据去重并按架构 XZ 压缩存储；启动前由 `SkikoNatives` 解压当前平台所需的一份并校验哈希。
   - 包边界独立的辅助库按 [runtime-library-ranges.properties](../../gradle/runtime-library-ranges.properties) 声明的范围独立 Jar-in-Jar 嵌套以便与整合包其他模组协商版本；内部专用库（如 `xz`）重定位至 `dev.compixel.runtime.relocate.*`。
   - 通过 `module/runtime/bundle.lock` 锁定内容，并在启动时校验运行时版本号一致。
-- **内置字体与 SVG 图标**：两套 XZ 压缩字体（`compixel.ttf`、`compixel_modern.ttf`）与 50 枚 SVG 图标在启动时解压至位于资源包栈底部的隐藏必需内置资源包，因此任意资源包都可以零侵入覆写并用 `F3+T` 原地重载。
+- **内置字体与 SVG 图标**：启动时，适配器将像素字体（`compixel.ttf`）从 XZ 文件解压到隐藏的必需资源包中，并写入 50 枚 SVG 图标。该资源包位于资源包栈底部，其他资源包可覆盖这些文件。按 **F3+T** 即可原地重载。
 
 ## Access Transformer 与 Mixin 约束
 

@@ -9,7 +9,6 @@ import dev.compixel.demo.preview.Fixture
 import dev.compixel.demo.preview.OreDemoScreen as DemoScreen
 import dev.compixel.host.UiSession
 import dev.compixel.platform.*
-import dev.compixel.ui.ore.theme.OreFontStyle
 import java.awt.*
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
@@ -162,7 +161,6 @@ private fun smoke(directory: File) {
                                     Viewport(1280, 920, 2f),
                                     {
                                         model.scheme = name
-                                        model.fontStyle = OreFontStyle.Pixel
                                         model.page = page
                                         model.locale = "en_us"
                                         model.dialog = false
@@ -176,34 +174,11 @@ private fun smoke(directory: File) {
                             Viewport(1280, 684, 2f),
                             {
                                 model.scheme = "default"
-                                model.fontStyle = OreFontStyle.Pixel
                                 model.page = DemoPage.Overview
                                 model.locale = "en_us"
                                 model.dialog = false
                             },
-                        ),
-                        Triple(
-                            "ore-modern-buttons-zh",
-                            Viewport(1100, 840, 2f),
-                            {
-                                model.scheme = "default"
-                                model.fontStyle = OreFontStyle.Modern
-                                model.page = DemoPage.Buttons
-                                model.locale = "zh_cn"
-                                model.dialog = false
-                            },
-                        ),
-                        Triple(
-                            "ore-modern-selection-zh",
-                            Viewport(1100, 840, 2f),
-                            {
-                                model.scheme = "default"
-                                model.fontStyle = OreFontStyle.Modern
-                                model.page = DemoPage.Selection
-                                model.locale = "zh_cn"
-                                model.dialog = false
-                            },
-                        ),
+                        )
                     )
             var time = 1_000_000_000L
             cases.forEach { (name, viewport, configure) ->

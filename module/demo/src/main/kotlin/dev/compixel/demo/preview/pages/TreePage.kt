@@ -79,7 +79,7 @@ private fun buildDemoTreeNodes(model: DemoModel): List<OreTreeNode> {
             listOf(
                 OreTreeNode("pack-ore", model.tr("CompixelUI Ore Theme", "CompixelUI Ore 主题")),
                 OreTreeNode("pack-icons", model.tr("16px SVG Icon Atlas", "16px 矢量图标集")),
-                OreTreeNode("pack-fonts", model.tr("Compixel Pixel & Modern", "Compixel 像素 / 现代字体")),
+                OreTreeNode("pack-fonts", model.tr("Compixel Pixel Font", "Compixel 像素字体")),
             ),
         ),
         OreTreeNode(

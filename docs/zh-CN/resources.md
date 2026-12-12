@@ -79,41 +79,18 @@ val wrench = vectorIconResource("examplemod:icons/16/wrench.svg")
 - **开关与安全（7）**：`locked`、`unlocked`、`view`、`view-off`、`pin`、`bookmark`、`star`
 - **文件与数据（6）**：`folder`、`document`、`save`、`download`、`upload`、`link`
 
-## 双内置字体与自定义字体
+## 内置像素字体与自定义字体
 
-### 切换与覆写内置字体
+Ore 默认使用 **Compixel** 像素字体。要替换它，请将有效的 TTF 或 OTF 文件放在资源包的 `assets/compixel/font/compixel.ttf`，保留这个文件名，启用资源包后按 **F3+T**。Ore 直接读取字体文件，无需修改 Minecraft 的 `font/*.json`。文件缺失或损坏时，Ore 会回退到内置像素字体。
 
-Ore 内置两套独立字体，资源包可分别通过以下路径替换为任意有效的 TTF / OTF 字体文件：
+![Minecraft 中的 Compixel 像素字体](../assets/font-pixel-zh-CN.png)
 
-| 字体样式 | 资源路径 | 特点 |
-| --- | --- | --- |
-| `OreFontStyle.Pixel`（默认） | `assets/compixel/font/compixel.ttf` | 像素字体，契合 Minecraft 原版画面 |
-| `OreFontStyle.Modern` | `assets/compixel/font/compixel_modern.ttf` | 方正现代体，适合密集表格与长段文本 |
-
-| 像素体（`OreFontStyle.Pixel`） | 现代体（`OreFontStyle.Modern`） |
-| :---: | :---: |
-| ![Minecraft 中的 Compixel 像素字体](../assets/font-pixel-zh-CN.png) | ![Minecraft 中的 Compixel Modern 现代字体](../assets/font-modern-zh-CN.png) |
-
-在代码中可按子树或单段文字切换字体：
-
-```kotlin
-// 切换子树默认字体
-OreTheme(fontStyle = OreFontStyle.Modern) {
-    OreText("这段区域使用现代体")
-}
-
-// 单段文字指定字体族
-OreText("现代正文", fontFamily = OreTheme.fonts.modern)
-```
-
-> 这两套字体是独立的 UI 字体文件，不会读取 Minecraft 原版的位图 `font/*.json`；只想修改 Ore 字体时，直接覆盖上述 `.ttf` 路径即可。
-
-### 加载自定义字体：`fontResource`
+`OreTheme.fontFamily` 返回当前资源包生效后的字体。`OreTypography` 中未指定 `fontFamily` 的样式会自动使用它。要单独为一段文字指定字体，可以用 `fontResource` 加载自己的资源：
 
 ```kotlin
 import dev.compixel.forge.resources.fontResource
 
-val mono = fontResource("examplemod:font/terminal.ttf", fallback = OreTheme.fonts.pixel)
+val mono = fontResource("examplemod:font/terminal.ttf", fallback = OreTheme.fontFamily)
 OreText("SYS-OK 0x4F2A", fontFamily = mono)
 ```
 

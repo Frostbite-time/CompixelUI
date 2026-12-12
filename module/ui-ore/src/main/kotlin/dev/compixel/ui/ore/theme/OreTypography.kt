@@ -2,31 +2,9 @@ package dev.compixel.ui.ore.theme
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 
-/**
- * Selects which bundled OreUI font family drives [OreTheme.typography] when a [TextStyle.fontFamily] is unspecified.
- */
-enum class OreFontStyle {
-    /** Bundled Compixel pixel font — default across in-game UI. */
-    Pixel,
-    /** Bundled CompixelModern squared-geometric font — opt-in modern display and panels. */
-    Modern,
-}
-
-/** Exposes both bundled reloadable OreUI font families inside [OreTheme.fonts]. */
-@Immutable
-data class OreFonts(
-    val pixel: FontFamily,
-    val modern: FontFamily,
-)
-
-/**
- * OreUI's semantic integer-sp typography scale. A null [TextStyle.fontFamily] inherits the active [OreTheme] font
- * ([OreFontStyle.Pixel] by default; switch locally via `OreTheme(fontStyle = OreFontStyle.Modern)` or pass `fontFamily
- * = OreTheme.fonts.modern` on specific text/display blocks).
- */
+/** Ore's integer-sp typography scale. Styles without a [TextStyle.fontFamily] inherit [OreTheme.fontFamily]. */
 @Immutable
 data class OreTypography(
     val body: TextStyle =

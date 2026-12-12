@@ -188,12 +188,6 @@ internal class ThemeAcceptance(
             check(nativeFont().contentEquals(ResourceFontFixture.original)) {
                 "Minecraft's resource manager did not expose the unpacked default TTF"
             }
-            check(
-                nativeResource("font", ResourceFontFixture.MODERN_PATH)
-                    .contentEquals(ResourceFontFixture.modernOriginal)
-            ) {
-                "Minecraft's resource manager did not expose the unpacked modern TTF"
-            }
             val bundledIcons =
                 minecraft.resourceManager
                     .listResources("icons/16") {
@@ -352,12 +346,6 @@ internal class ThemeAcceptance(
             check(nativeFont().contentEquals(ResourceFontFixture.original)) {
                 "Minecraft did not restore the built-in font after removing the packs"
             }
-            check(
-                nativeResource("font", ResourceFontFixture.MODERN_PATH)
-                    .contentEquals(ResourceFontFixture.modernOriginal)
-            ) {
-                "Minecraft did not restore the built-in modern font after removing the packs"
-            }
         }
         script.act("finish color scheme acceptance") {
             session.open(SuiteParentScreen())
@@ -473,11 +461,9 @@ internal class ThemeAcceptance(
 
     private fun iconFile(priority: Int) = File(packs[priority], "assets/compixel/icons/16/search.svg")
 
-    private fun nativeFont(): ByteArray = nativeResource("font", ResourceFontFixture.PATH)
-
-    private fun nativeResource(directory: String, id: String): ByteArray =
+    private fun nativeFont(): ByteArray =
         minecraft.resourceManager
-            .listResources(directory) { it.toString() == id }
+            .listResources("font") { it.toString() == ResourceFontFixture.PATH }
             .values
             .single()
             .open()
