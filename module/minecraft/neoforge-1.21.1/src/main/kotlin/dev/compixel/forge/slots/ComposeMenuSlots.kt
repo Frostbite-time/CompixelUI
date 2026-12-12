@@ -2,7 +2,6 @@ package dev.compixel.forge.slots
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -10,14 +9,14 @@ import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.unit.dp
 import dev.compixel.forge.drawing.NativeRefresh
 import dev.compixel.forge.item.ItemIcon
 import dev.compixel.forge.item.MinecraftItemIcon
 import dev.compixel.host.ScreenMetrics
 import dev.compixel.slots.*
 import dev.compixel.ui.ore.inventory.OreSlot
-import dev.compixel.ui.ore.inventory.OreSlotAmount
+import dev.compixel.ui.ore.inventory.OreSlotAmountSize
+import dev.compixel.ui.ore.theme.OreTheme
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphics
 import net.minecraft.world.inventory.AbstractContainerMenu
@@ -27,9 +26,9 @@ import net.minecraft.world.item.ItemStack
 
 data class MenuSlotVisual(
     val icon: ItemIcon? = null,
+    /** The formatted count to display at every slot width, or an empty string to hide it. */
     val amount: String = "",
     val marked: Boolean = false,
-    val compactAmount: String = amount,
 )
 
 /**
@@ -39,9 +38,8 @@ data class MenuSlotVisual(
 @Immutable
 data class MenuSlotState(
     val icon: ItemIcon?,
-    /** The amount label, and a shorter one for narrow slots. */
+    /** The formatted count, including any active drag preview. */
     val amount: String,
-    val compactAmount: String,
     /** Whether the adapter marked the slot, for example as a filter. */
     val marked: Boolean,
     /**
@@ -144,15 +142,10 @@ open class VanillaMenuSlotAdapter(private val menu: AbstractContainerMenu) : Men
         if (previous != null && ItemStack.matches(old, stack)) return previous
         val copy = stack.copy()
         stacks[slot.index] = copy
+        val amount = if (copy.count > 1) copy.count.toString() else ""
         if (previous?.icon != null && ItemStack.isSameItemSameComponents(old, copy))
-            return previous.copy(
-                amount = if (copy.count > 1) copy.count.toString() else "",
-                compactAmount = if (copy.count > 1) copy.count.toString() else "",
-            )
-        return MenuSlotVisual(
-            ItemIcon.snapshot(copy.copyWithCount(1)),
-            if (copy.count > 1) copy.count.toString() else "",
-        )
+            return previous.copy(amount = amount)
+        return MenuSlotVisual(ItemIcon.snapshot(copy.copyWithCount(1)), amount)
     }
 
     override fun execute(slotId: Int, button: Int, type: ClickType) {
@@ -235,7 +228,8 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
     /**
      * A slot in Ore's look: its frame, item icon and optional amount (controlled by [showAmount]), lit while the slot
      * is [MenuSlotState.hovered]. [overlay] draws above that look across the slot's bounds, for example a hover mark of
-     * your own.
+     * your own. Use [OreSlotAmountSize.Compact] for grids with longer storage labels. [contentModifier] sizes the icon
+     * independently of the frame and count. Use `Modifier.fillMaxSize()` to fill the well of an enlarged slot.
      */
     // The JVM name keeps it apart from the overload that draws its own content.
     @JvmName("OreLookSlot")
@@ -244,26 +238,26 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
         slotId: Int,
         modifier: Modifier = Modifier,
         showAmount: Boolean = true,
+        amountSize: OreSlotAmountSize = OreSlotAmountSize.Normal,
+        contentModifier: Modifier = Modifier.size(OreTheme.metrics.slotCellSize),
         overlay: (@Composable BoxScope.(MenuSlotState) -> Unit)? = null,
     ) {
         val region = slotRegion(slotId)
         val state = state(slotId)
         // The slot fills a size given by modifier and otherwise keeps Ore's minimum size.
         Box(modifier.then(region), propagateMinConstraints = true) {
-            OreSlot(marked = state.marked, highlighted = state.hovered) { OreSlotContent(state, showAmount) }
+            OreSlot(
+                marked = state.marked,
+                highlighted = state.hovered,
+                contentModifier = contentModifier,
+                amount = if (showAmount) state.amount else "",
+                amountSize = amountSize,
+            ) {
+                state.icon?.let { MinecraftItemIcon(it, Modifier.fillMaxSize()) }
+            }
             if (overlay != null) Box(Modifier.matchParentSize()) { overlay(state) }
         }
     }
-
-    @Composable
-    private fun OreSlotContent(state: MenuSlotState, showAmount: Boolean) =
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            state.icon?.let { MinecraftItemIcon(it, Modifier.fillMaxSize()) }
-            if (showAmount) {
-                val amount = if (maxWidth < 19.dp) state.compactAmount else state.amount
-                if (amount.isNotEmpty()) OreSlotAmount(amount, Modifier.align(Alignment.BottomEnd), maxWidth)
-            }
-        }
 
     /**
      * A slot that draws itself: [content] gets what the slot shows and fills the bounds that [modifier] gives the slot,
@@ -286,7 +280,7 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
         val cell = remember(slotId) { retain(slotId) }
         DisposableEffect(slotId) { onDispose { release(slotId, cell) } }
         val visual = cell.shown
-        return MenuSlotState(visual.icon, visual.amount, visual.compactAmount, visual.marked, hovered)
+        return MenuSlotState(visual.icon, visual.amount, visual.marked, hovered)
     }
 
     // A slot that enters the composition reads its stack at once; one already composed elsewhere shares its cell.
@@ -308,11 +302,9 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
         cell.visual = visual
         val preview =
             if (slotId in dragSlots() && dragSlots().size > 1) {
-                val amount = previewAmount(slot)
                 visual.copy(
                     icon = if (slot.item.isEmpty) cursorIcon else visual.icon,
-                    amount = amount.toString(),
-                    compactAmount = amount.toString(),
+                    amount = previewAmount(slot).toString(),
                 )
             } else visual
         if (cell.shown == preview) return false

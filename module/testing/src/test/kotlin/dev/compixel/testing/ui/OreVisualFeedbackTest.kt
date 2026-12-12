@@ -42,6 +42,8 @@ import dev.compixel.ui.ore.display.OreTone
 import dev.compixel.ui.ore.input.OreIntField
 import dev.compixel.ui.ore.input.OreTextField
 import dev.compixel.ui.ore.inventory.OreSlot
+import dev.compixel.ui.ore.inventory.OreSlotAmount
+import dev.compixel.ui.ore.inventory.OreSlotAmountSize
 import dev.compixel.ui.ore.inventory.OreSlotGroup
 import dev.compixel.ui.ore.layout.OreSurface
 import dev.compixel.ui.ore.layout.OreSurfaceStyle
@@ -1190,6 +1192,62 @@ class OreVisualFeedbackTest {
                 )
                 pump(4)
                 assertEquals(30, intValue.value, "Shift+wheel over OreIntField should still step by +10")
+            }
+    }
+
+    @Test
+    fun `slot amount matches the unclipped label including its shadow at the group corner`() {
+        val colors = OreColors.defaults
+        val ink = colors[OreColors.slotAmount].toArgb()
+        val shadow = colors[OreColors.slotAmountShadow].toArgb()
+        val pitch = 18 * 3
+        val width = pitch * 4
+        UiSession(Viewport(width, pitch, 3f)) {
+                OreTheme(colors = colors) {
+                    Row {
+                        OreSlotGroup { OreSlot(amount = "64") {} }
+                        Box(Modifier.size(18.dp), contentAlignment = Alignment.BottomEnd) {
+                            OreSlotAmount("64", size = OreSlotAmountSize.Normal)
+                        }
+                        OreSlotGroup {
+                            OreSlot(amount = "64", amountSize = OreSlotAmountSize.Compact) {}
+                        }
+                        Box(Modifier.size(18.dp), contentAlignment = Alignment.BottomEnd) {
+                            OreSlotAmount("64", size = OreSlotAmountSize.Compact)
+                        }
+                    }
+                }
+            }
+            .use { session ->
+                Surface.makeRasterN32Premul(width, pitch).use { surface ->
+                    repeat(3) { frame ->
+                        session.frame(1_000_000_000L + frame * 16_000_000L)?.use {
+                            surface.canvas.clear(0)
+                            it.draw(surface.canvas)
+                        }
+                    }
+                    val image =
+                        surface.makeImageSnapshot().use {
+                            it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                        }
+                    fun pixels(cell: Int, color: Int) =
+                        (0 until pitch * pitch).filter {
+                            image.getRGB(cell * pitch + it % pitch, it / pitch) == color
+                        }
+                    for (color in listOf(ink, shadow)) {
+                        val normal = pixels(0, color)
+                        val compact = pixels(2, color)
+                        assertTrue(compact.isNotEmpty() && normal.size > compact.size)
+                        assertEquals(pixels(1, color), normal)
+                        assertEquals(pixels(3, color), compact)
+                        if (color == shadow) {
+                            for (mask in listOf(normal, compact)) {
+                                assertTrue(mask.any { it % pitch >= pitch - 3 }, "Shadow should overlap the right rim")
+                                assertTrue(mask.any { it / pitch >= pitch - 3 }, "Shadow should overlap the bottom rim")
+                            }
+                        }
+                    }
+                }
             }
     }
 

@@ -66,6 +66,27 @@ slots.Slot(
 
 放进 `OreSlotGroup` 时槽位自动拼成整片网格，单独放置时呈现独立凹槽；空的盔甲槽或模板槽会自动保留原版空槽图标。
 
+`modifier` 控制槽框和点击区域，`contentModifier` 控制图标尺寸。标准主题下，即使放大槽位，图标也默认保持 16 dp。在 26 dp 槽位中，可以用 `Modifier.size(20.dp)` 指定 20 dp 图标，也可以让图标填满 24 dp 的内部区域。
+
+```kotlin
+slots.Slot(slotId = outputIndex, modifier = Modifier.size(26.dp), contentModifier = Modifier.fillMaxSize())
+```
+
+### 槽位数量
+
+普通物品槽默认使用标准字号 `Normal`。存储网格的数量通常较长，可以统一选用紧凑字号 `Compact`。
+
+```kotlin
+slots.Slot(slotId = inventoryIndex)
+slots.Slot(slotId = storageIndex, amountSize = OreSlotAmountSize.Compact)
+```
+
+在默认字体缩放下，18 dp 槽位的内部区域为 16 dp，`Normal` 对应 9 sp，`Compact` 对应 6 sp。两档都随内部区域缩放，改变数量或图标大小时字号保持不变。
+
+将格式化好的数量文本传给 `MenuSlotVisual.amount`，也可以直接使用 `OreSlot(amount = "1.2K", amountSize = OreSlotAmountSize.Compact)`。槽位宽度变化时文本保持不变，传空字符串即可隐藏数量。
+
+`OreSlot(amount = "64")` 将数量绘制在裁剪后的物品之上，阴影可以压到槽框右下边缘，点击范围保持不变。自行提供物品快照时请将堆叠数设为 1，避免重复绘制数量。自定义布局可以将 `OreSlotAmount("1.2K", size = OreSlotAmountSize.Compact)` 与物品并列放置，对齐槽框右下角，也可以自行绘制标签。
+
 ### 完全自定义槽位内容
 
 需要非标准尺寸或特殊外观（如大输出框、流体槽）时，使用带 `content` 参数的重载，原版交互与提示依然全部生效：
@@ -111,7 +132,7 @@ class TerminalConfigScreen(menu: TerminalConfigMenu, title: Component) :
 
 | 方法 | 用途 |
 | --- | --- |
-| `visual(slot, previous)` | 返回 `MenuSlotVisual(icon, amount, marked, compactAmount)`，如设置 `marked = true` 标记过滤槽或自定义堆叠缩写 |
+| `visual(slot, previous)` | 返回 `MenuSlotVisual(icon, amount, marked)`。可设置 `marked = true` 标记过滤槽，或通过 `amount` 提供格式化后的数量文本。 |
 | `behavior(slot)` | 返回该槽位的 `SlotBehavior` 手势策略 |
 | `canDragTo(slot)` | 控制拖拽分堆是否允许经过该槽位 |
 | `localAction(slot, action)` | 处理被 `SlotBehavior` 拦截为本地意图的点击 |

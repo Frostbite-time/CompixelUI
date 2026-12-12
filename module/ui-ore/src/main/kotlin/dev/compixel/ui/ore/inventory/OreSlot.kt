@@ -2,6 +2,7 @@ package dev.compixel.ui.ore.inventory
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -51,10 +52,12 @@ fun OreSlotGroup(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val rimColor = OreTheme.colors[OreColors.slotRim]
+    val gridColor = OreTheme.colors[OreColors.slotGrid]
     Box(
-        modifier.drawWithContent {
-            drawContent()
-            if (size.width <= 0f || size.height <= 0f) return@drawWithContent
+        modifier.drawBehind {
+            if (size.width <= 0f || size.height <= 0f) return@drawBehind
+            // Paint both grid and rim under the wells so counts can overlap either edge.
+            drawRect(gridColor)
             val edge = 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()
             val hEdge = edge.coerceAtMost(size.height)
             val wEdge = edge.coerceAtMost(size.width)
@@ -77,7 +80,8 @@ fun OreSlotGroup(
  * An inventory slot defaulting to [OreTheme.metrics]'s `slotCellSize` inside a `slotCellSize + slotGridGap` frame (16 ×
  * 16 pocket inside an 18 × 18 pitch in [dev.compixel.ui.ore.theme.OreMetrics.Standard], joining into 2dp interior
  * lattice lines inside [OreSlotGroup]). Pass explicit size modifiers on [modifier] / [contentModifier] to customize an
- * individual slot. Content, resource identity and interaction are supplied by the host.
+ * individual slot. The formatted [amount] sits above the clipped item and does not affect measurement. [amountSize]
+ * controls the font size. The text stays the same at every slot width.
  */
 @Composable
 fun OreSlot(
@@ -86,6 +90,8 @@ fun OreSlot(
     highlighted: Boolean = false,
     style: OreSlotStyle = OreSlotStyle.Auto,
     contentModifier: Modifier = Modifier.size(OreTheme.metrics.slotCellSize),
+    amount: String = "",
+    amountSize: OreSlotAmountSize = OreSlotAmountSize.Normal,
     content: @Composable BoxScope.() -> Unit,
 ) {
     val colors = OreTheme.colors
@@ -94,6 +100,7 @@ fun OreSlot(
     val pitchDp = (metrics.slotCellSize + edgeDp * 2).coerceAtLeast(1.dp)
     val edgeRatio = (edgeDp / pitchDp).coerceIn(0f, 0.5f)
     val inGroup = LocalInOreSlotGroup.current
+    val gridLine = if (inGroup) null else colors[OreColors.slotGrid]
     val resolvedStyle =
         when (style) {
             OreSlotStyle.Auto -> if (inGroup) OreSlotStyle.Flat else OreSlotStyle.Recessed
@@ -109,7 +116,7 @@ fun OreSlot(
         if (resolvedStyle == OreSlotStyle.Flat) {
             Modifier.oreFlatSlotFrame(
                 fill = fill,
-                gridLine = colors[OreColors.slotGrid],
+                gridLine = gridLine,
                 topShadow = topShadow,
                 outline = outline,
                 edgeDp = edgeDp,
@@ -117,7 +124,7 @@ fun OreSlot(
         } else {
             Modifier.oreRecessedSlotFrame(
                 fill = fill,
-                gridLine = colors[OreColors.slotGrid],
+                gridLine = gridLine,
                 dark = topShadow,
                 light =
                     if (marked) lerp(colors[OreColors.slotRim], colors[OreColors.primary], .24f)
@@ -127,18 +134,23 @@ fun OreSlot(
             )
         }
 
-    Box(
-        modifier
-            .defaultMinSize(pitchDp, pitchDp)
-            .then(frameMod)
-            .oreSlotContentClip(
-                flatEdge = if (resolvedStyle == OreSlotStyle.Flat) edgeDp else null,
-                edgeRatio = edgeRatio,
-            )
-            .padding(edgeDp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(contentModifier, contentAlignment = Alignment.Center, content = content)
+    Box(modifier.defaultMinSize(pitchDp, pitchDp).then(frameMod), propagateMinConstraints = true) {
+        Box(
+            Modifier.oreSlotContentClip(
+                    flatEdge = if (resolvedStyle == OreSlotStyle.Flat) edgeDp else null,
+                    edgeRatio = edgeRatio,
+                )
+                .padding(edgeDp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(contentModifier, contentAlignment = Alignment.Center, content = content)
+        }
+        if (amount.isNotEmpty()) {
+            BoxWithConstraints(Modifier.matchParentSize(), contentAlignment = Alignment.BottomEnd) {
+                val side = minOf(maxWidth, maxHeight) - edgeDp * 2
+                OreSlotAmount(amount, contentSize = side, size = amountSize)
+            }
+        }
     }
 }
 
@@ -150,7 +162,7 @@ fun OreSlot(
  */
 private fun Modifier.oreFlatSlotFrame(
     fill: Color,
-    gridLine: Color,
+    gridLine: Color?,
     topShadow: Color,
     outline: Color?,
     edgeDp: Dp,
@@ -159,7 +171,7 @@ private fun Modifier.oreFlatSlotFrame(
     val edge =
         if (edgeDp <= 0.dp) 0f
         else edgeDp.toPx().roundToInt().coerceAtLeast(1).toFloat().coerceAtMost(minOf(size.width, size.height) / 2f)
-    if (edge > 0f) drawRect(gridLine)
+    if (edge > 0f && gridLine != null) drawRect(gridLine)
     val iw = (size.width - 2 * edge).coerceAtLeast(0f)
     val ih = (size.height - 2 * edge).coerceAtLeast(0f)
     if (iw <= 0f || ih <= 0f) return@drawBehind
@@ -181,14 +193,14 @@ private fun Modifier.oreFlatSlotFrame(
 /** Standalone 90° top-down carved slot well with crisp outer grid border (no 45° diagonal bevels). */
 private fun Modifier.oreRecessedSlotFrame(
     fill: Color,
-    gridLine: Color,
+    gridLine: Color?,
     dark: Color,
     light: Color,
     outline: Color?,
     edgeRatio: Float,
 ): Modifier = drawBehind {
     val edge = slotEdge(size, edgeRatio)
-    if (edge > 0f) drawRect(gridLine)
+    if (edge > 0f && gridLine != null) drawRect(gridLine)
     val iw = (size.width - 2 * edge).coerceAtLeast(0f)
     val ih = (size.height - 2 * edge).coerceAtLeast(0f)
     if (iw <= 0f || ih <= 0f) return@drawBehind

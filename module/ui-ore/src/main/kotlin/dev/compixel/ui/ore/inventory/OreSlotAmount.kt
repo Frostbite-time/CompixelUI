@@ -1,7 +1,6 @@
 package dev.compixel.ui.ore.inventory
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -20,28 +19,45 @@ import androidx.compose.ui.unit.em
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 
+/** Size relative to the item area. A change in the quantity never changes the chosen size. */
+enum class OreSlotAmountSize {
+    /** Standard stack counts, 9 sp in a 16 dp item area at default font scale. */
+    Normal,
+    /** Longer storage labels such as `1.2K`, 6 sp in the same area. */
+    Compact,
+}
+
 /**
- * A slot's compact item count: [OreColors.slotAmount] digits over a hard shadow of [OreColors.slotAmountShadow] one
- * font pixel down and to the right, legible over any item and slot color. Place it at the bottom-right of the slot's
- * content area; [contentSize] is that area's width. In a 16 dp area one font pixel is two thirds of a dp, scaling
- * proportionally with larger areas. The decimal point is tightened to a two-pixel advance so four characters such as
- * `1.2K` fit cleanly; a longer amount extends to the left instead of being cut off.
+ * A bottom-end count for a custom slot. Place it alongside the clipped item, using the item area's [contentSize]. The
+ * glyphs leave room for a one-pixel shadow on the bottom and end edges of the frame. Longer labels extend towards the
+ * start of the row.
  */
 @Composable
-fun OreSlotAmount(text: String, modifier: Modifier = Modifier, contentSize: Dp = OreTheme.metrics.slotCellSize) {
+fun OreSlotAmount(
+    text: String,
+    modifier: Modifier = Modifier,
+    contentSize: Dp = OreTheme.metrics.slotCellSize,
+    size: OreSlotAmountSize = OreSlotAmountSize.Normal,
+) {
+    if (text.isEmpty() || contentSize.value <= 0f) return
     val colors = OreTheme.colors
-    val pixel = contentSize / 24
+    val pixel =
+        contentSize /
+            when (size) {
+                OreSlotAmountSize.Normal -> 16
+                OreSlotAmountSize.Compact -> 24
+            }
     val density = LocalDensity.current
     val shadow = with(density) { pixel.toPx() }
     val fontSize = with(density) { (pixel * 9).toSp() }
-    Box(modifier.wrapContentWidth(Alignment.End, unbounded = true).padding(end = pixel, bottom = pixel)) {
+    Box(modifier.wrapContentWidth(Alignment.End, unbounded = true)) {
         BasicText(
             remember(text) { narrowDecimalPoints(text) },
             style =
                 OreTheme.typography.body.copy(
                     color = colors[OreColors.slotAmount],
                     fontSize = fontSize,
-                    lineHeight = fontSize * (4f / 3f),
+                    lineHeight = fontSize,
                     shadow = Shadow(colors[OreColors.slotAmountShadow], Offset(shadow, shadow), 0f),
                 ),
             maxLines = 1,

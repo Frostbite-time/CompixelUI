@@ -24,6 +24,14 @@ private constructor(
     private val samples: Map<Int, ItemIcon> =
         listOf(0, 1, 3, 8).filter { it < icons.size }.associateWith { ItemIcon.snapshot(icons[it].stack) },
 ) : ComposeScreen(Component.literal("CompixelUI"), parent) {
+    // The slot gallery draws its own counts. Keep the original stack decorations in the item browser.
+    private val slotIcons =
+        if (icons.isEmpty()) emptyList()
+        else
+            listOf(Items.STONE, Items.DIAMOND, Items.APPLE, Items.GOLD_INGOT, Items.ANVIL).map {
+                ItemIcon.snapshot(ItemStack(it))
+            }
+
     @Composable
     override fun Content() {
         DemoScreen(
@@ -38,7 +46,7 @@ private constructor(
                 if (icons.isEmpty()) null
                 else
                     { index, modifier ->
-                        MinecraftItemIcon(icons[index % icons.size], modifier)
+                        MinecraftItemIcon(slotIcons[index % slotIcons.size], modifier)
                     },
         ) { modifier ->
             if (icons.isEmpty()) dev.compixel.ui.ore.display.OreText("Open a world to preview native items.", modifier)

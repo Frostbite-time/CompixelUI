@@ -20,6 +20,7 @@ import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.inventory.OreSlot
+import dev.compixel.ui.ore.inventory.OreSlotAmountSize
 import dev.compixel.ui.ore.inventory.OreSlotGroup
 import dev.compixel.ui.ore.layout.OreDivider
 import dev.compixel.ui.ore.scroll.OreScrollTrack
@@ -46,8 +47,8 @@ internal fun SlotsPage(model: DemoModel, item: (@Composable (Int, Modifier) -> U
                 title = model.tr("Inventory slots", "物品槽位网格"),
                 subtitle =
                     model.tr(
-                        "18dp pitch OreSlotGroup grids showing normal, marked, hovered, and paged slot states.",
-                        "18dp 节距 OreSlotGroup 槽位组，覆盖普通、标记、悬停与分页滚条交互。",
+                        "18 dp slots with Normal counts on the first row and Compact counts on the second.",
+                        "18 dp 槽位，第一行使用标准数量，第二行使用紧凑数量。",
                     ),
                 apiTag = "OreSlot · OreSlotGroup",
             )
@@ -67,6 +68,7 @@ internal fun SlotsPage(model: DemoModel, item: (@Composable (Int, Modifier) -> U
                                         Row {
                                             repeat(columns) { x ->
                                                 val index = y * columns + x
+                                                val occupied = x % 4 == 0
                                                 OreSlot(
                                                     Modifier.size(slotSize)
                                                         .onPointerEvent(PointerEventType.Enter) { hovered = index }
@@ -74,15 +76,18 @@ internal fun SlotsPage(model: DemoModel, item: (@Composable (Int, Modifier) -> U
                                                             if (hovered == index) hovered = null
                                                         },
                                                     marked = marked,
+                                                    amount = if (!occupied) "" else if (y == 0) "64" else "1.2K",
+                                                    amountSize =
+                                                        if (y == 0) OreSlotAmountSize.Normal
+                                                        else OreSlotAmountSize.Compact,
                                                     highlighted =
                                                         index == (hovered ?: if (highlight) columns + 2 else -1),
                                                 ) {
-                                                    if (index % 5 == 0) {
+                                                    if (occupied) {
                                                         if (item != null)
                                                             item(
-                                                                (rowIndex * groupsPerRow + groupIndex) * 2 * columns +
-                                                                    index,
-                                                                Modifier.size(14.dp),
+                                                                (rowIndex * groupsPerRow + groupIndex) * columns + x,
+                                                                Modifier.fillMaxSize(),
                                                             )
                                                         else
                                                             OreIcon(

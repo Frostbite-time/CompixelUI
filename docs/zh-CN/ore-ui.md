@@ -18,7 +18,7 @@
 | `navigation` | `OreTab`、`OreTabRow`、`OreNavigationRail`、`OreNavigationRailItem`、`OreListItem`、`OreTreeView`、`OreLink`、`OreBreadcrumb`、`OrePagination` |
 | `scroll` | `OreScrollbar`、`OreHorizontalScrollbar`、`OreScrollbarStyle`、`OreScrollTrack`、`OreHorizontalScrollTrack` |
 | `overlay` | `OreMenu`、`OreContextMenuArea`、`OreTextContextMenu`、`OreTooltip`、`OrePopover`、`OreToggletip`、`OreDialog`、`OreConfirmLinkDialog`、`ProvideConfirmUriHandler`、`OreWindow` |
-| `inventory` | `OreSlot`、`OreSlotGroup`、`OreSlotAmount` |
+| `inventory` | `OreSlot`、`OreSlotGroup`、`OreSlotAmount`、`OreSlotAmountSize` |
 | `theme` | `OreTheme`、`OreColors`、`OreSounds`、`OreTypography`、`OreMetrics`、`OreDesign` |
 | `editor` | `OreColorEditor` |
 

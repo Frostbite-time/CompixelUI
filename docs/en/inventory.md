@@ -66,6 +66,27 @@ slots.Slot(
 
 Slots inside `OreSlotGroup` merge into a cohesive grid, while standalone slots render as individual recessed wells; empty armor or template slots keep their vanilla empty-slot icons automatically.
 
+`modifier` sizes the frame and hit area. `contentModifier` sizes the icon, which defaults to 16 dp in the standard theme even when you enlarge the slot. In a 26 dp slot, use `Modifier.size(20.dp)` for a 20 dp icon or fill the 24 dp well:
+
+```kotlin
+slots.Slot(slotId = outputIndex, modifier = Modifier.size(26.dp), contentModifier = Modifier.fillMaxSize())
+```
+
+### Stack counts
+
+Use the default `Normal` for inventory stacks and choose `Compact` for a storage grid with longer labels.
+
+```kotlin
+slots.Slot(slotId = inventoryIndex)
+slots.Slot(slotId = storageIndex, amountSize = OreSlotAmountSize.Compact)
+```
+
+In an 18 dp slot with a 16 dp well, `Normal` uses 9 sp and `Compact` uses 6 sp at the default font scale. Both scale with the well. Changing the count or icon size keeps the chosen font size.
+
+Supply the formatted label in `MenuSlotVisual.amount` or directly in `OreSlot(amount = "1.2K", amountSize = OreSlotAmountSize.Compact)`. The text stays the same at every slot width. Use an empty string to hide it.
+
+`OreSlot(amount = "64")` draws the count above the clipped item. Its shadow can reach the bottom and right edges of the frame without changing the hit area. When supplying your own item snapshot, use a count of one to avoid drawing the count twice. For custom layouts, align `OreSlotAmount("1.2K", size = OreSlotAmountSize.Compact)` to the bottom end of the frame alongside the item, or draw your own label.
+
 ### Fully custom slot content
 
 For non-standard sizes or custom frames (such as large output boxes or fluid slots), use the `content` overload — native clicks, drags and tooltips still work out of the box:
@@ -111,7 +132,7 @@ Pass a custom `ComposeMenuSlots(container, MySlotAdapter(container))` (typically
 
 | Method | Purpose |
 | --- | --- |
-| `visual(slot, previous)` | Returns `MenuSlotVisual(icon, amount, marked, compactAmount)` — e.g. set `marked = true` for filter slots or custom abbreviated stack counts |
+| `visual(slot, previous)` | Returns `MenuSlotVisual(icon, amount, marked)`. Set `marked = true` for filter slots or supply a formatted count in `amount`. |
 | `behavior(slot)` | Returns the `SlotBehavior` gesture policy for that slot |
 | `canDragTo(slot)` | Controls whether drag-splitting can include that slot |
 | `localAction(slot, action)` | Handles clicks intercepted as client-local intents by `SlotBehavior` |

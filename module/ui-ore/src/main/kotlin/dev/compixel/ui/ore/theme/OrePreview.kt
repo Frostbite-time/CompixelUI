@@ -62,7 +62,7 @@ import dev.compixel.ui.ore.input.OreIntField
 import dev.compixel.ui.ore.input.OreSlider
 import dev.compixel.ui.ore.input.OreTextField
 import dev.compixel.ui.ore.inventory.OreSlot
-import dev.compixel.ui.ore.inventory.OreSlotAmount
+import dev.compixel.ui.ore.inventory.OreSlotAmountSize
 import dev.compixel.ui.ore.inventory.OreSlotGroup
 import dev.compixel.ui.ore.inventory.OreSlotStyle
 import dev.compixel.ui.ore.layout.OreCard
@@ -342,15 +342,15 @@ private fun SlotsAndListsPreviewCard() {
                 Column {
                     Row {
                         OreSlot {}
-                        OreSlot { OreSlotAmount("64", Modifier.align(Alignment.BottomEnd)) }
+                        OreSlot(amount = "64") {}
                         OreSlot(highlighted = true) {}
-                        OreSlot(marked = true) { OreSlotAmount("1.2K", Modifier.align(Alignment.BottomEnd)) }
+                        OreSlot(marked = true, amount = "1.2K", amountSize = OreSlotAmountSize.Compact) {}
                         OreSlot(marked = true, highlighted = true) {}
                     }
                     Row {
                         OreSlot(marked = true) {}
                         OreSlot {}
-                        OreSlot { OreSlotAmount("8", Modifier.align(Alignment.BottomEnd)) }
+                        OreSlot(amount = "8") {}
                         OreSlot {}
                         OreSlot(marked = true) {}
                     }
