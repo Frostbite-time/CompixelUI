@@ -1,6 +1,6 @@
 # 兼容性
 
-[English](../en/compatibility.md) · [全部指南](../README.md)
+[English](../en/compatibility.md) · [全部指南](../README.md) · [常见问题](faq.md)
 
 ## Minecraft 版本与平台矩阵
 

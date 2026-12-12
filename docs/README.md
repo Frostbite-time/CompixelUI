@@ -35,6 +35,7 @@ New to CompixelUI? Start with **Getting started**, then pick the guides you need
 
 | Topic · 内容概览 | English | 简体中文 |
 | --- | --- | --- |
+| Exit animation flicker and Chinese input in search boxes · 退场动画闪烁与搜索框中文输入问题 | [FAQ](en/faq.md) | [常见问题](zh-CN/faq.md) |
 | Supported MC versions, Kotlin runtime, OpenGL/Vulkan & loader differences · 版本矩阵、Kotlin 运行时、图形后端与加载器差异 | [Compatibility](en/compatibility.md) | [兼容性](zh-CN/compatibility.md) |
 | Building, desktop preview, IDEA HotSwap, test suites & checklist · 源码构建、桌面预览、热重载、自动化测试与提交检查 | [Contributing](en/contributing.md) | [参与开发](zh-CN/contributing.md) |
 | Module boundaries, single-thread frame pipeline, runtime packaging & AT/Mixin · 模块分层、帧管线、运行时打包与最小侵入边界 | [Architecture](en/architecture.md) | [架构](zh-CN/architecture.md) |

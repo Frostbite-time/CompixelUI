@@ -1,6 +1,6 @@
 # Compatibility
 
-[简体中文](../zh-CN/compatibility.md) · [All guides](../README.md)
+[简体中文](../zh-CN/compatibility.md) · [All guides](../README.md) · [FAQ](faq.md)
 
 ## Minecraft versions & platform matrix
 

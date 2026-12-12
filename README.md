@@ -70,7 +70,7 @@ CompixelUI is a library mod — install it when a mod you play requires it. Down
 - [Getting started](docs/en/getting-started.md): add dependencies and open your first screen
 - [Ore UI](docs/en/ore-ui.md) · [Color schemes](docs/en/themes/colors.md) · [Sound schemes](docs/en/themes/sounds.md)
 - [Items and native drawing](docs/en/items.md) · [Images, icons and fonts](docs/en/resources.md) · [Container screens](docs/en/inventory.md) · [Screen transitions](docs/en/transitions.md) · [HUD layers](docs/en/hud.md) · [Menu synchronization](docs/en/menu-sync.md)
-- [Compatibility](docs/en/compatibility.md) · [Contributing](docs/en/contributing.md) · [Architecture](docs/en/architecture.md)
+- [FAQ](docs/en/faq.md) · [Compatibility](docs/en/compatibility.md) · [Contributing](docs/en/contributing.md) · [Architecture](docs/en/architecture.md)
 
 ## License
 
