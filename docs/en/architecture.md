@@ -37,7 +37,7 @@ flowchart TB
 | `ui-ore` | Ore UI component library, Dark/Light & sound presets, 50 SVG icons, the XZ-compressed Compixel pixel font, metrics and color editor |
 | `host` | `UiLayer`, `UiSession`, `gameState` / `gameThread` bridge, `ScreenTransition`, IME state and local color persistence |
 | `menu-sync` | Pure-Java server-authoritative menu sync (`SyncSchema`, `SyncMap`, `MenuAction`, rate limiting and chunked reassembly) |
-| `slot-core` | Pure-Java immutable `SlotBehavior` gesture rules and declarative `SlotTransferRoutes` |
+| `slot-core` | Pure-Java `SlotBehavior` gesture rules, declarative `SlotTransferRoutes` and `SlotAmountFormatter` count formatting |
 | `module/minecraft/<loader>-<version>` | Target screen/container/HUD hosts, native item/tooltip capture, resource-pack bridging and networking |
 | `module/runtime` | Standalone runtime bundle `compixel-runtime` (Compose, 6-platform Skiko natives and negotiable nested dependencies) |
 | `module/demo`, `desktop`, `testing` | 30-page component gallery, Swing desktop host, shared test and benchmark fixtures |

@@ -81,9 +81,19 @@ slots.Slot(slotId = inventoryIndex)
 slots.Slot(slotId = storageIndex, amountSize = OreSlotAmountSize.Compact)
 ```
 
-在默认字体缩放下，18 dp 槽位的内部区域为 16 dp，`Normal` 对应 9 sp，`Compact` 对应 6 sp。两档都随内部区域缩放，改变数量或图标大小时字号保持不变。
+在默认字体缩放下，18 dp 槽位的内部区域为 16 dp，`Normal` 对应 9 sp，`Compact` 对应 6 sp。两档都随内部区域缩放，改变数量或图标大小时字号保持不变。连续网格中出现 `999K` 等四字符标签时，即使槽位放大到 26 dp，也建议使用 `Compact`，避免文字覆盖左侧槽位。
 
-将格式化好的数量文本传给 `MenuSlotVisual.amount`，也可以直接使用 `OreSlot(amount = "1.2K", amountSize = OreSlotAmountSize.Compact)`。槽位宽度变化时文本保持不变，传空字符串即可隐藏数量。
+默认适配器隐藏单件物品的数量，从 1,000 开始按每千一档使用 `K M G T P E` 缩写。换算后小于 10 时截取一位小数并省略末尾的零，达到 10 后只保留整数。例如 1,299 显示为 `1.2K`，12,999 显示为 `12K`，999,999 显示为 `999K`。拖拽分配预览使用相同的格式化器，且可以显示 `1`。
+
+通过 `dev.compixel.slots.SlotAmountFormatter` 可以使用完整数字、自定义格式，或为虚拟资源的 `Long` 数量生成文本。
+
+```kotlin
+val plain = VanillaMenuSlotAdapter(menu, amountFormatter = SlotAmountFormatter.Plain)
+val custom = VanillaMenuSlotAdapter(menu) { count -> if (count > 999) "999+" else count.toString() }
+val label = SlotAmountFormatter.Default.format(1_299L) // "1.2K"
+```
+
+将所选适配器传给 `ComposeMenuSlots(menu, plain)` 或 `ComposeMenuSlots(menu, custom)`。直接传入 `MenuSlotVisual.amount` 或 `OreSlot(amount = "1.2K")` 的文本会在所有槽位宽度下原样显示，传空字符串即可隐藏数量。
 
 `OreSlot(amount = "64")` 将数量绘制在裁剪后的物品之上，阴影可以压到槽框右下边缘，点击范围保持不变。自行提供物品快照时请将堆叠数设为 1，避免重复绘制数量。自定义布局可以将 `OreSlotAmount("1.2K", size = OreSlotAmountSize.Compact)` 与物品并列放置，对齐槽框右下角，也可以自行绘制标签。
 

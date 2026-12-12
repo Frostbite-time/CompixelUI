@@ -81,9 +81,19 @@ slots.Slot(slotId = inventoryIndex)
 slots.Slot(slotId = storageIndex, amountSize = OreSlotAmountSize.Compact)
 ```
 
-In an 18 dp slot with a 16 dp well, `Normal` uses 9 sp and `Compact` uses 6 sp at the default font scale. Both scale with the well. Changing the count or icon size keeps the chosen font size.
+In an 18 dp slot with a 16 dp well, `Normal` uses 9 sp and `Compact` uses 6 sp at the default font scale. Both scale with the well. Changing the count or icon size keeps the chosen font size. For adjacent slots with four-character labels such as `999K`, use `Compact` to avoid overlapping the previous slot, even in a 26 dp grid.
 
-Supply the formatted label in `MenuSlotVisual.amount` or directly in `OreSlot(amount = "1.2K", amountSize = OreSlotAmountSize.Compact)`. The text stays the same at every slot width. Use an empty string to hide it.
+The default adapter hides single items and abbreviates counts from 1,000 with decimal suffixes `K M G T P E`. It truncates to one decimal below ten units and to whole units thereafter. For example, 1,299 displays as `1.2K`, 12,999 as `12K`, and 999,999 as `999K`. Drag previews use the same formatter and can show `1`.
+
+Use `dev.compixel.slots.SlotAmountFormatter` to select full digits, provide a custom formatter, or format a `Long` for a virtual resource.
+
+```kotlin
+val plain = VanillaMenuSlotAdapter(menu, amountFormatter = SlotAmountFormatter.Plain)
+val custom = VanillaMenuSlotAdapter(menu) { count -> if (count > 999) "999+" else count.toString() }
+val label = SlotAmountFormatter.Default.format(1_299L) // "1.2K"
+```
+
+Pass the chosen adapter to `ComposeMenuSlots(menu, plain)` or `ComposeMenuSlots(menu, custom)`. Text supplied directly in `MenuSlotVisual.amount` or `OreSlot(amount = "1.2K")` is displayed verbatim at every width. Use an empty string to hide it.
 
 `OreSlot(amount = "64")` draws the count above the clipped item. Its shadow can reach the bottom and right edges of the frame without changing the hit area. When supplying your own item snapshot, use a count of one to avoid drawing the count twice. For custom layouts, align `OreSlotAmount("1.2K", size = OreSlotAmountSize.Compact)` to the bottom end of the frame alongside the item, or draw your own label.
 

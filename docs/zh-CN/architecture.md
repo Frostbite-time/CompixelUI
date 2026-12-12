@@ -37,7 +37,7 @@ flowchart TB
 | `ui-ore` | Ore UI 组件库、内置深/浅配色与音效方案、50 枚 SVG 矢量图标、经 XZ 压缩的 Compixel 像素字体、度量与游戏内配色编辑器 |
 | `host` | `UiLayer`、`UiSession`、`gameState` / `gameThread` 桥接、`ScreenTransition`、输入法状态与本地配色持久化 |
 | `menu-sync` | 纯 Java 服务端权威菜单同步协议（`SyncSchema`、`SyncMap`、`MenuAction`、限流与分片重组） |
-| `slot-core` | 纯 Java 不可变槽位手势策略（`SlotBehavior`）与声明式快捷转移路由（`SlotTransferRoutes`） |
+| `slot-core` | 纯 Java 槽位手势策略（`SlotBehavior`）、声明式快捷转移路由（`SlotTransferRoutes`）和数量格式化器（`SlotAmountFormatter`） |
 | `module/minecraft/<加载器>-<版本>` | 目标版本的界面/容器/HUD 宿主、原生物品与提示采集、资源包加载与网络包桥接 |
 | `module/runtime` | 独立运行时包 `compixel-runtime`（Compose、Skiko 六平台原生库与可协商嵌套依赖） |
 | `module/demo`、`desktop`、`testing` | 30 页组件展厅、Swing 独立桌面宿主、共享测试与性能基准夹具 |

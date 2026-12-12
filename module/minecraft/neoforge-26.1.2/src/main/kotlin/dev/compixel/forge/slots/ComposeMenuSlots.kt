@@ -71,6 +71,10 @@ internal fun menuRenderBounds(pixels: Rect, metrics: ScreenMetrics) =
 
 /** Public game-thread extension point for item/resource snapshots and the consumer's existing protocol. */
 interface MenuSlotAdapter {
+    /** Formats numeric drag previews. Text supplied in [MenuSlotVisual.amount] passes through unchanged. */
+    val amountFormatter: SlotAmountFormatter
+        get() = SlotAmountFormatter.Default
+
     fun visual(slot: Slot, previous: MenuSlotVisual?): MenuSlotVisual
 
     fun behavior(slot: Slot?): SlotBehavior = SlotBehavior.standard()
@@ -87,7 +91,12 @@ interface MenuSlotAdapter {
 }
 
 /** Default adapter for any ordinary vanilla-backed menu. It owns only immutable icon caches. */
-open class VanillaMenuSlotAdapter(private val menu: AbstractContainerMenu) : MenuSlotAdapter {
+open class VanillaMenuSlotAdapter
+@JvmOverloads
+constructor(
+    private val menu: AbstractContainerMenu,
+    override val amountFormatter: SlotAmountFormatter = SlotAmountFormatter.Default,
+) : MenuSlotAdapter {
     private val stacks = mutableMapOf<Int, ItemStack>()
     private val emptyIcons = mutableMapOf<Int, Pair<Identifier, ItemIcon>>()
 
@@ -133,7 +142,7 @@ open class VanillaMenuSlotAdapter(private val menu: AbstractContainerMenu) : Men
         if (previous != null && ItemStack.matches(old, stack)) return previous
         val copy = stack.copy()
         stacks[slot.index] = copy
-        val amount = if (copy.count > 1) copy.count.toString() else ""
+        val amount = if (copy.count > 1) amountFormatter.format(copy.count.toLong()) else ""
         if (previous?.icon != null && ItemStack.isSameItemSameComponents(old, copy))
             return previous.copy(amount = amount)
         return MenuSlotVisual(ItemIcon.snapshot(copy.copyWithCount(1)), amount)
@@ -295,7 +304,7 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
             if (slotId in dragSlots() && dragSlots().size > 1) {
                 visual.copy(
                     icon = if (slot.item.isEmpty) cursorIcon else visual.icon,
-                    amount = previewAmount(slot).toString(),
+                    amount = adapter.amountFormatter.format(previewAmount(slot).toLong()),
                 )
             } else visual
         if (cell.shown == preview) return false
