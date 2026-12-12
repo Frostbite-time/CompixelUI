@@ -158,7 +158,7 @@ fun OreSlot(
  * OreUI carved slot pocket inside [OreSlotGroup]: raised lattice [gridLine] of width [edgeDp] on all four sides
  * (adjacent slots join into a `2 * edgeDp` interior lattice while [OreSlotGroup] frames the outer 1dp perimeter with
  * [OreColors.slotRim]), a deeper recessed [fill] pocket with a 1dp 90° top-down [topShadow] cast along its top edge,
- * and a closed 1dp inner highlight [outline] on hover so hover rings never bleed across gridlines.
+ * and a closed 1dp outer highlight [outline] on hover along this slot's own lattice edge.
  */
 private fun Modifier.oreFlatSlotFrame(
     fill: Color,
@@ -176,16 +176,17 @@ private fun Modifier.oreFlatSlotFrame(
     val ih = (size.height - 2 * edge).coerceAtLeast(0f)
     if (iw <= 0f || ih <= 0f) return@drawBehind
     drawRect(fill, Offset(edge, edge), Size(iw, ih))
-    val stroke = px.coerceAtMost(minOf(iw, ih) / 2f)
     if (outline != null) {
-        drawRect(outline, Offset(edge, edge), Size(iw, stroke))
-        drawRect(outline, Offset(edge, edge + ih - stroke), Size(iw, stroke))
-        val sideH = (ih - 2 * stroke).coerceAtLeast(0f)
+        val ring = (if (edge > 0f) edge else px).coerceAtMost(minOf(size.width, size.height) / 2f)
+        drawRect(outline, Offset.Zero, Size(size.width, ring))
+        drawRect(outline, Offset(0f, size.height - ring), Size(size.width, ring))
+        val sideH = (size.height - 2 * ring).coerceAtLeast(0f)
         if (sideH > 0f) {
-            drawRect(outline, Offset(edge, edge + stroke), Size(stroke, sideH))
-            drawRect(outline, Offset(edge + iw - stroke, edge + stroke), Size(stroke, sideH))
+            drawRect(outline, Offset(0f, ring), Size(ring, sideH))
+            drawRect(outline, Offset(size.width - ring, ring), Size(ring, sideH))
         }
     } else {
+        val stroke = px.coerceAtMost(minOf(iw, ih) / 2f)
         drawRect(topShadow, Offset(edge, edge), Size(iw, stroke.coerceAtMost(ih)))
     }
 }
@@ -207,12 +208,13 @@ private fun Modifier.oreRecessedSlotFrame(
     drawRect(fill, Offset(edge, edge), Size(iw, ih))
     val stroke = if (edge > 0f) edge else 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()
     if (outline != null) {
-        drawRect(outline, Offset(edge, edge), Size(iw, stroke))
-        drawRect(outline, Offset(edge, edge + ih - stroke), Size(iw, stroke))
-        val sideH = (ih - 2 * stroke).coerceAtLeast(0f)
+        val ring = stroke.coerceAtMost(minOf(size.width, size.height) / 2f)
+        drawRect(outline, Offset.Zero, Size(size.width, ring))
+        drawRect(outline, Offset(0f, size.height - ring), Size(size.width, ring))
+        val sideH = (size.height - 2 * ring).coerceAtLeast(0f)
         if (sideH > 0f) {
-            drawRect(outline, Offset(edge, edge + stroke), Size(stroke, sideH))
-            drawRect(outline, Offset(edge + iw - stroke, edge + stroke), Size(stroke, sideH))
+            drawRect(outline, Offset(0f, ring), Size(ring, sideH))
+            drawRect(outline, Offset(size.width - ring, ring), Size(ring, sideH))
         }
         return@drawBehind
     }
