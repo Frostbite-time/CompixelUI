@@ -197,6 +197,46 @@ class OreInputAndFieldTest {
     }
 
     @Test
+    fun `controlled Ore field reverts rejected edits without dropping rapid valid input`() {
+        val filtered = mutableStateOf("")
+        val color = mutableStateOf(Color.Red)
+        BoxFixture { bound ->
+            Column {
+                OreTextField(
+                    filtered.value,
+                    { if (it.length <= 5 && it.all(Char::isDigit)) filtered.value = it },
+                    bound("filtered").width(300.dp),
+                )
+                OreColorPicker(color.value, { color.value = it }, bound("picker").width(220.dp))
+            }
+        }
+            .use { fixture ->
+                fixture.click("filtered")
+                "12a34b567".forEach { fixture.session.commitText(it.toString()) }
+                fixture.frame()
+                assertEquals("12345", filtered.value)
+                fixture.key(UiKey.BACKSPACE)
+                assertEquals("1234", filtered.value)
+                fixture.session.commitText("9")
+                fixture.frame()
+                assertEquals("12349", filtered.value)
+                filtered.value = "00"
+                fixture.frame()
+                fixture.session.commitText("7")
+                fixture.frame()
+                assertEquals("007", filtered.value)
+
+                val rect = fixture.rect("picker")
+                fixture.clickAt(Offset(rect.center.x + 15, rect.bottom - 12))
+                fixture.key(UiKey.A, ctrlOrCmd)
+                "#112233Z44".forEach { fixture.session.commitText(it.toString()) }
+                fixture.frame()
+                fixture.key(UiKey.ENTER)
+                assertEquals(0x44112233, color.value.toArgb())
+            }
+    }
+
+    @Test
     fun `slider supports captured drag and disable without taking focus`() {
         val value = mutableFloatStateOf(.5f)
         val enabled = mutableStateOf(true)

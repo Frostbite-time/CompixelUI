@@ -175,9 +175,11 @@ fun OreTextField(
 ) {
     val state = rememberTextFieldState(value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
+    // Observe state.text so rejected edits (where value stays unchanged) still recompose and revert synchronously.
+    val currentText = state.text.toString()
 
     SideEffect {
-        if (state.text.toString() != value) {
+        if (currentText != value) {
             state.setTextAndPlaceCursorAtEnd(value)
         }
     }
