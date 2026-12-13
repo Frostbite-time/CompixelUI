@@ -18,9 +18,17 @@ import dev.compixel.ui.resources.UiResources
 import dev.compixel.ui.resources.VectorIcon
 import dev.compixel.ui.resources.vectorIconResource
 import kotlin.test.*
+import org.junit.jupiter.api.BeforeAll
 import org.junit.jupiter.api.Test
 
 class ResourceIconTest {
+    companion object {
+        @JvmStatic
+        @BeforeAll
+        fun registerComposeGraphics() {
+            UiSession(Viewport(1, 1)) {}.close()
+        }
+    }
     private val leftBlockSvg =
         """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 2h8v18H2z"/></svg>""".toByteArray()
 

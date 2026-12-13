@@ -252,8 +252,9 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
         val region = slotRegion(slotId)
         val state = state(slotId)
         // The slot fills a size given by modifier and otherwise keeps Ore's minimum size.
-        Box(modifier.then(region), propagateMinConstraints = true) {
+        if (overlay == null) {
             OreSlot(
+                modifier = modifier.then(region),
                 marked = state.marked,
                 highlighted = state.hovered,
                 contentModifier = contentModifier,
@@ -262,7 +263,19 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
             ) {
                 state.icon?.let { MinecraftItemIcon(it, Modifier.fillMaxSize()) }
             }
-            if (overlay != null) Box(Modifier.matchParentSize()) { overlay(state) }
+        } else {
+            Box(modifier.then(region), propagateMinConstraints = true) {
+                OreSlot(
+                    marked = state.marked,
+                    highlighted = state.hovered,
+                    contentModifier = contentModifier,
+                    amount = if (showAmount) state.amount else "",
+                    amountSize = amountSize,
+                ) {
+                    state.icon?.let { MinecraftItemIcon(it, Modifier.fillMaxSize()) }
+                }
+                overlay(state)
+            }
         }
     }
 

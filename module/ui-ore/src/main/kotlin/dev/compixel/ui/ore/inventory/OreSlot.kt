@@ -2,13 +2,15 @@ package dev.compixel.ui.ore.inventory
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -16,16 +18,127 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalLocaleList
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OreMetrics
 import dev.compixel.ui.ore.theme.OreTheme
+import dev.compixel.ui.theme.ColorValues
 import kotlin.math.roundToInt
 
 private val LocalInOreSlotGroup = compositionLocalOf { false }
+
+/** Precomputed slot palette, geometry, and shared count measurer provided once per [OreTheme]. */
+@Immutable
+internal class OreSlotSpec(
+    val cellSize: Dp,
+    val edgeDp: Dp,
+    val pitchDp: Dp,
+    val edgeRatio: Float,
+    val slotFill: Color,
+    val markedFill: Color,
+    val slotHoverFill: Color,
+    val markedHoverFill: Color,
+    val slotTopShadow: Color,
+    val markedTopShadow: Color,
+    val hoverOutline: Color,
+    val slotGrid: Color,
+    val slotRim: Color,
+    val markedRim: Color,
+    val amountColor: Color,
+    val shadowColor: Color,
+    val baseStyle: TextStyle,
+    val defaultNormalStyle: TextStyle,
+    val defaultCompactStyle: TextStyle,
+    val measurer: TextMeasurer,
+)
+
+internal val LocalOreSlotSpec = staticCompositionLocalOf<OreSlotSpec?> { null }
+
+@Composable
+internal fun rememberOreSlotSpec(
+    colors: ColorValues,
+    metrics: OreMetrics,
+    bodyStyle: TextStyle,
+): OreSlotSpec {
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    val localeList = LocalLocaleList.current
+    val resolver = LocalFontFamilyResolver.current
+    val measurer =
+        remember(bodyStyle.fontFamily, localeList, density, direction) {
+            OreSlotAmountCache.measurer(bodyStyle.fontFamily, resolver, localeList, density, direction)
+        }
+    return remember(colors, metrics, bodyStyle, density, measurer) {
+        buildOreSlotSpec(colors, metrics, bodyStyle, density, measurer)
+    }
+}
+
+private fun buildOreSlotSpec(
+    colors: ColorValues,
+    metrics: OreMetrics,
+    bodyStyle: TextStyle,
+    density: Density,
+    measurer: TextMeasurer,
+): OreSlotSpec {
+    val cellSize = metrics.slotCellSize
+    val edgeDp = (metrics.slotGridGap / 2).coerceAtLeast(0.dp)
+    val pitchDp = (cellSize + edgeDp * 2).coerceAtLeast(1.dp)
+    val edgeRatio = (edgeDp / pitchDp).coerceIn(0f, 0.5f)
+    val slotFill = colors[OreColors.slot]
+    val markedFill = colors[OreColors.markedSlot]
+    val hoverTint = colors[OreColors.slotHover]
+    val markedDark = markedFill.luminance() < 0.25f
+    val slotRim = colors[OreColors.slotRim]
+    val amountColor = colors[OreColors.slotAmount]
+    val shadowColor = colors[OreColors.slotAmountShadow]
+
+    fun defaultStyle(divisor: Int): TextStyle {
+        val pixel = cellSize / divisor
+        val shadow = with(density) { pixel.toPx() }
+        val fontSize = with(density) { (pixel * 9).toSp() }
+        return bodyStyle.copy(
+            color = amountColor,
+            fontSize = fontSize,
+            lineHeight = fontSize,
+            shadow = Shadow(shadowColor, Offset(shadow, shadow), 0f),
+        )
+    }
+
+    return OreSlotSpec(
+        cellSize = cellSize,
+        edgeDp = edgeDp,
+        pitchDp = pitchDp,
+        edgeRatio = edgeRatio,
+        slotFill = slotFill,
+        markedFill = markedFill,
+        slotHoverFill = lerp(slotFill, hoverTint, 0.85f),
+        markedHoverFill = lerp(markedFill, hoverTint, 0.65f),
+        slotTopShadow = colors[OreColors.slotEdge],
+        markedTopShadow = lerp(markedFill, Color.Black, if (markedDark) 0.38f else 0.18f),
+        hoverOutline = colors[OreColors.slotHoverEdge],
+        slotGrid = colors[OreColors.slotGrid],
+        slotRim = slotRim,
+        markedRim = lerp(slotRim, colors[OreColors.primary], 0.24f),
+        amountColor = amountColor,
+        shadowColor = shadowColor,
+        baseStyle = bodyStyle,
+        defaultNormalStyle = defaultStyle(16),
+        defaultCompactStyle = defaultStyle(24),
+        measurer = measurer,
+    )
+}
 
 /** Visual framing for an [OreSlot]. */
 enum class OreSlotStyle {
@@ -51,8 +164,9 @@ fun OreSlotGroup(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val rimColor = OreTheme.colors[OreColors.slotRim]
-    val gridColor = OreTheme.colors[OreColors.slotGrid]
+    val spec = rememberOreSlotSpec(OreTheme.colors, OreTheme.metrics, OreTheme.typography.body)
+    val rimColor = spec.slotRim
+    val gridColor = spec.slotGrid
     Box(
         modifier.drawBehind {
             if (size.width <= 0f || size.height <= 0f) return@drawBehind
@@ -70,7 +184,7 @@ fun OreSlotGroup(
             }
         }
     ) {
-        CompositionLocalProvider(LocalInOreSlotGroup provides true) {
+        CompositionLocalProvider(LocalInOreSlotGroup provides true, LocalOreSlotSpec provides spec) {
             content()
         }
     }
@@ -94,23 +208,25 @@ fun OreSlot(
     amountSize: OreSlotAmountSize = OreSlotAmountSize.Normal,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val colors = OreTheme.colors
-    val metrics = OreTheme.metrics
-    val edgeDp = (metrics.slotGridGap / 2).coerceAtLeast(0.dp)
-    val pitchDp = (metrics.slotCellSize + edgeDp * 2).coerceAtLeast(1.dp)
-    val edgeRatio = (edgeDp / pitchDp).coerceIn(0f, 0.5f)
+    val spec =
+        LocalOreSlotSpec.current
+            ?: rememberOreSlotSpec(OreTheme.colors, OreTheme.metrics, OreTheme.typography.body)
     val inGroup = LocalInOreSlotGroup.current
-    val gridLine = if (inGroup) null else colors[OreColors.slotGrid]
+    val gridLine = if (inGroup) null else spec.slotGrid
     val resolvedStyle =
         when (style) {
             OreSlotStyle.Auto -> if (inGroup) OreSlotStyle.Flat else OreSlotStyle.Recessed
             else -> style
         }
-    val well = if (marked) colors[OreColors.markedSlot] else colors[OreColors.slot]
-    val fill = if (highlighted) lerp(well, colors[OreColors.slotHover], if (marked) .65f else .85f) else well
-    val outline = if (!highlighted) null else colors[OreColors.slotHoverEdge]
-    val darkWell = well.luminance() < 0.25f
-    val topShadow = if (marked) lerp(well, Color.Black, if (darkWell) .38f else .18f) else colors[OreColors.slotEdge]
+    val fill =
+        when {
+            marked && highlighted -> spec.markedHoverFill
+            marked -> spec.markedFill
+            highlighted -> spec.slotHoverFill
+            else -> spec.slotFill
+        }
+    val outline = if (highlighted) spec.hoverOutline else null
+    val topShadow = if (marked) spec.markedTopShadow else spec.slotTopShadow
 
     val frameMod =
         if (resolvedStyle == OreSlotStyle.Flat) {
@@ -119,38 +235,50 @@ fun OreSlot(
                 gridLine = gridLine,
                 topShadow = topShadow,
                 outline = outline,
-                edgeDp = edgeDp,
+                edgeDp = spec.edgeDp,
             )
         } else {
             Modifier.oreRecessedSlotFrame(
                 fill = fill,
                 gridLine = gridLine,
                 dark = topShadow,
-                light =
-                    if (marked) lerp(colors[OreColors.slotRim], colors[OreColors.primary], .24f)
-                    else colors[OreColors.slotRim],
+                light = if (marked) spec.markedRim else spec.slotRim,
                 outline = outline,
-                edgeRatio = edgeRatio,
+                edgeRatio = spec.edgeRatio,
             )
         }
 
-    Box(modifier.defaultMinSize(pitchDp, pitchDp).then(frameMod), propagateMinConstraints = true) {
-        Box(
-            Modifier.oreSlotContentClip(
-                    flatEdge = if (resolvedStyle == OreSlotStyle.Flat) edgeDp else null,
-                    edgeRatio = edgeRatio,
-                )
-                .padding(edgeDp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Box(contentModifier, contentAlignment = Alignment.Center, content = content)
-        }
+    val amountMod =
         if (amount.isNotEmpty()) {
-            BoxWithConstraints(Modifier.matchParentSize(), contentAlignment = Alignment.BottomEnd) {
-                val side = minOf(maxWidth, maxHeight) - edgeDp * 2
-                OreSlotAmount(amount, contentSize = side, size = amountSize)
-            }
+            Modifier.drawOreSlotAmount(
+                amount = amount,
+                amountSize = amountSize,
+                edgeDp = spec.edgeDp,
+                measurer = spec.measurer,
+                baseStyle = spec.baseStyle,
+                amountColor = spec.amountColor,
+                shadowColor = spec.shadowColor,
+                defaultCellSize = spec.cellSize,
+                defaultNormalStyle = spec.defaultNormalStyle,
+                defaultCompactStyle = spec.defaultCompactStyle,
+            )
+        } else {
+            Modifier
         }
+
+    Box(
+        modifier
+            .defaultMinSize(spec.pitchDp, spec.pitchDp)
+            .then(amountMod)
+            .then(frameMod)
+            .oreSlotContentClip(
+                flatEdge = if (resolvedStyle == OreSlotStyle.Flat) spec.edgeDp else null,
+                edgeRatio = spec.edgeRatio,
+            )
+            .padding(spec.edgeDp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(contentModifier, contentAlignment = Alignment.Center, content = content)
     }
 }
 
