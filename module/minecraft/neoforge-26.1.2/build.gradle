@@ -85,8 +85,9 @@ dependencies {
     testImplementation project(':host')
     testImplementation project(':menu-sync')
     // Development uses standard Kotlin libraries; player archives require an external provider.
+    // NeoForge 26.x places runtimeClasspath on AppClassLoader, which cannot read nested META-INF/jarjar entries.
     runtimeOnly(runtimeBundle) {
-        capabilities { requireCapability('dev.compixel:compixel-runtime') }
+        capabilities { requireCapability('dev.compixel:compixel-runtime-development') }
     }
     // The client run loads the modules as compiled, naming XZ for Java by its original package, which the
     // bundles relocate.

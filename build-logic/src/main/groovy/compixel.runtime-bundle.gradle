@@ -466,15 +466,12 @@ abstract class RuntimeComponentProvider {
     @javax.inject.Inject abstract SoftwareComponentFactory getFactory()
 }
 
-// Compile consumers cannot read classes inside META-INF/jarjar; expose the nested libraries and
-// Kotlin non-transitively on the API variant, while runtime consumers rely on Jar-in-Jar and an
-// external Kotlin runtime mod.
-def publishedApiDeps = configurations.dependencyScope('publishedRuntimeApiDependencies') {
+// Consumers on compile classpaths and on loaders that place runtimeClasspath on AppClassLoader (NeoForge 21.9+ / 26.x)
+// cannot load classes from META-INF/jarjar. Expose the independently negotiated nested libraries non-transitively on
+// both API and runtime variants, while Kotlin remains fully supplied by the consumer or external Kotlin runtime mod.
+def nestedRuntimeDeps = configurations.dependencyScope('nestedRuntimeDependencies') {
     defaultDependencies { deps ->
-        def artifacts = nestedArtifacts() + configurations.runtimeClasspath.resolvedConfiguration.resolvedArtifacts.findAll {
-            suppliedByKotlinProvider(it.moduleVersion.id) || compileOnlyAnnotation(it.moduleVersion.id)
-        }
-        artifacts.each { artifact ->
+        nestedArtifacts().each { artifact ->
             def id = artifact.moduleVersion.id
             def dep = project.dependencies.create("${id.group}:${id.name}:${id.version}")
             dep.exclude(group: '*', module: '*')
@@ -482,8 +479,19 @@ def publishedApiDeps = configurations.dependencyScope('publishedRuntimeApiDepend
         }
     }
 }
+configurations.consumable('developmentBundle') {
+    extendsFrom(nestedRuntimeDeps.get())
+    attributes {
+        attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
+        attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
+        attribute(LibraryElements.LIBRARY_ELEMENTS_ATTRIBUTE, objects.named(LibraryElements, LibraryElements.JAR))
+        attribute(Bundling.BUNDLING_ATTRIBUTE, objects.named(Bundling, Bundling.EXTERNAL))
+    }
+    outgoing.capability("${project.group}:${bundleName}-development:${project.version}")
+    outgoing.artifact(bundle)
+}
 def runtimeApi = configurations.consumable('publishedRuntimeApi') {
-    extendsFrom(publishedApiDeps.get())
+    extendsFrom(nestedRuntimeDeps.get())
     attributes {
         attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_API))
         attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
@@ -494,6 +502,7 @@ def runtimeApi = configurations.consumable('publishedRuntimeApi') {
     outgoing.artifact(bundle)
 }
 def runtimeRuntime = configurations.consumable('publishedRuntimeRuntime') {
+    extendsFrom(nestedRuntimeDeps.get())
     attributes {
         attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage, Usage.JAVA_RUNTIME))
         attribute(Category.CATEGORY_ATTRIBUTE, objects.named(Category, Category.LIBRARY))
