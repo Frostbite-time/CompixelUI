@@ -29,6 +29,7 @@ class ResourceIconTest {
             UiSession(Viewport(1, 1)) {}.close()
         }
     }
+
     private val leftBlockSvg =
         """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 2h8v18H2z"/></svg>""".toByteArray()
 

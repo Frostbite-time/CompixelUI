@@ -2,6 +2,7 @@ package dev.compixel.forge
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import com.mojang.blaze3d.platform.InputConstants
 import com.mojang.logging.LogUtils
 import dev.compixel.bridge.NativeImageMailbox
@@ -193,6 +194,7 @@ internal class ComposeLayer(
     override fun ProvideContent(content: @Composable () -> Unit) {
         CompositionLocalProvider(
             LocalResources provides MinecraftResources.resources,
+            LocalFontFamilyResolver provides MinecraftResources.resources.fontFamilyResolver,
             LocalItemImages provides itemMailbox,
             LocalNativeDrawings provides drawingMailbox,
             LocalItemTooltips provides tooltipMailbox,

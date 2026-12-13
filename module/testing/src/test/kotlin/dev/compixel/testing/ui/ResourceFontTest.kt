@@ -1,6 +1,7 @@
 package dev.compixel.testing.ui
 
 import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.sp
@@ -11,6 +12,8 @@ import dev.compixel.platform.Viewport
 import dev.compixel.testing.ResourceFontFixture
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.CompixelFont
+import dev.compixel.ui.ore.inventory.OreSlot
+import dev.compixel.ui.ore.inventory.OreSlotGroup
 import dev.compixel.ui.ore.theme.OreTheme
 import dev.compixel.ui.ore.theme.OreTypography
 import dev.compixel.ui.resources.LocalResources
@@ -23,6 +26,50 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.io.TempDir
 
 class ResourceFontTest {
+    @Test
+    fun slotFontsSurviveReopeningAndRefreshWithTheResourcePack() {
+        var bytes = ResourceFontFixture.original
+        var reads = 0
+        val resources =
+            UiResources(
+                ResourceSource {
+                    reads++
+                    bytes
+                }
+            )
+        var resolver: FontFamily.Resolver? = null
+        fun open() =
+            UiSession(Viewport(54, 54, 3f)) {
+                CompositionLocalProvider(
+                    LocalResources provides resources,
+                    LocalFontFamilyResolver provides resources.fontFamilyResolver,
+                ) {
+                    resolver = LocalFontFamilyResolver.current
+                    OreTheme { OreSlotGroup { OreSlot(amount = "64") {} } }
+                }
+            }
+
+        val first = open().use { it.frame(1)!!.use { frame -> frame.encodePng() } }
+        val original = assertNotNull(resolver)
+        assertEquals(1, resources.cachedResources)
+        open().use { session ->
+            session.frame(1)!!.use { assertContentEquals(first, it.encodePng()) }
+            assertSame(original, resolver)
+            assertEquals(1, reads, "Reopening should reuse the default font")
+            bytes = ResourceFontFixture.smaller
+            resources.reload()
+            session.frame(2)!!.use { assertFalse(first.contentEquals(it.encodePng())) }
+            assertNotSame(original, resolver)
+            assertEquals(2, reads)
+        }
+        bytes = ResourceFontFixture.original
+        resources.reload()
+        assertEquals(0, resources.cachedResources)
+        assertEquals(2, reads, "Reloading with no screens should not read the font")
+        open().use { session -> session.frame(1)!!.use { assertContentEquals(first, it.encodePng()) } }
+        assertEquals(3, reads)
+    }
+
     @Test
     fun reloadingTheDefaultFontChangesTextAndPopupFontsWithoutLosingStateOrOldFrames() {
         var bytes = ResourceFontFixture.original
@@ -92,7 +139,7 @@ class ResourceFontTest {
                     assertContentEquals(originalPixels, original.encodePng(), "Reload changed a retained frame")
                 }
             }
-        assertEquals(0, resources.cachedResources)
+        assertEquals(1, resources.cachedResources)
     }
 
     @Test

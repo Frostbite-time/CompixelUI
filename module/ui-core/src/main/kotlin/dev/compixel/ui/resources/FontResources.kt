@@ -26,4 +26,9 @@ private object FontResource : ResourceType<FontFamily> {
  */
 @Composable
 fun fontResource(path: String, fallback: FontFamily = FontFamily.Default): FontFamily =
-    LocalResources.current?.load(path, FontResource)?.getOrDefault(fallback) ?: fallback
+    fontResource(path, fallback, retainUntilReload = false)
+
+/** Set [retainUntilReload] for a theme's default font to reuse it between screens on the same host. */
+@Composable
+fun fontResource(path: String, fallback: FontFamily, retainUntilReload: Boolean): FontFamily =
+    LocalResources.current?.load(path, FontResource, retainUntilReload)?.getOrDefault(fallback) ?: fallback

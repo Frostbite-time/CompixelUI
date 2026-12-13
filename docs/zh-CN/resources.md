@@ -83,6 +83,8 @@ val wrench = vectorIconResource("examplemod:icons/16/wrench.svg")
 
 Ore 默认使用 **Compixel** 像素字体。要替换它，请将有效的 TTF 或 OTF 文件放在资源包的 `assets/compixel/font/compixel.ttf`，保留这个文件名，启用资源包后按 **F3+T**。Ore 直接读取字体文件，无需修改 Minecraft 的 `font/*.json`。文件缺失或损坏时，Ore 会回退到内置像素字体。
 
+最后一个界面关闭后，Ore 会保留默认字体，直到下一次资源重载。重载后首次使用时才会重新读取当前资源包。通过 `fontResource` 加载的其他字体默认在最后一个使用者关闭时从资源缓存中移除。
+
 ![Minecraft 中的 Compixel 像素字体](../assets/font-pixel-zh-CN.png)
 
 `OreTheme.fontFamily` 返回当前资源包生效后的字体。`OreTypography` 中未指定 `fontFamily` 的样式会自动使用它。要单独为一段文字指定字体，可以用 `fontResource` 加载自己的资源：

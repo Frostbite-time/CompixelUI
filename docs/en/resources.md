@@ -83,6 +83,8 @@ All 50 built-in icons load through the resource-pack stack at `assets/compixel/i
 
 Ore uses the **Compixel** pixel font by default. To replace it, put a valid TTF or OTF file at `assets/compixel/font/compixel.ttf` in your resource pack. Keep that filename, enable the pack and press **F3+T**. Ore reads the font file directly, so no changes to Minecraft's `font/*.json` providers are needed. If the file is missing or invalid, Ore falls back to the bundled pixel font.
 
+Ore keeps the default font in memory after the last screen closes. A resource reload clears it, and the next use reads the active pack again. Other fonts loaded with `fontResource` are released from the resource cache when their last user closes.
+
 ![Compixel pixel font in Minecraft](../assets/font-pixel-en.png)
 
 `OreTheme.fontFamily` returns the font resolved from the active resource packs. Every `OreTypography` style without an explicit `fontFamily` inherits it. To give a single label a different font, load your own file with `fontResource`.

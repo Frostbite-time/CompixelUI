@@ -2,9 +2,14 @@ package dev.compixel.ui.resources
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.RememberObserver
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.createFontFamilyResolver
 import dev.compixel.platform.ResourceSource
 import dev.compixel.platform.UiThread
 import java.io.FileNotFoundException
@@ -26,12 +31,23 @@ class UiResources(
 ) {
     private data class Key(val path: String, val type: ResourceType<*>)
 
-    private class Entry<T : Any>(val value: Result<T>, var users: Int = 0)
+    private class Entry<T : Any>(val value: Result<T>) {
+        var users = 0
+        var retained = false
+    }
 
     private val entries = HashMap<Key, Entry<*>>()
     private val revision = mutableLongStateOf(0)
+    private var fonts by mutableStateOf(lazy { createFontFamilyResolver() })
 
-    /** Cached representations currently held by compositions, including failed loads. */
+    /** The host's default resolver, shared by its screens and HUD layers until the next resource reload. */
+    val fontFamilyResolver: FontFamily.Resolver
+        get() {
+            thread.check()
+            return fonts.value
+        }
+
+    /** Cached representations, including active leases, failed loads and entries retained until reload. */
     val cachedResources: Int
         get() = entries.size
 
@@ -39,6 +55,7 @@ class UiResources(
     fun reload() {
         thread.check()
         entries.clear()
+        fonts = lazy { createFontFamilyResolver() }
         revision.longValue++
     }
 
@@ -47,16 +64,19 @@ class UiResources(
      * remembered instance). Failed loads are reported once per cache entry and retried after a reload.
      */
     @Composable
-    fun <T : Any> load(path: String, type: ResourceType<T>): Result<T> {
-        val lease = remember(this, revision.longValue, path, type) { acquire(Key(path, type), type) }
-        return lease.value
-    }
+    fun <T : Any> load(path: String, type: ResourceType<T>): Result<T> = load(path, type, retainUntilReload = false)
 
-    private fun <T : Any> acquire(key: Key, type: ResourceType<T>): Lease<T> {
-        thread.check()
-        @Suppress("UNCHECKED_CAST") val entry = entries.getOrPut(key) { Entry(decode(key.path, type)) } as Entry<T>
-        entry.users++
-        return Lease(key, entry)
+    @Composable
+    internal fun <T : Any> load(path: String, type: ResourceType<T>, retainUntilReload: Boolean): Result<T> {
+        val lease =
+            remember(this, revision.longValue, path, type, retainUntilReload) {
+                thread.check()
+                val key = Key(path, type)
+                @Suppress("UNCHECKED_CAST") val entry = entries.getOrPut(key) { Entry(decode(path, type)) } as Entry<T>
+                entry.users++
+                Lease(key, entry, retainUntilReload)
+            }
+        return lease.value
     }
 
     private fun <T : Any> decode(path: String, type: ResourceType<T>): Result<T> =
@@ -67,11 +87,17 @@ class UiResources(
             Result.failure(error)
         }
 
-    private inner class Lease<T : Any>(private val key: Key, private val entry: Entry<T>) : RememberObserver {
+    private inner class Lease<T : Any>(
+        private val key: Key,
+        private val entry: Entry<T>,
+        private val retainUntilReload: Boolean,
+    ) : RememberObserver {
         val value: Result<T>
             get() = entry.value
 
-        override fun onRemembered() = Unit
+        override fun onRemembered() {
+            if (retainUntilReload && value.isSuccess) entry.retained = true
+        }
 
         override fun onForgotten() = release()
 
@@ -79,7 +105,7 @@ class UiResources(
 
         private fun release() {
             thread.check()
-            if (--entry.users == 0 && entries[key] === entry) entries.remove(key)
+            if (--entry.users == 0 && !entry.retained && entries[key] === entry) entries.remove(key)
         }
     }
 }

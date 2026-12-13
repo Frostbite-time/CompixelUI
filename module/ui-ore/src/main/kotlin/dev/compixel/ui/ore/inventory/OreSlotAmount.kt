@@ -39,9 +39,8 @@ enum class OreSlotAmountSize {
 }
 
 /**
- * Bounded cross-session [TextMeasurer] cache shared by [OreSlot] count labels. Clears whenever the active [FontFamily]
- * changes (resource pack reload or font switch) and keeps up to [MAX_BUCKETS] `(density, layoutDirection)` buckets so
- * screens at different GUI scales do not evict each other.
+ * Screens with the same host fonts share measured counts. Keep a few GUI scales and locales warm and release the old
+ * layouts when the host reloads its fonts or the caller replaces the resolver.
  */
 internal object OreSlotAmountCache {
     private const val MAX_BUCKETS = 4
@@ -69,15 +68,15 @@ internal object OreSlotAmountCache {
         density: Density,
         direction: LayoutDirection,
     ): TextMeasurer {
-        if (cachedFont != fontFamily) {
+        if (cachedFont != fontFamily || cachedResolver !== resolver) {
             buckets.clear()
             cachedFont = fontFamily
+            cachedResolver = resolver
         }
         val key = BucketKey(density, direction, localeList)
         return buckets.getOrPut(key) {
-            val sharedResolver = cachedResolver ?: resolver.also { cachedResolver = it }
             TextMeasurer(
-                defaultFontFamilyResolver = sharedResolver,
+                defaultFontFamilyResolver = resolver,
                 defaultLocaleList = localeList,
                 defaultDensity = density,
                 defaultLayoutDirection = direction,
@@ -130,7 +129,8 @@ internal fun Modifier.drawOreSlotAmount(
             textLayoutResult = measured,
             topLeft =
                 Offset(
-                    (size.width - measured.size.width).roundToInt().toFloat(),
+                    if (layoutDirection == LayoutDirection.Rtl) 0f
+                    else (size.width - measured.size.width).roundToInt().toFloat(),
                     (size.height - measured.size.height).roundToInt().toFloat(),
                 ),
         )

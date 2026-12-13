@@ -77,7 +77,7 @@ internal fun rememberOreSlotSpec(
     val localeList = LocalLocaleList.current
     val resolver = LocalFontFamilyResolver.current
     val measurer =
-        remember(bodyStyle.fontFamily, localeList, density, direction) {
+        remember(bodyStyle.fontFamily, resolver, localeList, density, direction) {
             OreSlotAmountCache.measurer(bodyStyle.fontFamily, resolver, localeList, density, direction)
         }
     return remember(colors, metrics, bodyStyle, density, measurer) {
@@ -209,8 +209,7 @@ fun OreSlot(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val spec =
-        LocalOreSlotSpec.current
-            ?: rememberOreSlotSpec(OreTheme.colors, OreTheme.metrics, OreTheme.typography.body)
+        LocalOreSlotSpec.current ?: rememberOreSlotSpec(OreTheme.colors, OreTheme.metrics, OreTheme.typography.body)
     val inGroup = LocalInOreSlotGroup.current
     val gridLine = if (inGroup) null else spec.slotGrid
     val resolvedStyle =

@@ -50,7 +50,7 @@ object OreTheme {
 
     /** The Compixel pixel font, including any resource-pack override at `compixel:font/compixel.ttf`. */
     val fontFamily: FontFamily
-        @Composable get() = fontResource(CompixelFont.RESOURCE_PATH, CompixelFont.family)
+        @Composable get() = fontResource(CompixelFont.RESOURCE_PATH, CompixelFont.family, retainUntilReload = true)
 
     val typography: OreTypography
         @Composable

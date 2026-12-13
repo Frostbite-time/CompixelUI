@@ -113,7 +113,7 @@ internal class InventoryAcceptanceProbe(private val done: () -> Unit) {
             }
             Column(Modifier.fillMaxSize().background(Color(0xFF204060)).padding(20.dp)) {
                 Row(slots.areaModifier()) {
-                    slots.Slot(36)
+                    slots.Slot(36, overlay = { Box(Modifier.size(36.dp)) })
                     // A slot that draws itself clicks and places items as a slot in Ore's look does.
                     slots.Slot(37, Modifier.size(18.dp)) { slot ->
                         SideEffect { drawnSlot = slot }
@@ -161,6 +161,11 @@ internal class InventoryAcceptanceProbe(private val done: () -> Unit) {
                     check(slotHooks > 0) { "The native per-slot render hook was not dispatched" }
                     check(screen!!.composed == 0 && screen!!.composedFirst == 8) {
                         "The first composition did not show both slots' game state"
+                    }
+                    val decorated = checkNotNull(screen!!.inventory.bounds(36))
+                    val plain = checkNotNull(screen!!.inventory.bounds(5))
+                    check(kotlin.math.abs((decorated.right - decorated.left) - (plain.right - plain.left)) < 1.0) {
+                        "An oversized overlay changed the slot's hit area"
                     }
                     val (x, y) = center(36)
                     screen!!.mouseMoved(x, y)

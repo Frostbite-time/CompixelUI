@@ -283,7 +283,7 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
                 ) {
                     state.icon?.let { MinecraftItemIcon(it, Modifier.fillMaxSize()) }
                 }
-                overlay(state)
+                Box(Modifier.matchParentSize()) { overlay(state) }
             }
         }
     }

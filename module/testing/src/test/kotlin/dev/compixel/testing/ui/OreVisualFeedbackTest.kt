@@ -1197,6 +1197,11 @@ class OreVisualFeedbackTest {
 
     @Test
     fun `slot amount matches the unclipped label including its shadow at the group corner`() {
+        checkSlotAmount(rtl = false)
+        checkSlotAmount(rtl = true)
+    }
+
+    private fun checkSlotAmount(rtl: Boolean) {
         val colors = OreColors.defaults
         val ink = colors[OreColors.slotAmount].toArgb()
         val shadow = colors[OreColors.slotAmountShadow].toArgb()
@@ -1219,6 +1224,7 @@ class OreVisualFeedbackTest {
                 }
             }
             .use { session ->
+                session.configure(rtl = rtl)
                 Surface.makeRasterN32Premul(width, pitch).use { surface ->
                     repeat(3) { frame ->
                         session.frame(1_000_000_000L + frame * 16_000_000L)?.use {
@@ -1232,7 +1238,8 @@ class OreVisualFeedbackTest {
                         }
                     fun pixels(cell: Int, color: Int) =
                         (0 until pitch * pitch).filter {
-                            image.getRGB(cell * pitch + it % pitch, it / pitch) == color
+                            val column = if (rtl) 3 - cell else cell
+                            image.getRGB(column * pitch + it % pitch, it / pitch) == color
                         }
                     for (color in listOf(ink, shadow)) {
                         val normal = pixels(0, color)
@@ -1242,7 +1249,11 @@ class OreVisualFeedbackTest {
                         assertEquals(pixels(3, color), compact)
                         if (color == shadow) {
                             for (mask in listOf(normal, compact)) {
-                                assertTrue(mask.any { it % pitch >= pitch - 3 }, "Shadow should overlap the right rim")
+                                if (!rtl)
+                                    assertTrue(
+                                        mask.any { it % pitch >= pitch - 3 },
+                                        "Shadow should overlap the right rim",
+                                    )
                                 assertTrue(mask.any { it / pitch >= pitch - 3 }, "Shadow should overlap the bottom rim")
                             }
                         }
