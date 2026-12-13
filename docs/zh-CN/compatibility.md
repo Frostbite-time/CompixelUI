@@ -11,6 +11,7 @@
 | 26.1.2 | NeoForge | `26.1.2.0-beta` | 25 | OpenGL / CPU | `compixel-neoforge-26.1.2` |
 | 26.2 | NeoForge | `26.2.0.0-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.2` |
 | 26.3 | NeoForge | `26.3.0.0-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.3` |
+| 26.4 | NeoForge | `26.4.0.21-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.4` |
 
 - 每个 Minecraft 版本都有对应的独立构建，但公开 API 的包名与类名保持一致（包括 `dev.compixel.forge`）。
 - 每个版本同时发布 `sources`、`javadoc` 与 `development`（F8 组件展厅）分类器；请在 `repositories` 中保留 `google()` 以解析 AndroidX 编译依赖。
@@ -37,27 +38,27 @@ dependencies {
 
 CompixelUI **不打包** Kotlin 标准库，要求运行环境提供 **Kotlin `>= 2.2.21`** 以及兼容的 `kotlinx-coroutines-core` 与 `kotlinx-serialization-core`（CompixelUI 基于 Kotlin `2.4.10` 与 Compose `1.13.0` 构建）：
 
-- **玩家**：安装适配目标 Minecraft 版本的 Kotlin 运行时模组（1.20.1–26.2 可直接使用 **Kotlin for Forge**；26.3 需搭配支持 26.3 的 Kotlin 运行时提供方）。缺少或版本过低时，启动界面会给出清晰的中英文故障提示。
+- **玩家**：安装适配目标 Minecraft 版本的 Kotlin 运行时模组（例如 26.4 可使用 **Kotlin for Forge 6.6.0**）。缺少或版本过低时，启动界面会给出清晰的中英文故障提示。
 - **模组开发者**：开发期运行 `runClient` 时，在 `1.20.1` / `1.21.1` 中将 Kotlin 库放入 `additionalRuntimeClasspath`，在 `26.x` 中可直接放入 `localRuntime`，或直接加载 Kotlin 运行时模组。
 
 ## 图形后端
 
-CompixelUI 默认跟随游戏当前的图形接口（OpenGL；Minecraft `26.2` 与 `26.3` 启用 Vulkan 时自动使用 Vulkan）。可通过 JVM 参数 `-Dcompixel.backend=<值>` 手动指定：
+CompixelUI 默认跟随游戏当前的图形接口（OpenGL；Minecraft `26.2`、`26.3` 与 `26.4` 启用 Vulkan 时自动使用 Vulkan）。可通过 JVM 参数 `-Dcompixel.backend=<值>` 手动指定：
 
 | 参数值 | 说明 |
 | --- | --- |
 | `auto`（默认） | 自动跟随游戏后端 |
 | `opengl` | 强制使用 OpenGL GPU 后端 |
-| `vulkan` | 强制使用 Vulkan GPU 后端（仅 `26.2`、`26.3`） |
+| `vulkan` | 强制使用 Vulkan GPU 后端（仅 `26.2`、`26.3`、`26.4`） |
 | `cpu` | 软件光栅化参考后端，较慢，适合排查显卡驱动问题 |
 
 ## 加载器与版本 API 差异
 
-| 差异项 | Forge 1.20.1 | NeoForge 1.21.1 | NeoForge 26.1.2 / 26.2 / 26.3 |
+| 差异项 | Forge 1.20.1 | NeoForge 1.21.1 | NeoForge 26.1.2 / 26.2 / 26.3 / 26.4 |
 | --- | --- | --- | --- |
 | 模组元数据 | `mods.toml`（`mandatory = true`） | `neoforge.mods.toml`（`type = "required"`） | `neoforge.mods.toml`（`type = "required"`） |
-| 容器界面注册 | `FMLClientSetupEvent` + `MenuScreens.register` | `RegisterMenuScreensEvent` | `RegisterMenuScreensEvent` |
-| HUD 层注册 | `RegisterGuiOverlaysEvent`（`IGuiOverlay`） | `RegisterGuiLayersEvent`（`LayeredDraw.Layer`） | `RegisterGuiLayersEvent`（`GuiLayer`） |
+| 容器界面注册 | `FMLClientSetupEvent` + `MenuScreens.register` | `RegisterMenuScreensEvent` | ≤26.3 `RegisterMenuScreensEvent`<br>26.4 `DependentDeferredRegister.createMenuScreens` |
+| HUD 层注册 | `RegisterGuiOverlaysEvent`（`IGuiOverlay`） | `RegisterGuiLayersEvent`（`LayeredDraw.Layer`） | ≤26.3 `RegisterGuiLayersEvent` (`GuiLayer`)<br>26.4 `RegisterHudLayersEvent` (`HudLayer`) |
 | 原生绘图上下文 | `GuiGraphics` | `GuiGraphics` | `GuiGraphicsExtractor` |
 | 菜单同步原版编解码器 | `MinecraftSyncCodecs.buffer` | `MinecraftSyncCodecs.registry` | `MinecraftSyncCodecs.registry` |
 

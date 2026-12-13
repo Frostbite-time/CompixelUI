@@ -63,7 +63,8 @@ fun QuestPanel(diamond: ItemIcon, found: Int) {
 | --- | --- | --- |
 | 1.20.1（Forge） | `RegisterGuiOverlaysEvent` | `IGuiOverlay`，使用字符串 ID 与 `VanillaGuiOverlay` 锚点 |
 | 1.21.1 | `RegisterGuiLayersEvent` | `LayeredDraw.Layer`，使用 `ResourceLocation` |
-| 26.x | `RegisterGuiLayersEvent` | `GuiLayer`，使用 `Identifier` |
+| 26.1.2 / 26.2 / 26.3 | `RegisterGuiLayersEvent` | `GuiLayer`，使用 `Identifier` |
+| 26.4 | `RegisterHudLayersEvent` | `HudLayer`，使用 `Identifier` / `VanillaHudLayers.HOTBAR` |
 
 各版本的 `ComposeHudLayer` 构造与使用方式完全一致。
 

@@ -63,7 +63,8 @@ Call `registerQuestHud(modBus)` from your client mod constructor.
 | --- | --- | --- |
 | 1.20.1 (Forge) | `RegisterGuiOverlaysEvent` | `IGuiOverlay`, with string ID and `VanillaGuiOverlay` anchor |
 | 1.21.1 | `RegisterGuiLayersEvent` | `LayeredDraw.Layer`, with `ResourceLocation` |
-| 26.x | `RegisterGuiLayersEvent` | `GuiLayer`, with `Identifier` |
+| 26.1.2 / 26.2 / 26.3 | `RegisterGuiLayersEvent` | `GuiLayer`, with `Identifier` |
+| 26.4 | `RegisterHudLayersEvent` | `HudLayer`, with `Identifier` / `VanillaHudLayers.HOTBAR` |
 
 `ComposeHudLayer` is constructed and used identically across all versions.
 

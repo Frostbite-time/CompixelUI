@@ -1,0 +1,19 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="${mod_license}"
+issueTrackerURL="${mod_issues_url}"
+
+[[mods]]
+modId="compixel_development"
+version="${mod_version}"
+displayName="CompixelUI Development Tools"
+displayURL="${mod_url}"
+authors="${mod_authors}"
+description="Optional preview and validation tools. Requires the separately installed compixel runtime."
+
+[[dependencies.compixel_development]]
+modId="compixel"
+type="required"
+versionRange="[${mod_version}]"
+ordering="AFTER"
+side="CLIENT"

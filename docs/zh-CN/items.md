@@ -101,6 +101,14 @@ override fun Content() {
 }
 ```
 
+在 26.4 中，将示例中的实体绘制调用替换为
+
+```kotlin
+EntityPortraitWidget.extractEntityInInventoryFollowsMouse(
+    ctx.graphics, 0, 0, ctx.width, ctx.height, 44f, 0.0625f, player,
+)
+```
+
 - `NativeDrawing.create` 必须在游戏线程调用；绘制回调也运行在游戏线程，请勿在回调内读写 Compose 状态。
 - 画面配置未变化时请复用同一个 `NativeDrawing` 实例；需要强制重绘静态画面时，用新实例替换即可。
 

@@ -53,7 +53,7 @@
 
 ```powershell
 .\gradlew.bat '-PcompixelTargets=1.21.1' :minecraft:neoforge-1.21.1:runClient
-# 26.2 / 26.3 可附加 '-PcompixelBackend=vulkan' 或 '-PcompixelBackend=opengl'
+# 26.2 / 26.3 / 26.4 可附加 '-PcompixelBackend=vulkan' 或 '-PcompixelBackend=opengl'
 ```
 
 进入游戏后按 **F8** 打开内置组件展厅：

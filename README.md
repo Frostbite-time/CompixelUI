@@ -27,7 +27,7 @@ CompixelUI brings Jetpack Compose to Minecraft: Java Edition. Write screens, con
 - **Vector icons and pixel font** — Resource packs can replace all 50 pixel-aligned SVG icons (`OreGlyph` / `OreIcon`) and the bundled **Compixel** pixel font.
 - **Real items, native drawing & containers**: embed any `ItemStack` (with animations, enchantment glint and vanilla tooltips) or custom native rendering (such as 3D entity previews) directly in Compose; lay out real menu slots with `OreSlotGroup` while clicks, drags, shift-clicks and recipe viewer hooks keep working.
 - **HUD layers & menu sync**: draw Compose overlays over the game view, backed by batched, chunked server-authoritative menu synchronization and typed client actions.
-- **OpenGL & Vulkan support**: follows the game's active graphics backend (with Vulkan supported on 26.2 and 26.3).
+- **OpenGL & Vulkan support**: follows the game's active graphics backend (with Vulkan supported on 26.2, 26.3 and 26.4).
 
 ## First screen
 
@@ -60,6 +60,7 @@ class CounterScreen : ComposeScreen(Component.literal("Counter")) {
 | 26.1.2 | NeoForge 26.1.2.0-beta and newer | OpenGL |
 | 26.2 | NeoForge 26.2.0.0-beta and newer | OpenGL, Vulkan |
 | 26.3 | NeoForge 26.3.0.0-beta and newer | OpenGL, Vulkan |
+| 26.4 | NeoForge 26.4.0.21-beta and newer | OpenGL, Vulkan |
 
 ## For players
 

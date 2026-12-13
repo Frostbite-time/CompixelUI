@@ -48,8 +48,18 @@ class StorageBoxScreen(menu: StorageBoxMenu, title: Component) :
 > **务必为面板挂上 `slots.areaModifier()`**：缺少它时，原版无法准确判断是否点击在界面外（丢弃手持物品），配方查看器也无法准确避让界面区域。
 
 注册方式与原版容器界面相同：
-- **NeoForge（1.21.1 / 26.x）**：在 `RegisterMenuScreensEvent` 中调用 `event.register(ModMenus.STORAGE_BOX.get()) { menu, _, title -> StorageBoxScreen(menu, title) }`。
+- **NeoForge（1.21.1 / 26.1.2 / 26.2 / 26.3）**：在 `RegisterMenuScreensEvent` 中调用 `event.register(ModMenus.STORAGE_BOX.get()) { menu, _, title -> StorageBoxScreen(menu, title) }`。
 - **Forge 1.20.1**：在 `FMLClientSetupEvent`（`event.enqueueWork` 内）调用 `MenuScreens.register(...)`。
+
+**NeoForge 26.4** 在客户端初始化时注册界面。将 `examplemod` 替换为菜单所属的模组 ID。
+
+```kotlin
+val screens = DependentDeferredRegister.createMenuScreens("examplemod")
+screens.registerScreen(ModMenus.STORAGE_BOX) { menu, _, title -> StorageBoxScreen(menu, title) }
+screens.register(modBus)
+```
+
+创建原生 `Slot` 时传入对应的 `Slot.Section`，供原版分组和键盘导航使用。继续在 Compose 中按菜单 ID 放置槽位，适配器自动同步原生控件的位置和裁剪范围。
 
 ## 2. 槽位外观与自定义绘制
 

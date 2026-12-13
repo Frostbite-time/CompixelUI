@@ -2,13 +2,13 @@
 
 [简体中文](../zh-CN/architecture.md) · [All guides](../README.md)
 
-CompixelUI decouples its Minecraft-independent UI engine from thin per-version Minecraft adapters. One shared core supports five Minecraft targets spanning Java 17 through Java 25 and OpenGL through Vulkan.
+CompixelUI decouples its Minecraft-independent UI engine from thin per-version Minecraft adapters. One shared core supports six Minecraft targets spanning Java 17 through Java 25 and OpenGL through Vulkan.
 
 ## Module layers & dependencies
 
 ```mermaid
 flowchart TB
-    adapter["Minecraft adapters<br/>forge-1.20.1 · neoforge-1.21.1 · 26.1.2 · 26.2 · 26.3"]
+    adapter["Minecraft adapters<br/>forge-1.20.1 · neoforge-1.21.1 · 26.1.2 · 26.2 · 26.3 · 26.4"]
     subgraph shared["Shared modules (zero Minecraft / loader imports)"]
         host --> bridge[compose-bridge]
         bridge --> platform
@@ -23,7 +23,7 @@ flowchart TB
     adapter --> host
     adapter --> ore
     adapter --> gl
-    adapter -.->|26.2, 26.3| vk
+    adapter -.->|26.2, 26.3, 26.4| vk
     adapter --> sync
 ```
 
@@ -88,6 +88,7 @@ Recorded Compose frames retain references to off-screen GPU images, and the rend
 
 - **Forge 1.20.1 / NeoForge 1.21.1**: **zero Mixins**; ATs expose only slot coordinates (and the 1.20.1 protected slot render method).
 - **NeoForge 26.1.2 / 26.2 / 26.3**: a single minimal client Mixin (`GuiRendererMixin`) redirects `GuiRenderer` to off-screen `RenderTarget`s during native captures; ATs expose only slot coordinates, container bounds, slot highlight hooks, picture-in-picture registries and the Vulkan backend probe field.
+- **NeoForge 26.4** keeps the same offscreen Mixin. Slot widgets suppress vanilla highlights, replacing the two highlight ATs. The new ATs expose quick craft state for drag previews. OpenGL texture IDs come from the public `FrameBufferAttachment` interface.
 
 ## Adding a new Minecraft version
 

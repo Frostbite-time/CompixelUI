@@ -101,6 +101,14 @@ override fun Content() {
 }
 ```
 
+On 26.4, replace the entity drawing call in the example with
+
+```kotlin
+EntityPortraitWidget.extractEntityInInventoryFollowsMouse(
+    ctx.graphics, 0, 0, ctx.width, ctx.height, 44f, 0.0625f, player,
+)
+```
+
 - `NativeDrawing.create` must run on the game thread; the draw callback also runs on the game thread and must not read or write Compose state.
 - Reuse the same `NativeDrawing` instance while its configuration hasn't changed; replace it with a new instance to force a static redraw.
 

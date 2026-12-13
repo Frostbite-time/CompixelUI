@@ -11,6 +11,7 @@
 | 26.1.2 | NeoForge | `26.1.2.0-beta` | 25 | OpenGL / CPU | `compixel-neoforge-26.1.2` |
 | 26.2 | NeoForge | `26.2.0.0-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.2` |
 | 26.3 | NeoForge | `26.3.0.0-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.3` |
+| 26.4 | NeoForge | `26.4.0.21-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.4` |
 
 - Each Minecraft version ships its own build while keeping public package and class names consistent (including `dev.compixel.forge`).
 - Every version also publishes `sources`, `javadoc`, and `development` (F8 showcase) classifiers; keep `google()` in `repositories` so Gradle can resolve AndroidX compile dependencies.
@@ -37,27 +38,27 @@ dependencies {
 
 CompixelUI **does not bundle** Kotlin standard libraries. The runtime environment must provide **Kotlin `>= 2.2.21`** along with compatible `kotlinx-coroutines-core` and `kotlinx-serialization-core` (CompixelUI itself is built with Kotlin `2.4.10` and Compose `1.13.0`):
 
-- **Players**: install a Kotlin runtime mod matching your Minecraft version (**Kotlin for Forge** covers 1.20.1–26.2; 26.3 requires a 26.3-compatible Kotlin runtime provider). If missing or outdated, startup displays a clear error screen explaining what to install.
+- **Players**: install a Kotlin runtime mod matching your Minecraft version (for example, **Kotlin for Forge 6.6.0** on 26.4). If missing or outdated, startup displays a clear error screen explaining what to install.
 - **Mod developers**: for `runClient`, add the Kotlin libraries on `additionalRuntimeClasspath` (1.20.1 / 1.21.1) or directly on `localRuntime` (26.x), or load a Kotlin runtime mod.
 
 ## Graphics backends
 
-CompixelUI automatically follows Minecraft's active graphics API (OpenGL, or Vulkan when enabled on Minecraft `26.2` and `26.3`). Override it with `-Dcompixel.backend=<value>`:
+CompixelUI automatically follows Minecraft's active graphics API (OpenGL, or Vulkan when enabled on Minecraft `26.2`, `26.3` and `26.4`). Override it with `-Dcompixel.backend=<value>`:
 
 | Value | Behavior |
 | --- | --- |
 | `auto` (default) | Follows Minecraft's active graphics backend |
 | `opengl` | Forces the OpenGL GPU backend |
-| `vulkan` | Forces the Vulkan GPU backend (`26.2` and `26.3` only) |
+| `vulkan` | Forces the Vulkan GPU backend (`26.2`, `26.3` and `26.4` only) |
 | `cpu` | Slow software rasterizer, useful for isolating graphics driver issues |
 
 ## Loader & version API differences
 
-| Area | Forge 1.20.1 | NeoForge 1.21.1 | NeoForge 26.1.2 / 26.2 / 26.3 |
+| Area | Forge 1.20.1 | NeoForge 1.21.1 | NeoForge 26.1.2 / 26.2 / 26.3 / 26.4 |
 | --- | --- | --- | --- |
 | Mod metadata | `mods.toml` (`mandatory = true`) | `neoforge.mods.toml` (`type = "required"`) | `neoforge.mods.toml` (`type = "required"`) |
-| Menu screen registration | `FMLClientSetupEvent` + `MenuScreens.register` | `RegisterMenuScreensEvent` | `RegisterMenuScreensEvent` |
-| HUD layer registration | `RegisterGuiOverlaysEvent` (`IGuiOverlay`) | `RegisterGuiLayersEvent` (`LayeredDraw.Layer`) | `RegisterGuiLayersEvent` (`GuiLayer`) |
+| Menu screen registration | `FMLClientSetupEvent` + `MenuScreens.register` | `RegisterMenuScreensEvent` | ≤26.3 `RegisterMenuScreensEvent`<br>26.4 `DependentDeferredRegister.createMenuScreens` |
+| HUD layer registration | `RegisterGuiOverlaysEvent` (`IGuiOverlay`) | `RegisterGuiLayersEvent` (`LayeredDraw.Layer`) | ≤26.3 `RegisterGuiLayersEvent` (`GuiLayer`)<br>26.4 `RegisterHudLayersEvent` (`HudLayer`) |
 | Native drawing context | `GuiGraphics` | `GuiGraphics` | `GuiGraphicsExtractor` |
 | Vanilla menu-sync codecs | `MinecraftSyncCodecs.buffer` | `MinecraftSyncCodecs.registry` | `MinecraftSyncCodecs.registry` |
 

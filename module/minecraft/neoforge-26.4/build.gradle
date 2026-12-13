@@ -1,0 +1,116 @@
+import net.neoforged.moddevgradle.tasks.JarJar
+
+plugins {
+    id 'compixel.jvm-library'
+    id 'org.jetbrains.kotlin.plugin.compose'
+    id 'net.neoforged.moddev'
+}
+
+// This adapter owns its loader/toolchain, runtime, local sources and native run options.
+kotlin.jvmToolchain(java_version as int)
+def runtimeBundle = project(':runtime')
+
+repositories {
+    mavenCentral()
+    google()
+}
+// Minecraft adds some runtime libraries on one host only: netty epoll on Linux, netty kqueue and the Objective-C
+// bridge on macOS. Keep them out of the lock so that it stays portable across hosts.
+dependencyLocking.ignoredDependencies.addAll(
+    'io.netty:netty-transport-native-epoll',
+    'io.netty:netty-transport-native-kqueue',
+    'ca.weblite:java-objc-bridge'
+)
+
+apply from: rootProject.file('gradle/minecraft/sources.gradle')
+apply from: rootProject.file('gradle/minecraft/artifacts.gradle')
+apply from: rootProject.file('gradle/minecraft/artifact-checks.gradle')
+apply from: rootProject.file('gradle/minecraft/runs.gradle')
+
+def backends = [':render-gl', ':render-vulkan']
+def rendererFixtures = configureMinecraftSources(backends)
+def artifacts = configureMinecraftArtifacts(
+    playerJarJar: JarJar.registerWithConfiguration(project, 'playerJarJar'),
+    loader: 'neoforge', runtime: runtimeBundle, backends: backends, rendererFixtures: rendererFixtures,
+    metadataPath: 'META-INF/neoforge.mods.toml',
+    metadataValues: [neo_version_range: neo_version_range],
+    release: tasks.named('jar'))
+
+def requestedBackend = providers.gradleProperty('compixelBackend').orElse('auto').get()
+if (!(requestedBackend in ['auto', 'cpu'] + minecraft_backends.split(',').toList()))
+    throw new GradleException('Unsupported backend for neoforge 26.4: ' + requestedBackend)
+def backend = requestedBackend
+def runSettings = minecraftRunSettings(backend)
+def vulkanValidation = providers.gradleProperty('compixelVulkanValidation').orElse('false').get() == 'true'
+def suiteRun = { run, String suite ->
+    run.client()
+    configureSuiteRun(run, runSettings, suite)
+    run.programArguments.addAll '--graphicsBackend', backend == 'vulkan' ? 'vulkan' : 'opengl'
+    if (vulkanValidation) run.programArguments.add '--vulkanValidation'
+}
+
+neoForge {
+    version = neo_version
+    addModdingDependenciesTo sourceSets.packagedRun
+    addModdingDependenciesTo sourceSets.test
+    addModdingDependenciesTo sourceSets.development
+    ideSyncTask artifacts.metadata
+    ideSyncTask rootProject.tasks.named('prepareHotSwapAgent')
+    runs {
+        configureEach { systemProperty 'compixel.backend', backend }
+        client {
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+            configureClientHotReload(delegate)
+        }
+        acceptance { suiteRun(delegate, 'acceptance') }
+        benchmark { suiteRun(delegate, 'benchmark') }
+    }
+    mods {
+        compixel {
+            sourceSet sourceSets.main
+            // The CompixelUI modules of the mod JAR; the runtime bundles stay separate libraries.
+            artifacts.libraryModules.each { sourceSet it.sourceSets.main }
+        }
+        compixel_development {
+            sourceSet sourceSets.development
+            sourceSet project(':demo').sourceSets.main
+            rendererFixtures.each { sourceSet it }
+        }
+    }
+}
+
+dependencies {
+    compileOnly project(':host')
+    compileOnly project(':ui-ore')
+    compileOnly project(':render-gl')
+    compileOnly project(':render-vulkan')
+    compileOnly project(':menu-sync')
+    compileOnly project(':slot-core')
+    compileOnly libs.compose.foundation
+    developmentCompileOnly project(':demo')
+    developmentCompileOnly project(':testing')
+    developmentCompileOnly(testFixtures(project(':render-gl')))
+    developmentCompileOnly(testFixtures(project(':render-vulkan')))
+    testImplementation project(':host')
+    testImplementation project(':menu-sync')
+    // Development uses standard Kotlin libraries; player archives require an external provider.
+    runtimeOnly(runtimeBundle) {
+        capabilities { requireCapability('dev.compixel:compixel-runtime') }
+    }
+    // The client run loads the modules as compiled, naming XZ for Java by its original package, which the
+    // bundles relocate.
+    runtimeOnly libs.xz
+}
+
+verifyMinecraftArtifacts(artifacts, [
+    'public-f net.minecraft.world.inventory.Slot x',
+    'public net.neoforged.neoforge.client.event.RegisterPictureInPictureRenderersEvent renderers',
+    'public-f net.minecraft.world.inventory.Slot y',
+    'protected-f net.minecraft.client.gui.screens.inventory.AbstractContainerScreen imageWidth',
+    'protected-f net.minecraft.client.gui.screens.inventory.AbstractContainerScreen imageHeight',
+    'protected net.minecraft.client.gui.screens.inventory.AbstractContainerScreen isQuickCrafting',
+    'protected net.minecraft.client.gui.screens.inventory.AbstractContainerScreen quickCraftingType',
+    'public-f com.mojang.renderpearl.frontend.FrontendGpuDevice backend',
+] as Set, ['compixel.mixins.json', 'dev/compixel/forge/mixin/GuiRendererMixin.class'] as Set)
+verifyMinecraftRuns(runSettings, 'earlyWindowControl=false\n', vulkanValidation, [] as Set)

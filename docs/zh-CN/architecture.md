@@ -2,13 +2,13 @@
 
 [English](../en/architecture.md) · [全部指南](../README.md)
 
-CompixelUI 将“与 Minecraft 无关的 UI 引擎”与“各版本 Minecraft 适配层”彻底解耦。同一套共享核心支持从 Java 17 到 Java 25、从 OpenGL 到 Vulkan 的 5 个目标版本，每个版本适配器只负责薄薄的胶水层。
+CompixelUI 将“与 Minecraft 无关的 UI 引擎”与“各版本 Minecraft 适配层”彻底解耦。同一套共享核心支持从 Java 17 到 Java 25、从 OpenGL 到 Vulkan 的 6 个目标版本，每个版本适配器只负责薄薄的胶水层。
 
 ## 模块分层与依赖
 
 ```mermaid
 flowchart TB
-    adapter["Minecraft 适配器<br/>forge-1.20.1 · neoforge-1.21.1 · 26.1.2 · 26.2 · 26.3"]
+    adapter["Minecraft 适配器<br/>forge-1.20.1 · neoforge-1.21.1 · 26.1.2 · 26.2 · 26.3 · 26.4"]
     subgraph shared["共享模块（零 Minecraft / 加载器依赖）"]
         host --> bridge[compose-bridge]
         bridge --> platform
@@ -23,7 +23,7 @@ flowchart TB
     adapter --> host
     adapter --> ore
     adapter --> gl
-    adapter -.->|26.2、26.3| vk
+    adapter -.->|26.2、26.3、26.4| vk
     adapter --> sync
 ```
 
@@ -88,6 +88,7 @@ Compose 录制的帧持有对离屏 GPU 图像的引用，渲染器会等待所�
 
 - **Forge 1.20.1 / NeoForge 1.21.1**：**零 Mixin**，AT 仅开放槽位坐标（及 1.20.1 槽位渲染保护方法）。
 - **NeoForge 26.1.2 / 26.2 / 26.3**：仅含 1 个极简客户端 Mixin（`GuiRendererMixin`），在离屏截取原生画面时将 `GuiRenderer` 定向至离屏 `RenderTarget`；AT 仅开放槽位坐标、容器尺寸、槽位高亮、画中画注册表与 Vulkan 后端探测字段。
+- **NeoForge 26.4** 沿用同一离屏 Mixin。槽位代理接管原版高亮，移除旧的两个高亮 AT。新增的 AT 开放拖拽分配状态，用于同步拖拽预览。OpenGL 纹理 ID 通过公开的 `FrameBufferAttachment` 接口取得。
 
 ## 添加新的 Minecraft 版本
 

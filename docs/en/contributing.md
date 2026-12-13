@@ -53,7 +53,7 @@ When iterating on `ui-core`, `ui-ore` or `demo`, launch the desktop host directl
 
 ```powershell
 .\gradlew.bat '-PcompixelTargets=1.21.1' :minecraft:neoforge-1.21.1:runClient
-# On 26.2 / 26.3, optionally append '-PcompixelBackend=vulkan' or '-PcompixelBackend=opengl'
+# On 26.2 / 26.3 / 26.4, optionally append '-PcompixelBackend=vulkan' or '-PcompixelBackend=opengl'
 ```
 
 Press **F8** in-game to open the built-in component gallery:

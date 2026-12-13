@@ -13,7 +13,7 @@ In mods built with CompixelUI:
 - **Inventories that feel vanilla**: clicking, dragging, shift-clicking and hotbar swaps work just like standard containers, while recipe viewers (JEI / REI / EMI) and inventory tweaks keep working.
 - **Full text & IME support**: text fields respect your keyboard layout, selection, copy/paste, and native input methods for CJK and other languages.
 - **Customizable themes, icons, fonts & sounds**: switch between Dark and Light presets, fine-tune any color in the in-game editor (with a live 4-page preview), or override colors, 50 SVG icons, the pixel font and UI sounds with resource packs (`F3+T` reloads live).
-- **GPU-accelerated rendering**: drawn directly through Minecraft's own graphics API — OpenGL across all versions, plus Vulkan on Minecraft 26.2 and 26.3.
+- **GPU-accelerated rendering**: drawn directly through Minecraft's own graphics API — OpenGL across all versions, plus Vulkan on Minecraft 26.2, 26.3 and 26.4.
 
 | Ore UI Workspace | Items & Native Tooltips |
 | --- | --- |

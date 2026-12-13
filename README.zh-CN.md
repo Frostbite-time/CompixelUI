@@ -27,7 +27,7 @@ CompixelUI 把 Jetpack Compose 带进 Minecraft Java 版。用声明式 Kotlin �
 - **矢量图标与像素字体**：内置 50 枚像素对齐的 SVG 矢量图标（`OreGlyph` / `OreIcon`）与 **Compixel** 像素字体，均可通过资源包替换。
 - **真实物品、原生绘制与容器**：任意 `ItemStack`（含动态纹理、附魔光效与原版提示）及自定义原生画面（如 3D 实体预览）均可直接嵌入 Compose；用 `OreSlotGroup` 排布真实菜单槽位，点击、拖动、Shift 转移及配方查看器钩子照常工作。
 - **HUD 层与菜单同步**：在游戏画面上绘制 Compose 浮层，并提供分批分片的服务端菜单状态同步与类型化客户端请求。
-- **OpenGL、Vulkan支持**：跟随游戏图形后端（26.2 与 26.3 支持 Vulkan）。
+- **OpenGL、Vulkan支持**：跟随游戏图形后端（26.2、26.3 与 26.4 支持 Vulkan）。
 
 ## 第一个界面
 
@@ -60,6 +60,7 @@ class CounterScreen : ComposeScreen(Component.literal("计数器")) {
 | 26.1.2 | NeoForge 26.1.2.0-beta 及以上 | OpenGL |
 | 26.2 | NeoForge 26.2.0.0-beta 及以上 | OpenGL、Vulkan |
 | 26.3 | NeoForge 26.3.0.0-beta 及以上 | OpenGL、Vulkan |
+| 26.4 | NeoForge 26.4.0.21-beta 及以上 | OpenGL、Vulkan |
 
 ## 玩家须知
 

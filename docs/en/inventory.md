@@ -48,8 +48,18 @@ class StorageBoxScreen(menu: StorageBoxMenu, title: Component) :
 > **Always attach `slots.areaModifier()` to your panel**: without it, vanilla cannot tell when a player clicks outside the container (to drop the carried stack) and recipe viewers cannot avoid overlapping your panel.
 
 Register the screen the same way as vanilla containers:
-- **NeoForge (1.21.1 / 26.x)**: inside `RegisterMenuScreensEvent`, call `event.register(ModMenus.STORAGE_BOX.get()) { menu, _, title -> StorageBoxScreen(menu, title) }`.
+- **NeoForge (1.21.1 / 26.1.2 / 26.2 / 26.3)**: inside `RegisterMenuScreensEvent`, call `event.register(ModMenus.STORAGE_BOX.get()) { menu, _, title -> StorageBoxScreen(menu, title) }`.
 - **Forge 1.20.1**: inside `FMLClientSetupEvent` (`event.enqueueWork`), call `MenuScreens.register(...)`.
+
+On **NeoForge 26.4**, register the screen during client initialization. Replace `examplemod` with the mod ID that owns the menu.
+
+```kotlin
+val screens = DependentDeferredRegister.createMenuScreens("examplemod")
+screens.registerScreen(ModMenus.STORAGE_BOX) { menu, _, title -> StorageBoxScreen(menu, title) }
+screens.register(modBus)
+```
+
+Pass the appropriate `Slot.Section` when constructing each native `Slot` for grouping and keyboard navigation. Keep placing slots by menu index in Compose. The adapter synchronizes the native widgets with their clipped layout.
 
 ## 2. Slot styling & custom rendering
 
