@@ -22,9 +22,18 @@ repositories {
     }
 }
 
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
 dependencies {
     compileOnly "dev.compixel:compixel-neoforge-1.21.1:${compixel_version}"
     localRuntime "dev.compixel:compixel-neoforge-1.21.1:${compixel_version}"
+
+    // Supply Kotlin for compilation even when a mod provides it at runtime.
+    compileOnly "org.jetbrains.kotlin:kotlin-stdlib:2.4.10"
+    compileOnly "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2"
+    compileOnly "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3"
 
     // CompixelUI does not bundle Kotlin: supply standard Kotlin libraries for runClient
     // (omit these three lines if you already load a Kotlin runtime mod on localRuntime)

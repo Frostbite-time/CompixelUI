@@ -22,9 +22,18 @@ repositories {
     }
 }
 
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+}
+
 dependencies {
     compileOnly "dev.compixel:compixel-neoforge-1.21.1:${compixel_version}"
     localRuntime "dev.compixel:compixel-neoforge-1.21.1:${compixel_version}"
+
+    // 即使运行时由模组提供 Kotlin，编译期仍需由项目声明依赖。
+    compileOnly "org.jetbrains.kotlin:kotlin-stdlib:2.4.10"
+    compileOnly "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2"
+    compileOnly "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3"
 
     // CompixelUI 不打包 Kotlin：开发期运行客户端需提供 Kotlin 运行库
     // （若已在 localRuntime 中加载 Kotlin 运行时模组，可省去下面三行）

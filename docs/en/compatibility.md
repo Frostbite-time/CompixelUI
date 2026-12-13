@@ -28,6 +28,10 @@ dependencies {
     compileOnly "dev.compixel:compixel-forge-1.20.1:${compixel_version}"
     localRuntime "dev.compixel:compixel-forge-1.20.1:${compixel_version}"
 
+    compileOnly "org.jetbrains.kotlin:kotlin-stdlib:2.4.10"
+    compileOnly "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2"
+    compileOnly "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3"
+
     additionalRuntimeClasspath "org.jetbrains.kotlin:kotlin-stdlib:2.4.10"
     additionalRuntimeClasspath "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2"
     additionalRuntimeClasspath "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3"
@@ -39,7 +43,7 @@ dependencies {
 CompixelUI **does not bundle** Kotlin standard libraries. The runtime environment must provide **Kotlin `>= 2.2.21`** along with compatible `kotlinx-coroutines-core` and `kotlinx-serialization-core` (CompixelUI itself is built with Kotlin `2.4.10` and Compose `1.13.0`):
 
 - **Players**: install a Kotlin runtime mod matching your Minecraft version (for example, **Kotlin for Forge 6.6.0** on 26.4). If missing or outdated, startup displays a clear error screen explaining what to install.
-- **Mod developers**: for `runClient`, add the Kotlin libraries on `additionalRuntimeClasspath` (1.20.1 / 1.21.1) or directly on `localRuntime` (26.x), or load a Kotlin runtime mod.
+- **Mod developers** choose the Kotlin dependencies for their project. The [getting started example](getting-started.md) declares the official Kotlin libraries for compilation. For `runClient`, use `additionalRuntimeClasspath` on 1.20.1 and 1.21.1, or `localRuntime` on 26.x. On 26.x, ensure these libraries are directly visible on the application classpath.
 
 ## Graphics backends
 

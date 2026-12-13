@@ -28,6 +28,10 @@ dependencies {
     compileOnly "dev.compixel:compixel-forge-1.20.1:${compixel_version}"
     localRuntime "dev.compixel:compixel-forge-1.20.1:${compixel_version}"
 
+    compileOnly "org.jetbrains.kotlin:kotlin-stdlib:2.4.10"
+    compileOnly "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2"
+    compileOnly "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3"
+
     additionalRuntimeClasspath "org.jetbrains.kotlin:kotlin-stdlib:2.4.10"
     additionalRuntimeClasspath "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.10.2"
     additionalRuntimeClasspath "org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.7.3"
@@ -39,7 +43,7 @@ dependencies {
 CompixelUI **不打包** Kotlin 标准库，要求运行环境提供 **Kotlin `>= 2.2.21`** 以及兼容的 `kotlinx-coroutines-core` 与 `kotlinx-serialization-core`（CompixelUI 基于 Kotlin `2.4.10` 与 Compose `1.13.0` 构建）：
 
 - **玩家**：安装适配目标 Minecraft 版本的 Kotlin 运行时模组（例如 26.4 可使用 **Kotlin for Forge 6.6.0**）。缺少或版本过低时，启动界面会给出清晰的中英文故障提示。
-- **模组开发者**：开发期运行 `runClient` 时，在 `1.20.1` / `1.21.1` 中将 Kotlin 库放入 `additionalRuntimeClasspath`，在 `26.x` 中可直接放入 `localRuntime`，或直接加载 Kotlin 运行时模组。
+- **模组开发者**自行选择项目的 Kotlin 依赖。[快速开始](getting-started.md) 示例使用官方 Kotlin 库编译。开发期运行 `runClient` 时，1.20.1 和 1.21.1 使用 `additionalRuntimeClasspath`，26.x 使用 `localRuntime`。在 26.x 中，请确保应用类路径可以直接访问这些库。
 
 ## 图形后端
 
