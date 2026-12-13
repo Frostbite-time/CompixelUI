@@ -1,7 +1,7 @@
 package dev.compixel.forge.render
 
 import com.mojang.blaze3d.GpuFormat
-import com.mojang.blaze3d.opengl.GlTexture
+import com.mojang.blaze3d.opengl.FrameBufferAttachment
 import com.mojang.blaze3d.systems.RenderSystem
 import com.mojang.blaze3d.textures.AddressMode
 import com.mojang.blaze3d.textures.FilterMode
@@ -31,7 +31,7 @@ internal class OpenGlScreenFrameRenderer(override val profiler: UiFrameProfiler?
 
             override fun snapshot(texture: GpuTexture, width: Int, height: Int): Image =
                 renderer.copyTexture(
-                    (texture as GlTexture).glId(),
+                    (texture as FrameBufferAttachment).glId(),
                     texture.getWidth(0),
                     texture.getHeight(0),
                     width,
@@ -70,7 +70,7 @@ internal class OpenGlScreenFrameRenderer(override val profiler: UiFrameProfiler?
                 )
         }
         renderer.render(frame)
-        renderer.copyToTexture((texture as GlTexture).glId(), width, height)
+        renderer.copyToTexture((texture as FrameBufferAttachment).glId(), width, height)
     }
 
     override fun present(destination: ScreenRenderDestination) {

@@ -104,6 +104,7 @@ class OreGlyphTest {
             }
             // Second unpack should stay idempotent.
             CompixelIcons.unpackTo(packRoot)
+            assertFalse(Files.exists(iconsDir.resolve("README.md")))
         } finally {
             packRoot.toFile().deleteRecursively()
         }

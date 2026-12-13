@@ -125,7 +125,6 @@ internal object MinecraftSoundPlayer {
                     )
                 SoundRoute.STREAMING_OGG -> StreamingOggSoundInstance(location, resolved.volume, resolved.pitch)
                 SoundRoute.WAV -> WavSoundInstance(location, resolved.volume, resolved.pitch)
-                else -> return
             }
         minecraft.soundManager.play(instance)
     }

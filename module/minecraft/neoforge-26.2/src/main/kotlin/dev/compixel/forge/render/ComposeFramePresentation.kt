@@ -1,9 +1,6 @@
 package dev.compixel.forge.render
 
-import com.mojang.blaze3d.pipeline.BlendFunction
-import com.mojang.blaze3d.pipeline.ColorTargetState
 import com.mojang.blaze3d.pipeline.RenderPipeline
-import com.mojang.blaze3d.platform.BlendFactor
 import com.mojang.blaze3d.textures.GpuSampler
 import com.mojang.blaze3d.textures.GpuTextureView
 import dev.compixel.host.ScreenMetrics
@@ -11,26 +8,18 @@ import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.render.TextureSetup
 import net.minecraft.client.renderer.RenderPipelines
 import net.minecraft.client.renderer.state.gui.BlitRenderState
-import net.minecraft.resources.Identifier
 import org.joml.Matrix3x2f
 import org.joml.Matrix3x2fc
 
 // Skia stores premultiplied RGBA. The ordinary GUI blend multiplies RGB by alpha
 // again, darkening translucent controls and text edges.
-private val composePipeline by lazy {
-    RenderPipelines.GUI_TEXTURED.toBuilder()
-        .withLocation(Identifier.fromNamespaceAndPath("compixel", "gui_premultiplied"))
-        .withColorTargetState(ColorTargetState(BlendFunction(BlendFactor.ONE, BlendFactor.ONE_MINUS_SRC_ALPHA)))
-        .build()
-}
-
 internal fun presentPremultiplied(
     destination: ScreenRenderDestination,
     view: GpuTextureView,
     sampler: GpuSampler,
     flipY: Boolean,
 ) {
-    presentFrame(destination, composePipeline, view, sampler, flipY)
+    presentFrame(destination, RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA, view, sampler, flipY)
 }
 
 internal fun presentFrame(

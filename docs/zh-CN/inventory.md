@@ -118,6 +118,7 @@ slots.Slot(slotId = outputIndex, modifier = Modifier.size(26.dp)) { state ->
 ## 3. 模态弹窗与界面生命周期
 
 - **屏蔽槽位穿透**：在容器内打开 `OreDialog` 或覆盖层时，调用 `slots.Interaction(enabled = !showDialog)` 暂时禁用背后全部槽位的点击、拖拽、键盘操作与提示。
+- 在可交互槽位上**滚动鼠标滚轮**时，如果原生控件和 Compose 都未消费事件，其他容器监听器可以继续处理。自定义槽位如果已处理滚轮，请对相应的指针变化调用 `consume()`。
 - **覆盖挂起**：从容器跳去配方查看器或颜色编辑器时，容器界面保持挂起而不销毁，返回后输入框文字、滚动位置和页签状态完好保留。
 - **回调钩子**：仅当菜单真正关闭时调用一次 `menuClosed()`；每刻刷新槽位前调用 `inventoryTick()`。
 

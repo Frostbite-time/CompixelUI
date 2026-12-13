@@ -118,6 +118,7 @@ slots.Slot(slotId = outputIndex, modifier = Modifier.size(26.dp)) { state ->
 ## 3. Modal overlays & screen lifecycle
 
 - **Disable slot hit-testing behind modals**: when an `OreDialog` or blocking overlay is open inside a container screen, call `slots.Interaction(enabled = !showDialog)` to suspend clicks, drags, key swaps and tooltips on slots behind it.
+- When the **mouse wheel** turns over an active slot, other container listeners receive the event if neither a native control nor Compose consumes it. If your custom slot handles scrolling, call `consume()` on the pointer changes.
 - **Suspend while covered**: jumping to a recipe viewer or the color editor suspends the container screen instead of tearing it down, preserving text input, scroll position and active tabs when returning.
 - **Lifecycle hooks**: `menuClosed()` runs once when the menu truly closes; `inventoryTick()` runs each tick before slot visuals refresh.
 

@@ -22,4 +22,8 @@ val xzResources =
         doLast { XzResources.compress(source.asFile, output.get().asFile) }
     }
 
-sourceSets.main { resources.srcDir(xzResources) }
+sourceSets.main {
+    resources.srcDir(xzResources)
+    // Keep contributor notes out of Minecraft's resource paths.
+    resources.exclude("assets/**/README.md")
+}

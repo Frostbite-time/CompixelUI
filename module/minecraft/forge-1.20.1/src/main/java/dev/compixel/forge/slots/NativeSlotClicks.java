@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import net.minecraft.world.inventory.ClickType;
 
-/** Public translation between platform-neutral gestures and the 1.20.1 menu click protocol. */
+/** Public translation between platform-neutral gestures and the native menu input protocol. */
 public final class NativeSlotClicks {
     private NativeSlotClicks() {}
 

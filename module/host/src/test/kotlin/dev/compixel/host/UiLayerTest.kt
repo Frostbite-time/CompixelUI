@@ -9,23 +9,30 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
+import dev.compixel.host.internal.NativeInputRegions
 import dev.compixel.platform.KeyInput
 import dev.compixel.platform.Modifiers
 import dev.compixel.platform.MouseButton
@@ -242,6 +249,57 @@ class UiLayerTest {
     }
 
     private fun state() = UiStateBinding()
+
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    @Test
+    fun `only unused wheel events over an enabled native region reach the host`() {
+        val regions = NativeInputRegions()
+        var enabled = true
+        var consume = false
+        var covered by mutableStateOf(false)
+        val layer =
+            TestLayer(state()) {
+                Box(Modifier.fillMaxSize()) {
+                    Row {
+                        Box(Modifier.size(40.dp).then(regions.modifier(7))) {
+                            Box(
+                                Modifier.fillMaxSize().onPointerEvent(PointerEventType.Scroll, PointerEventPass.Final) {
+                                    if (consume) it.changes.forEach { change -> change.consume() }
+                                }
+                            )
+                        }
+                        Box(Modifier.size(40.dp).verticalScroll(rememberScrollState())) {
+                            Box(Modifier.size(200.dp).then(regions.modifier(8)))
+                        }
+                    }
+                    if (covered) Box(Modifier.fillMaxSize().onPointerEvent(PointerEventType.Scroll) {})
+                }
+            }
+        fun scroll(x: Double) =
+            regions.scroll(layer, x, 10.0, 0.0, -1.0) { id ->
+                assertEquals(if (x < 40) 7 else 8, id)
+                enabled
+            }
+        layer.open(200, 100)
+        try {
+            layer.render(Unit, 200, 100)
+            assertFalse(scroll(10.0), "plain region")
+            assertTrue(scroll(150.0), "outside any region")
+            assertTrue(scroll(50.0), "scrollable parent")
+            enabled = false
+            assertTrue(scroll(10.0), "blocked region")
+            enabled = true
+            consume = true
+            assertTrue(scroll(10.0), "child consumes in the final pass")
+            consume = false
+            assertFalse(scroll(10.0), "previous event no longer counts")
+            covered = true
+            layer.render(Unit, 200, 100)
+            assertTrue(scroll(10.0), "overlay took the hit")
+        } finally {
+            layer.close()
+        }
+    }
 
     @Test
     fun `a session closes its native images and then its renderer even when one of them fails`() {

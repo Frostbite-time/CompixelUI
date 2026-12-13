@@ -87,12 +87,6 @@ internal class InventoryAcceptanceProbe(private val done: () -> Unit) {
         /** What the slot that draws itself showed in its latest composition. */
         var drawnSlot: MenuSlotState? = null
 
-        /** Where the probe's pointer is while the screen draws; the hidden window's own cursor is elsewhere. */
-        var pointer: Pair<Int, Int>? = null
-
-        override fun render(graphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) =
-            super.render(graphics, pointer?.first ?: mouseX, pointer?.second ?: mouseY, partialTick)
-
         override fun isUiWindowFocused() = SuiteEnvironment.uiFocused(super.isUiWindowFocused())
 
         override fun renderSlot(graphics: GuiGraphics, slot: Slot) {
@@ -168,6 +162,11 @@ internal class InventoryAcceptanceProbe(private val done: () -> Unit) {
                     check(screen!!.composed == 0 && screen!!.composedFirst == 8) {
                         "The first composition did not show both slots' game state"
                     }
+                    val (x, y) = center(36)
+                    screen!!.mouseMoved(x, y)
+                    check(!screen!!.mouseScrolled(x, y, 0.0, -1.0)) {
+                        "An ordinary slot swallowed the wheel before container listeners could handle it"
+                    }
                     click(36, SuitePlatform.MOUSE_LEFT)
                     check(player.containerMenu.carried.count == 8) { "Left-click did not pick up the stack" }
                     stage++
@@ -195,7 +194,6 @@ internal class InventoryAcceptanceProbe(private val done: () -> Unit) {
                 active.mouseMoved(emptyX, emptyY)
                 active.mouseClicked(emptyX, emptyY, SuitePlatform.MOUSE_LEFT)
                 active.mouseMoved(filledX, filledY)
-                active.pointer = filledX.toInt() to filledY.toInt()
                 heldTooltips = tooltips
                 heldHooks = slotHooks
                 stage++
@@ -207,7 +205,6 @@ internal class InventoryAcceptanceProbe(private val done: () -> Unit) {
                     check(tooltips > heldTooltips) { "The slot tooltip was hidden while a mouse button was held" }
                     val (x, y) = center(37)
                     active.mouseReleased(x, y, SuitePlatform.MOUSE_LEFT)
-                    active.pointer = null
                     check(player.containerMenu.carried.isEmpty && player.inventory.getItem(1).count == 8) {
                         "Holding a button over a slot moved its items"
                     }

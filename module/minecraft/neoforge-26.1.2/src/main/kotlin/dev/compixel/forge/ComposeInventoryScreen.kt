@@ -5,6 +5,7 @@ import dev.compixel.forge.drawing.NativeDrawingOptions
 import dev.compixel.forge.item.NativeItemOptions
 import dev.compixel.forge.slots.ComposeMenuSlots
 import dev.compixel.forge.slots.SlotBehaviorScreen
+import dev.compixel.forge.slots.contains
 import dev.compixel.forge.theme.ColorEditorScreen
 import dev.compixel.host.GameThread
 import dev.compixel.host.UiStateBinding
@@ -89,7 +90,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
         get() = layer.frameProfiler
 
     private var nativePress = false
-    private var dragButton = 0
+    private var quickCraftingType = 0
     private var nativeCapture: GuiEventListener? = null
     private var duringDrag = false
     private var nativeCoordinates = emptyMap<Pair<Int, Int>, Int>()
@@ -164,10 +165,13 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
     }
 
     override fun slotAt(x: Double, y: Double): Slot? =
-        if (inventory.interactionsEnabled) container.slots.getOrNull(inventory.slotAt(x, y)) else null
+        if (inventory.interactionsEnabled) container.slots.getOrNull(inventory.slotAt(x, y))?.takeIf { it.isActive }
+        else null
 
     override fun init() {
         cancelInteraction()
+        // The pointer may have moved on a covering screen or the GUI scale may have changed.
+        inventory.clearPointer()
         CoveredScreens.remove(this)
         ScreenExits.reclaim(layer)
         super.init()
@@ -192,8 +196,8 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
 
     private fun mirrorDrag() {
         inventory.nativeInteraction(
-            dragButton,
-            if (isQuickCrafting) quickCraftSlots.mapTo(linkedSetOf()) { it.index } else emptySet(),
+            quickCraftingType,
+            if (isQuickCrafting) quickCraftSlots.toSet() else emptySet(),
         )
     }
 
@@ -240,6 +244,12 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
             }
         }
         nativeCoordinates = positions
+        if (
+            !inventory.interactionsEnabled ||
+                sendingAction() ||
+                quickCraftSlots.any { !it.isActive || it.index !in inventory.visibleSlotIds }
+        )
+            cancelInteraction()
     }
 
     // Compose owns the clipped visual content, while AbstractContainerScreen
@@ -277,10 +287,13 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
     override fun isHovering(x: Int, y: Int, w: Int, h: Int, mouseX: Double, mouseY: Double): Boolean {
         val id = if (w == 16 && h == 16) nativeCoordinates[x to y] else null
         if (id != null) {
-            if (!inventory.interactionsEnabled || duringDrag && !inventory.adapter.canDragTo(container.slots[id]))
+            if (
+                !inventory.interactionsEnabled ||
+                    sendingAction() ||
+                    duringDrag && !inventory.adapter.canDragTo(container.slots[id])
+            )
                 return false
-            val bounds = inventory.bounds(id) ?: return false
-            return mouseX >= bounds.left && mouseX < bounds.right && mouseY >= bounds.top && mouseY < bounds.bottom
+            return inventory.bounds(id)?.contains(mouseX, mouseY) == true
         }
         return super.isHovering(x, y, w, h, mouseX, mouseY)
     }
@@ -295,10 +308,16 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
             return true
         }
         if (focused.isNativeWidget) setFocused(null)
+        inventory.move(x, y)
         val area = inventory.areaBounds()
         val outside = area != null && (x < area.left || x >= area.right || y < area.top || y >= area.bottom)
-        nativePress = !sendingAction() && inventory.interactionsEnabled && (inventory.slotAt(x, y) >= 0 || outside)
-        dragButton = if (button == 0 || button == 1) button else 2
+        nativePress = !sendingAction() && inventory.interactionsEnabled && (slotAt(x, y) != null || outside)
+        quickCraftingType =
+            when (button) {
+                com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT -> 0
+                com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT -> 1
+                else -> 2
+            }
         val handled = if (nativePress) super.mouseClicked(event, doubleClick) else false
         val ui = layer.press(x, y, button)
         mirrorDrag()
@@ -351,8 +370,10 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
         for (child in children().asReversed()) if (child.isMouseOver(x, y) && child.mouseScrolled(x, y, sx, sy))
             return true
         cancelInteraction()
-        // Calling the native hook also lets container integrations consume wheel gestures.
-        return super.mouseScrolled(x, y, sx, sy) || layer.handled(layer.scroll(x, y, sx, sy))
+        if (super.mouseScrolled(x, y, sx, sy)) return true
+        return inventory.inputRegions.scroll(layer, x, y, sx, sy) { id ->
+            !sendingAction() && slotAt(x, y)?.index == id
+        }
     }
 
     // Every handler reports real consumption, so keys and text that nothing uses reach the Post events.

@@ -7,7 +7,7 @@ import com.mojang.renderpearl.api.textures.FilterMode
 import com.mojang.renderpearl.api.textures.GpuSampler
 import com.mojang.renderpearl.api.textures.GpuTexture
 import com.mojang.renderpearl.api.textures.GpuTextureView
-import com.mojang.renderpearl.backend.opengl.GlTexture
+import com.mojang.renderpearl.backend.opengl.FrameBufferAttachment
 import dev.compixel.render.*
 import dev.compixel.render.gl.OpenGlFrameRenderer
 import org.jetbrains.skia.Image
@@ -31,7 +31,7 @@ internal class OpenGlScreenFrameRenderer(override val profiler: UiFrameProfiler?
 
             override fun snapshot(texture: GpuTexture, width: Int, height: Int): Image =
                 renderer.copyTexture(
-                    (texture as GlTexture).glId(),
+                    (texture as FrameBufferAttachment).glId(),
                     texture.getWidth(0),
                     texture.getHeight(0),
                     width,
@@ -70,7 +70,7 @@ internal class OpenGlScreenFrameRenderer(override val profiler: UiFrameProfiler?
                 )
         }
         renderer.render(frame)
-        renderer.copyToTexture((texture as GlTexture).glId(), width, height)
+        renderer.copyToTexture((texture as FrameBufferAttachment).glId(), width, height)
     }
 
     override fun present(destination: ScreenRenderDestination) {

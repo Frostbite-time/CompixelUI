@@ -5,14 +5,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalFocusManager
 import dev.compixel.forge.drawing.NativeRefresh
 import dev.compixel.forge.item.ItemIcon
 import dev.compixel.forge.item.MinecraftItemIcon
 import dev.compixel.host.ScreenMetrics
+import dev.compixel.host.internal.NativeInputRegions
 import dev.compixel.slots.*
 import dev.compixel.ui.ore.inventory.OreSlot
 import dev.compixel.ui.ore.inventory.OreSlotAmountSize
@@ -50,6 +49,8 @@ data class MenuSlotState(
 )
 
 data class MenuSlotBounds(val left: Double, val top: Double, val right: Double, val bottom: Double)
+
+internal fun MenuSlotBounds.contains(x: Double, y: Double) = x >= left && x < right && y >= top && y < bottom
 
 /** Mouse events use rounded GUI dimensions; native rendering uses the exact GUI scale. */
 internal fun menuInputBounds(pixels: Rect, metrics: ScreenMetrics) =
@@ -182,6 +183,7 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
     private var layoutChanged = false
     private var visible: Map<Int, Rect>? = null
     private var area: Rect? = null
+    internal val inputRegions = NativeInputRegions()
     private var blocked = false
 
     // One cell per slot the content composes: the adapter's visual, and what the content shows for it, the same but
@@ -197,8 +199,8 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
     private var cursor = ItemStack.EMPTY
     private var cursorIcon: ItemIcon? = null
     private var closed = false
-    private var nativeDragIds: Set<Int> = emptySet()
-    private var nativeButton = 0
+    private var dragSlots: Set<Slot> = emptySet()
+    private var quickCraftingType = 0
     private var hoveredSlot by mutableStateOf(-1)
     // The pointer's last position. Slots that move under a still pointer change which slot it hovers, so refresh
     // recomputes the hovered slot from it.
@@ -229,7 +231,12 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
 
     @Composable
     fun Interaction(enabled: Boolean = true) {
-        SideEffect { blocked = !enabled }
+        SideEffect {
+            if (interactionsEnabled != enabled) {
+                blocked = !enabled
+                layoutChanged = true
+            }
+        }
     }
 
     fun areaModifier(): Modifier = Modifier.onGloballyPositioned { area = it.boundsInRoot() }
@@ -310,7 +317,7 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
         val visual = adapter.visual(slot, cell.visual)
         cell.visual = visual
         val preview =
-            if (slotId in dragSlots() && dragSlots().size > 1) {
+            if (slot in dragSlots && dragSlots.size > 1) {
                 visual.copy(
                     icon = if (slot.item.isEmpty) cursorIcon else visual.icon,
                     amount = adapter.amountFormatter.format(previewAmount(slot).toLong()),
@@ -322,12 +329,10 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
     }
 
     // Registers where the slot is laid out as its hit region, and leaves a focused text field when it is pressed.
-    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     @Composable
     private fun slotRegion(slotId: Int): Modifier {
         require(slotId >= 0 && slotId < slotCount)
         val token = remember(slotId) { Any() }
-        val focus = LocalFocusManager.current
         DisposableEffect(slotId) {
             onDispose {
                 if (layout[slotId]?.first === token) {
@@ -343,7 +348,7 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
                     layoutMoved()
                 }
             }
-            .onPointerEvent(PointerEventType.Press) { focus.clearFocus() }
+            .then(inputRegions.modifier(slotId))
     }
 
     internal fun viewport(metrics: ScreenMetrics) {
@@ -373,6 +378,8 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
 
     fun areaBounds(): MenuSlotBounds? = area?.let { menuInputBounds(it, metrics) }
 
+    internal fun clearPointer() = move(Double.NaN, Double.NaN)
+
     internal fun move(x: Double, y: Double) {
         checkOwner()
         pointerX = x
@@ -389,17 +396,13 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
     }
 
     internal fun reset() {
-        nativeDragIds = emptySet()
+        dragSlots = emptySet()
     }
 
-    internal fun nativeInteraction(button: Int, ids: Set<Int>) {
-        nativeButton = button
-        nativeDragIds = ids
+    internal fun nativeInteraction(type: Int, slots: Set<Slot>) {
+        quickCraftingType = type
+        dragSlots = slots
     }
-
-    private fun dragSlots() = nativeDragIds
-
-    private fun dragButton() = nativeButton
 
     /** Also useful for keyboard bindings. Honors the same policy and executor as pointer gestures. */
     fun click(slotId: Int, button: Int, type: ClickType) {
@@ -449,12 +452,7 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
 
     private fun previewAmount(slot: Slot): Int {
         val carried = menu.carried
-        val added =
-            when (dragButton()) {
-                1 -> 1
-                2 -> carried.maxStackSize
-                else -> carried.count / dragSlots().size.coerceAtLeast(1)
-            }
+        val added = AbstractContainerMenu.getQuickCraftPlaceCount(dragSlots, quickCraftingType, carried)
         return minOf(slot.getMaxStackSize(carried), carried.maxStackSize, slot.item.count + added)
     }
 
@@ -465,10 +463,8 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
         if (!carried.isEmpty) {
             if (!drawCursor) return
             val used =
-                if (dragSlots().size > 1)
-                    dragSlots().sumOf { id ->
-                        (previewAmount(menu.slots[id]) - menu.slots[id].item.count).coerceAtLeast(0)
-                    }
+                if (dragSlots.size > 1)
+                    dragSlots.sumOf { slot -> (previewAmount(slot) - slot.item.count).coerceAtLeast(0) }
                 else 0
             val remaining = (carried.count - used).coerceAtLeast(0)
             if (remaining > 0) {
@@ -483,8 +479,12 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
                 }
             }
         } else {
-            val id = slotAt(x.toDouble(), y.toDouble())
-            val rendered = renderPoint(x.toDouble(), y.toDouble())
+            if (x < 0 || y < 0) return
+            val px = pointerX.takeUnless { it.isNaN() } ?: x.toDouble()
+            val py = pointerY.takeUnless { it.isNaN() } ?: y.toDouble()
+            val id = slotAt(px, py)
+            if (id !in currentLayout) return
+            val rendered = renderPoint(px, py)
             menu.slots.getOrNull(id)?.let {
                 adapter.tooltip(
                     graphics,

@@ -87,12 +87,6 @@ internal class InventoryAcceptanceProbe(private val done: () -> Unit) {
         /** What the slot that draws itself showed in its latest composition. */
         var drawnSlot: MenuSlotState? = null
 
-        /** Where the probe's pointer is while the screen draws; the hidden window's own cursor is elsewhere. */
-        var pointer: Pair<Int, Int>? = null
-
-        override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) =
-            super.extractRenderState(graphics, pointer?.first ?: mouseX, pointer?.second ?: mouseY, partialTick)
-
         override fun isUiWindowFocused() = SuiteEnvironment.uiFocused(super.isUiWindowFocused())
 
         override fun extractSlot(graphics: GuiGraphicsExtractor, slot: Slot, mouseX: Int, mouseY: Int) {
@@ -168,6 +162,11 @@ internal class InventoryAcceptanceProbe(private val done: () -> Unit) {
                     check(screen!!.composed == 0 && screen!!.composedFirst == 8) {
                         "The first composition did not show both slots' game state"
                     }
+                    val (x, y) = center(36)
+                    screen!!.mouseMoved(x, y)
+                    check(!screen!!.mouseScrolled(x, y, 0.0, -1.0)) {
+                        "An ordinary slot swallowed the wheel before container listeners could handle it"
+                    }
                     click(36, SuitePlatform.MOUSE_LEFT)
                     check(player.containerMenu.carried.count == 8) { "Left-click did not pick up the stack" }
                     stage++
@@ -194,8 +193,17 @@ internal class InventoryAcceptanceProbe(private val done: () -> Unit) {
                 val (filledX, filledY) = center(37)
                 active.mouseMoved(emptyX, emptyY)
                 active.mouseClicked(emptyX, emptyY, SuitePlatform.MOUSE_LEFT)
+                // SDL can report a position outside the hidden window. GUI extraction reads the game mouse
+                // separately from the screen's input events, so give both the same simulated pointer.
+                val window = mc.window
+                mc.mouseHandler.onMove(
+                    window.handle(),
+                    filledX * window.screenWidth / window.guiScaledWidth,
+                    filledY * window.screenHeight / window.guiScaledHeight,
+                    0.0,
+                    0.0,
+                )
                 active.mouseMoved(filledX, filledY)
-                active.pointer = filledX.toInt() to filledY.toInt()
                 heldTooltips = tooltips
                 heldHooks = slotHooks
                 stage++
@@ -207,7 +215,7 @@ internal class InventoryAcceptanceProbe(private val done: () -> Unit) {
                     check(tooltips > heldTooltips) { "The slot tooltip was hidden while a mouse button was held" }
                     val (x, y) = center(37)
                     active.mouseReleased(x, y, SuitePlatform.MOUSE_LEFT)
-                    active.pointer = null
+                    mc.mouseHandler.resyncMousePosition()
                     check(player.containerMenu.carried.isEmpty && player.inventory.getItem(1).count == 8) {
                         "Holding a button over a slot moved its items"
                     }

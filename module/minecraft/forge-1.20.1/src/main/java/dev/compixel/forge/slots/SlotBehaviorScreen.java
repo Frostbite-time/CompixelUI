@@ -1,5 +1,6 @@
 package dev.compixel.forge.slots;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.compixel.slots.SlotBehavior;
 import dev.compixel.slots.SlotGesture;
 import dev.compixel.slots.SlotIntent;
@@ -36,8 +37,14 @@ public abstract class SlotBehaviorScreen<M extends AbstractContainerMenu> extend
         Slot slot = slotAt(x, y);
         // Widgets layered above a slot keep priority. An active native drag keeps its owner.
         boolean overWidget = children().stream().anyMatch(child -> child.isMouseOver(x, y));
-        if (!overWidget && !isQuickCrafting && !hasShiftDown() && (button == 0 || button == 1) && slot != null) {
-            SlotIntent intent = slotBehavior(slot).resolve(new SlotGesture(SlotGesture.Kind.CLICK, button));
+        if (!overWidget
+                && !isQuickCrafting
+                && !hasShiftDown()
+                && (button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT)
+                && slot != null) {
+            SlotIntent intent = slotBehavior(slot)
+                    .resolve(new SlotGesture(
+                            SlotGesture.Kind.CLICK, button == InputConstants.MOUSE_BUTTON_LEFT ? 0 : 1));
             if (!(intent instanceof SlotIntent.Inventory)) {
                 capturedButtons |= 1 << button;
                 if (intent instanceof SlotIntent.Local local) localSlotAction(slot, local);
@@ -55,7 +62,8 @@ public abstract class SlotBehaviorScreen<M extends AbstractContainerMenu> extend
 
     /** Consumers with additional drag handlers must check this before handling that button. */
     protected final boolean isSlotClickCaptured(int button) {
-        return button >= 0 && button <= 1 && (capturedButtons & (1 << button)) != 0;
+        return (button == InputConstants.MOUSE_BUTTON_LEFT || button == InputConstants.MOUSE_BUTTON_RIGHT)
+                && (capturedButtons & (1 << button)) != 0;
     }
     /** Release a local gesture capture when the host changes layout, opens a modal or loses focus. */
     protected final void cancelSlotClickCapture() {

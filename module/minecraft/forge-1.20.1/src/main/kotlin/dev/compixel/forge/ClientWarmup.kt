@@ -75,7 +75,7 @@ internal object ClientWarmup {
     private var slots: ComposeMenuSlots<WarmupMenu>? = null
     private var target: RenderTarget? = null
     private var graphics: GuiGraphics? = null
-    private var dragged = emptySet<Int>()
+    private var dragged = emptySet<Slot>()
 
     /** "pending" until the warm-up starts, then "running", and "done" or "failed" once it ended. */
     var state = if (done) "off" else "pending"
@@ -175,8 +175,9 @@ internal object ClientWarmup {
             }
         }
         steps.step("drag preview") {
-            checkNotNull(slots).menu.carried = ItemStack(Items.DIAMOND, 12)
-            dragged = setOf(1, 2, 3)
+            val menu = checkNotNull(slots).menu
+            menu.carried = ItemStack(Items.DIAMOND, 12)
+            dragged = menu.slots.subList(1, 4).toSet()
             draw()
         }
         steps.step("drag preview ends") {

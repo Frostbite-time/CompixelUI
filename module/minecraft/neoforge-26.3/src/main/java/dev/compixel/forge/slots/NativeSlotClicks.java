@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.function.Consumer;
 import net.minecraft.world.inventory.ContainerInput;
 
-/** Public translation between platform-neutral gestures and the 26.3 menu input protocol. */
+/** Public translation between platform-neutral gestures and the native menu input protocol. */
 public final class NativeSlotClicks {
     private NativeSlotClicks() {}
 

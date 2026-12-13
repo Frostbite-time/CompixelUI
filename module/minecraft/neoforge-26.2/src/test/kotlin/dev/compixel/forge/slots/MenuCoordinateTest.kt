@@ -8,6 +8,19 @@ import org.junit.jupiter.api.Test
 
 class MenuCoordinateTest {
     @Test
+    fun `navigation rounding never extends the hit area across a clipped or shared edge`() {
+        val left = MenuSlotBounds(1.25, 3.5, 20.75, 14.5)
+        val right = MenuSlotBounds(20.75, 3.5, 46.75, 14.5)
+        assertFalse(left.contains(1.0, 4.0))
+        assertFalse(left.contains(2.0, 3.25))
+        assertTrue(left.contains(1.25, 3.5))
+        assertTrue(left.contains(20.749, 14.499))
+        assertFalse(left.contains(20.75, 4.0))
+        assertTrue(right.contains(20.75, 4.0))
+        assertFalse(right.contains(20.75, 14.5))
+    }
+
+    @Test
     fun `native slot geometry and input bounds meet at the same physical pixels`() {
         for ((width, height) in listOf(1927 to 1447, 2560 to 1440, 1366 to 768, 1920 to 1080)) {
             for (scale in 1..9) {

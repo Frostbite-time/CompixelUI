@@ -18,7 +18,6 @@ import java.util.concurrent.ConcurrentHashMap
 object CompixelIcons {
     const val TIER_16 = 16
 
-    private const val TIER_16_README_CLASSPATH = "/assets/compixel/icons/$TIER_16/README.md"
     private val bundledCache = ConcurrentHashMap<String, VectorIcon>()
 
     /** All 50 bundled 16×-tier icon IDs matching `assets/compixel/icons/16/<id>.svg`. */
@@ -58,13 +57,6 @@ object CompixelIcons {
             val target = iconsDir.resolve("$id.svg")
             if (!Files.exists(target) || !Files.readAllBytes(target).contentEquals(bytes)) {
                 Files.write(target, bytes)
-            }
-        }
-        CompixelIcons::class.java.getResourceAsStream(TIER_16_README_CLASSPATH)?.use { stream ->
-            val bytes = stream.readBytes()
-            val readme = iconsDir.resolve("README.md")
-            if (!Files.exists(readme) || !Files.readAllBytes(readme).contentEquals(bytes)) {
-                Files.write(readme, bytes)
             }
         }
         return iconsDir
