@@ -117,13 +117,11 @@
   "color.ore.scrollThumb": "滚动滑块",
   "color.ore.switchTrack": "开关轨道",
   "color.ore.switchOffGlyph": "开关关闭图标",
-  "color.ore.controlUnchecked": "未选中控件底面",
   "color.ore.thumbOn": "激活握把",
   "color.ore.thumbOnHover": "激活握把悬停",
   "color.ore.thumbOnHighlight": "激活握把高光",
   "color.ore.thumbOnLedge": "激活握把底台阶",
   "color.ore.trackEmpty": "空轨道",
   "color.ore.trackEmptyLight": "空轨道高光",
-  "color.ore.trackFilled": "已填充轨道",
-  "color.ore.trackFilledLight": "已填充轨道高光"
+  "color.ore.trackFilled": "已填充轨道"
 }

@@ -28,7 +28,7 @@ public final class MenuSync<M extends AbstractContainerMenu> extends SyncBinding
 
     /**
      * Queues an action for the server, on the client game thread. {@code queued()} means accepted into the local
-     * queue, never applied by the server; the outcome reaches {@link #onActionResult} listeners.
+     * queue, never applied by the server; the outcome reaches {@link #onActionResult(java.util.function.Consumer)} listeners.
      */
     public <V> ActionSubmission request(SyncAction<? super M, ServerPlayer, V> action, V value) {
         if (FMLEnvironment.dist != Dist.CLIENT)

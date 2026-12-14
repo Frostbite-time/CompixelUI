@@ -95,7 +95,7 @@ fun OreTextField(
                 Modifier.fillMaxWidth()
                     .heightIn(min = metrics.fieldMinHeight)
                     .pointerHoverIcon(
-                        if (enabled) UiCursors.Text else UiCursors.NotAllowed,
+                        if (enabled) UiCursors.Text else UiCursors.Default,
                         overrideDescendants = !enabled,
                     )
                     .oreWellFrame(

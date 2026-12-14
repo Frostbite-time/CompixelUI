@@ -19,7 +19,7 @@ import org.jetbrains.skia.ImageInfo
 /** Independent native viewports share the image scheduler, publication and retirement used by item atlases. */
 internal class NativeDrawingRenderer(
     private val mailbox: NativeImageMailbox<NativeDrawing>,
-    private val options: NativeDrawingOptions,
+    options: NativeDrawingOptions,
     private val snapshots: NativeSnapshots?,
 ) : NativeImageSource {
     private class Surface(val capture: NativeGuiCapture) {

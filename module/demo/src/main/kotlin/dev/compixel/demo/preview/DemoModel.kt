@@ -4,7 +4,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
-import dev.compixel.ui.ore.display.OreTone
 
 enum class Fixture {
     READY,
@@ -113,7 +112,6 @@ class DemoModel {
     var switched by mutableStateOf(true)
     var slider by mutableFloatStateOf(0.6f)
     var progressValue by mutableFloatStateOf(0.65f)
-    var progressTone by mutableStateOf(OreTone.Primary)
     var scrolledText by mutableStateOf("")
     var formSelectChoice by mutableIntStateOf(1)
     var scrollPage by mutableIntStateOf(0)

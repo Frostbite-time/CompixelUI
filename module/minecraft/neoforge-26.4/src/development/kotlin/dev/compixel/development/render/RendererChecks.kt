@@ -1,6 +1,5 @@
 package dev.compixel.development.render
 
-import dev.compixel.forge.*
 import dev.compixel.forge.render.configuredRenderBackend
 import dev.compixel.forge.render.minecraftVulkanDevice
 import dev.compixel.forge.render.minecraftVulkanHandles

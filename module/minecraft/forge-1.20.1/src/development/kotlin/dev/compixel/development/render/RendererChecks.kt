@@ -1,6 +1,5 @@
 package dev.compixel.development.render
 
-import dev.compixel.forge.*
 import dev.compixel.forge.render.configuredRenderBackend
 import dev.compixel.render.RenderBackend
 import dev.compixel.render.gl.testing.OpenGlRendererProbe

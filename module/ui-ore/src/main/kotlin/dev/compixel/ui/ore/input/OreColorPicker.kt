@@ -36,7 +36,6 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.isPrimaryPressed
-import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -147,7 +146,7 @@ fun OreColorPicker(
                     planeFocus.requestFocus()
                     emit(s = p.x / size.width.coerceAtLeast(1), v = 1f - p.y / size.height.coerceAtLeast(1))
                 }
-                .pointerHoverIcon(if (enabled) UiCursors.Crosshair else UiCursors.NotAllowed)
+                .pointerHoverIcon(if (enabled) UiCursors.Crosshair else UiCursors.Default)
                 .focusable(enabled)
                 .oreOutline(if (planeFocused) theme[OreColors.focus] else null)
         ) {
@@ -291,7 +290,7 @@ private fun ColorTrack(
             .height(13.dp)
             .pointerHoverIcon(
                 when {
-                    !enabled -> UiCursors.NotAllowed
+                    !enabled -> UiCursors.Default
                     dragging -> UiCursors.ResizeEW
                     else -> UiCursors.Hand
                 }

@@ -7,8 +7,6 @@ data class Viewport(val width: Int, val height: Int, val density: Float = 1f) {
         require(width > 0 && height > 0) { "Viewport must have positive pixel dimensions" }
         require(density.isFinite() && density > 0) { "Density must be finite and positive" }
     }
-
-    fun guiToPixel(value: Double): Float = (value * density).toFloat()
 }
 
 interface ClipboardPort {
@@ -71,16 +69,6 @@ data class SoundSpec(
 
         /** Standard UI button click (`minecraft:ui.button.click`), matching native screens. */
         val DefaultClick = SoundSpec("minecraft:ui.button.click", volume = DEFAULT_VOLUME, pitch = 1f)
-    }
-}
-
-/** Plays a UI [SoundSpec] on the host, such as through Minecraft's SoundManager. */
-fun interface SoundPort {
-    fun play(sound: SoundSpec)
-
-    companion object {
-        /** Silent player, for example outside a host or in headless tests. */
-        val None = SoundPort {}
     }
 }
 

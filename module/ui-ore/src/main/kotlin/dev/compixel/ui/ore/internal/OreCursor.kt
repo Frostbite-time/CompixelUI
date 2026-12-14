@@ -4,6 +4,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import dev.compixel.ui.UiCursors
 
-/** Semantic pointer cursor for interactive Ore controls (`Hand` when enabled, `NotAllowed` when disabled). */
+/** Semantic pointer cursor for interactive Ore controls (`Hand` when enabled, `Default` when disabled). */
 internal fun Modifier.orePointerCursor(enabled: Boolean = true): Modifier =
-    pointerHoverIcon(if (enabled) UiCursors.Hand else UiCursors.NotAllowed)
+    pointerHoverIcon(if (enabled) UiCursors.Hand else UiCursors.Default)

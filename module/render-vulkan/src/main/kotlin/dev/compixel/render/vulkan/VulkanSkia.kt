@@ -99,9 +99,6 @@ class VulkanSkia(private val handles: VulkanDeviceHandles) : AutoCloseable {
         fun shared(handles: VulkanDeviceHandles): VulkanSkia =
             synchronized(shared) { shared.getOrPut(handles.device) { VulkanSkia(handles) } }
 
-        /** The device's shared Skia context when one exists; [device] is its VkDevice handle. */
-        fun sharedOrNull(device: Long): VulkanSkia? = synchronized(shared) { shared[device] }
-
         /** Every device's shared Skia context, for a host that shuts down. */
         fun sharedContexts(): List<VulkanSkia> = synchronized(shared) { shared.values.toList() }
 

@@ -216,11 +216,6 @@ private fun BenchmarkContent(
     ) {
         BasicText("CompixelUI · ${fixture.name}", style = text.copy(fontSize = 24.sp))
         when (fixture.kind) {
-            // Screens never show HUD cases; ORE_COMPONENTS and ORE_DYNAMIC returned above.
-            BenchmarkKind.ORE_COMPONENTS,
-            BenchmarkKind.ORE_DYNAMIC,
-            BenchmarkKind.HUD_STATIC,
-            BenchmarkKind.HUD_ANIMATED -> Unit
             BenchmarkKind.STATIC,
             BenchmarkKind.ANIMATION -> {
                 repeat(8) { index ->
@@ -326,6 +321,8 @@ private fun BenchmarkContent(
                         MinecraftItemIcon(icons.last(), Modifier.fillMaxSize())
                     }
                 }
+            // Screens never show HUD cases; ORE_COMPONENTS and ORE_DYNAMIC returned above.
+            else -> Unit
         }
     }
 }

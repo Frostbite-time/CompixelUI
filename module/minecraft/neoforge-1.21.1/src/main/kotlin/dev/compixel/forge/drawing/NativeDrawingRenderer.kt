@@ -15,7 +15,7 @@ import org.jetbrains.skia.Image
 internal class NativeDrawingRenderer(
     private val backend: ScreenFrameRenderer,
     private val mailbox: NativeImageMailbox<NativeDrawing>,
-    private val options: NativeDrawingOptions,
+    options: NativeDrawingOptions,
 ) : NativeImageSource {
     private class Surface(val capture: NativeGuiRenderTarget)
 

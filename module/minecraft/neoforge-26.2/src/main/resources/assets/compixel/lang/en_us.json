@@ -117,13 +117,11 @@
   "color.ore.scrollThumb": "Scrollbar thumb",
   "color.ore.switchTrack": "Switch track",
   "color.ore.switchOffGlyph": "Switch off icon",
-  "color.ore.controlUnchecked": "Unchecked control",
   "color.ore.thumbOn": "Active thumb",
   "color.ore.thumbOnHover": "Active thumb, hovered",
   "color.ore.thumbOnHighlight": "Active thumb highlight",
   "color.ore.thumbOnLedge": "Active thumb ledge",
   "color.ore.trackEmpty": "Empty track",
   "color.ore.trackEmptyLight": "Empty track highlight",
-  "color.ore.trackFilled": "Filled track",
-  "color.ore.trackFilledLight": "Filled track highlight"
+  "color.ore.trackFilled": "Filled track"
 }

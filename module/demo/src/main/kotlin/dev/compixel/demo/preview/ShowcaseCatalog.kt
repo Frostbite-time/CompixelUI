@@ -3,7 +3,6 @@ package dev.compixel.demo.preview
 import dev.compixel.ui.ore.display.OreGlyph
 
 internal enum class ShowcaseCategory(val titleEn: String, val titleZh: String) {
-    Core("Overview", "总览"),
     Actions("Actions", "操作按钮"),
     Inputs("Inputs & Forms", "输入与表单"),
     Selection("Selection", "选择控件"),

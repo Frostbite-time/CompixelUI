@@ -147,7 +147,7 @@ internal object MinecraftSoundPlayer {
     }
 
     private class DirectOggSoundInstance(
-        private val fileLocation: Identifier,
+        fileLocation: Identifier,
         private val soundId: Identifier,
         volume: Float,
         pitch: Float,

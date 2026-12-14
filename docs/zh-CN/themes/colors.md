@@ -157,7 +157,7 @@ assets/<namespace>/compixel/
 | `secondary` | `secondaryHover`、`secondaryPressed`、`secondaryEdge`、`secondaryHighlight`、`onSecondary` | `secondary` |
 | `status` | `infoContainer` / `onInfo` / `onInfoContainer`、`successContainer` / `onSuccess` / `onSuccessContainer`、`dangerHover` / `dangerPressed` / `dangerEdge` / `dangerHighlight` / `onDanger` / `dangerContainer` / `onDangerContainer`、`warningHover` / `warningPressed` / `warningEdge` / `warningHighlight` / `onWarning` / `warningContainer` / `onWarningContainer` | `panel`、`text` 与对应状态色 |
 | `slots` | `markedSlot`、`slotHover`、`slotHoverEdge` | `slot`、`primary`、`indicator` |
-| `controls` | `trackEmpty`、`trackEmptyLight`、`trackFilled`、`trackFilledLight`、`controlUnchecked`、`thumbOnHover`、`thumbOnHighlight`、`thumbOnLedge` | `switchTrack`、`primary`、`canvas`、`thumbOn` |
+| `controls` | `trackEmpty`、`trackEmptyLight`、`trackFilled`、`thumbOnHover`、`thumbOnHighlight`、`thumbOnLedge` | `switchTrack`、`primary`、`thumbOn` |
 
 ## 模组开发者进阶用法
 

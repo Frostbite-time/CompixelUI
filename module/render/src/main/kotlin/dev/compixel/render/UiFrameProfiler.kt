@@ -82,8 +82,6 @@ class UiFrameProfiler(private val capacity: Int = 2048, val measureAllocations: 
     private var current: Row? = null
     private var sequence = 0L
     private var lastGeneration = 0L
-    val frameId: Long
-        get() = current?.id ?: 0L
 
     val lastFrameId: Long
         get() = sequence

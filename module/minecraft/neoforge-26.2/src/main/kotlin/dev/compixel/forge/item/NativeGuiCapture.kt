@@ -25,8 +25,6 @@ import org.jetbrains.skia.IRect
  */
 internal class NativeGuiCapture(private var imageWidth: Int, private var imageHeight: Int, buffers: Int = 1) :
     AutoCloseable {
-    constructor(imageSize: Int) : this(imageSize, imageSize)
-
     init {
         require(imageWidth > 0 && imageHeight > 0 && buffers > 0)
     }

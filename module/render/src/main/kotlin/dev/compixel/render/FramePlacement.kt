@@ -30,12 +30,4 @@ data class FramePlacement(
     /** Normalized bottom UV edge (in top-down space) for the active content inside the bucketed surface. */
     val vMax: Float
         get() = contentHeight.toFloat() / surfaceHeight.toFloat()
-
-    fun isFullScreen(framebufferWidth: Int, framebufferHeight: Int): Boolean =
-        x == 0 &&
-            y == 0 &&
-            contentWidth == framebufferWidth &&
-            contentHeight == framebufferHeight &&
-            surfaceWidth == framebufferWidth &&
-            surfaceHeight == framebufferHeight
 }

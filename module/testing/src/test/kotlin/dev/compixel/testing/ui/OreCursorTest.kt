@@ -57,11 +57,11 @@ class OreCursorTest {
                 }
 
                 assertEquals(UiCursor.HAND, hover("btn-on"))
-                assertEquals(UiCursor.NOT_ALLOWED, hover("btn-off"))
+                assertEquals(UiCursor.DEFAULT, hover("btn-off"))
                 assertEquals(UiCursor.TEXT, hover("field-on"))
-                assertEquals(UiCursor.NOT_ALLOWED, hover("field-off"))
+                assertEquals(UiCursor.DEFAULT, hover("field-off"))
                 assertEquals(UiCursor.HAND, hover("slider-on"))
-                assertEquals(UiCursor.NOT_ALLOWED, hover("slider-off"))
+                assertEquals(UiCursor.DEFAULT, hover("slider-off"))
                 assertEquals(UiCursor.DEFAULT, hover("slot"))
                 assertEquals(UiCursor.DEFAULT, hover("scrollbar"))
                 val sb = fixture.point("scrollbar")

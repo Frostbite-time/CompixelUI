@@ -209,11 +209,6 @@ object OreColors : ColorSchema("ore") {
             lerp(it[trackEmpty], Color.White, .14f)
         }
     val trackFilled = derived("trackFilled", "controls", primary, default = Color(0xFF3368A6)) { it[primary] }
-    val trackFilledLight =
-        derived("trackFilledLight", "controls", trackFilled, default = Color(0xFF5D8AC1)) {
-            lerp(it[trackFilled], Color.White, .20f)
-        }
-    val controlUnchecked = derived("controlUnchecked", "controls", canvas, default = Color(0xFF242631)) { it[canvas] }
     val thumbOnHover =
         derived("thumbOnHover", "controls", thumbOn, default = Color(0xFF696D7E)) {
             lerp(it[thumbOn], Color.White, .14f)
@@ -321,8 +316,6 @@ object OreColors : ColorSchema("ore") {
                     trackEmpty to Color(0xFF8C8C8C),
                     trackEmptyLight to Color(0xFFA8A8A8),
                     trackFilled to Color(0xFF3A8026),
-                    trackFilledLight to Color(0xFF699E59),
-                    controlUnchecked to Color(0xFFB0B0B0),
                     thumbOn to Color(0xFFD8D8D8),
                     thumbOnHover to Color(0xFFE6E6E6),
                     thumbOnHighlight to Color(0xFFEFEFEF),

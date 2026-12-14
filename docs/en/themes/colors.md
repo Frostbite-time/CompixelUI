@@ -157,7 +157,7 @@ Final colors resolve from lowest to highest priority:
 | `secondary` | `secondaryHover`, `secondaryPressed`, `secondaryEdge`, `secondaryHighlight`, `onSecondary` | `secondary` |
 | `status` | `infoContainer` / `onInfo` / `onInfoContainer`, `successContainer` / `onSuccess` / `onSuccessContainer`, `dangerHover` / `dangerPressed` / `dangerEdge` / `dangerHighlight` / `onDanger` / `dangerContainer` / `onDangerContainer`, `warningHover` / `warningPressed` / `warningEdge` / `warningHighlight` / `onWarning` / `warningContainer` / `onWarningContainer` | `panel`, `text` and matching status color |
 | `slots` | `markedSlot`, `slotHover`, `slotHoverEdge` | `slot`, `primary`, `indicator` |
-| `controls` | `trackEmpty`, `trackEmptyLight`, `trackFilled`, `trackFilledLight`, `controlUnchecked`, `thumbOnHover`, `thumbOnHighlight`, `thumbOnLedge` | `switchTrack`, `primary`, `canvas`, `thumbOn` |
+| `controls` | `trackEmpty`, `trackEmptyLight`, `trackFilled`, `thumbOnHover`, `thumbOnHighlight`, `thumbOnLedge` | `switchTrack`, `primary`, `thumbOn` |
 
 ## For mod developers
 

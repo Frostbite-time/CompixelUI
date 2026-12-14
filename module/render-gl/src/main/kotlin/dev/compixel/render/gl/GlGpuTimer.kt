@@ -1,13 +1,12 @@
 package dev.compixel.render.gl
 
-import dev.compixel.render.FrameTimings
 import dev.compixel.render.GpuPhase
 import dev.compixel.render.UiFrameProfiler
 import org.lwjgl.opengl.GL33C.*
 
 /** Timestamp pairs avoid nesting a TIME_ELAPSED query owned by another renderer. */
 internal class GlGpuTimer(
-    private val profiler: UiFrameProfiler? = null,
+    private val profiler: UiFrameProfiler,
     private val phase: GpuPhase = GpuPhase.RENDER,
     poolSize: Int = 8,
 ) : AutoCloseable {
@@ -16,11 +15,10 @@ internal class GlGpuTimer(
     private val queries = List(poolSize) { Queries(glGenQueries(), glGenQueries()) }
     private val available = ArrayDeque(queries)
     private val pending = ArrayDeque<Queries>()
-    val timings = FrameTimings()
 
     fun <T> measure(action: () -> T): T {
         collect()
-        val frameId = profiler?.gpuRequested(phase) ?: 0L
+        val frameId = profiler.gpuRequested(phase)
         // Never wait for the GPU or grow an unbounded query queue.
         val query = available.removeFirstOrNull() ?: return action()
         query.frameId = frameId
@@ -40,8 +38,7 @@ internal class GlGpuTimer(
             val elapsed =
                 glGetQueryObjectui64(query.end, GL_QUERY_RESULT) - glGetQueryObjectui64(query.start, GL_QUERY_RESULT)
             if (elapsed >= 0) {
-                timings.record(elapsed)
-                profiler?.gpuCompleted(query.frameId, phase, elapsed)
+                profiler.gpuCompleted(query.frameId, phase, elapsed)
             }
             pending.removeFirst()
             available.addLast(query)

@@ -13,8 +13,6 @@ data class RendererStatistics(
     val fullFrameUploads: Long,
     val lastFrameGeneration: Long = 0,
     val liveSurfaces: Int = 0,
-    val gpuRender: TimingSummary? = null,
-    val gpuPresent: TimingSummary? = null,
     val nativeImageCopies: Long = 0,
     val nativeImageReadbacks: Long = 0,
     /** GPU images the renderer still owns, including [retiredNativeImages]. */

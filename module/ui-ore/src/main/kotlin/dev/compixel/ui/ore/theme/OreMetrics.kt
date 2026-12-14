@@ -28,7 +28,6 @@ data class OreMetrics(
     val slotGridGap: Dp,
     val spacingTight: Dp,
     val spacing: Dp,
-    val spacingSection: Dp,
     val panelPadding: Dp,
 ) {
     companion object {
@@ -55,7 +54,6 @@ data class OreMetrics(
                 slotGridGap = 2.dp,
                 spacingTight = 2.dp,
                 spacing = 4.dp,
-                spacingSection = 6.dp,
                 panelPadding = 6.dp,
             )
     }

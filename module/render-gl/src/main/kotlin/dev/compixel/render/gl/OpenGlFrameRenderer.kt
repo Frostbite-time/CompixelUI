@@ -28,7 +28,6 @@ fun interface GlStateCheck {
  */
 class OpenGlFrameRenderer(
     private val stateCheck: GlStateCheck? = null,
-    private val measureGpu: Boolean = false,
     private val profiler: UiFrameProfiler? = null,
     private val contextIdentity: () -> Any = { GL.getCapabilities() },
     private val skia: OpenGlSkia = OpenGlSkia.shared(contextIdentity()),
@@ -67,8 +66,6 @@ class OpenGlFrameRenderer(
                 0,
                 generation,
                 if (surface == null) 0 else 1,
-                renderTimer?.timings?.summary(),
-                presentTimer?.timings?.summary(),
                 nativeImageCopies = imageCopies,
                 liveNativeImages = importedImages.size + retiredImages.size,
                 retiredNativeImages = retiredImages.size,
@@ -101,7 +98,7 @@ class OpenGlFrameRenderer(
 
     override fun render(frame: RecordedFrame) =
         isolated(scopes.skia) {
-            if (timestampQueries && (measureGpu || profiler != null) && renderTimer == null)
+            if (timestampQueries && profiler != null && renderTimer == null)
                 renderTimer = GlGpuTimer(profiler, GpuPhase.RENDER)
             val timer = renderTimer
             if (timer == null) drawFrame(frame) else timer.measure { drawFrame(frame) }
@@ -250,7 +247,7 @@ class OpenGlFrameRenderer(
         collectGpuTimings()
         if (!hasFrame) return
         isolated(scopes.present) {
-            if (timestampQueries && (measureGpu || profiler != null) && presentTimer == null)
+            if (timestampQueries && profiler != null && presentTimer == null)
                 presentTimer = GlGpuTimer(profiler, GpuPhase.PRESENT)
             val timer = presentTimer
             if (timer == null) composite(destination) else timer.measure { composite(destination) }

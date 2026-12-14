@@ -118,19 +118,6 @@ internal object ClientWarmup {
         logger.info("CompixelUI warm-up {}: {}", state, summary)
     }
 
-    /** The game stops: what the warm-up has open is released now, and it does not go on. */
-    fun abandon() {
-        if (done) return
-        done = true
-        steps = null
-        state = "off"
-        try {
-            close()
-        } catch (error: Throwable) {
-            logger.warn("CompixelUI warm-up did not close", error)
-        }
-    }
-
     private fun itemsReady() = true
 
     private fun part() = UiWarmup { error -> logger.warn("CompixelUI warm-up failed", error) }

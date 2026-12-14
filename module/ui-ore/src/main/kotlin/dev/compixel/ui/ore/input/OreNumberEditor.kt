@@ -199,7 +199,7 @@ internal fun <T : Any> OreNumberEditor(
                     Modifier.weight(1f)
                         .fillMaxHeight()
                         .pointerHoverIcon(
-                            if (enabled) UiCursors.Text else UiCursors.NotAllowed,
+                            if (enabled) UiCursors.Text else UiCursors.Default,
                             overrideDescendants = !enabled,
                         )
                         .onFocusChanged {

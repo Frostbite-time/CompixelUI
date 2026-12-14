@@ -154,9 +154,5 @@ class OpenGlSkia(private val identity: Any = GL.getCapabilities()) : AutoCloseab
 
         /** The current GL context's shared Skia context when one exists. */
         fun sharedOrNull(identity: Any = GL.getCapabilities()): OpenGlSkia? = synchronized(shared) { shared[identity] }
-
-        /** How many GL contexts have a shared Skia context now. */
-        val sharedCount
-            get() = synchronized(shared) { shared.size }
     }
 }

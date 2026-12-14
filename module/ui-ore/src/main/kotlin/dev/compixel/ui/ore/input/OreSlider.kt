@@ -127,7 +127,7 @@ fun OreSlider(
             .hoverable(interactions, enabled)
             .pointerHoverIcon(
                 when {
-                    !enabled -> UiCursors.NotAllowed
+                    !enabled -> UiCursors.Default
                     dragging -> UiCursors.ResizeEW
                     else -> UiCursors.Hand
                 }
