@@ -8,10 +8,10 @@ import dev.compixel.sync.session.SyncBinding;
 import dev.compixel.sync.session.SyncLog;
 import dev.compixel.sync.session.SyncMessage;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.network.PacketDistributor;
 
 /** Client adapter only. Common registration does not initialize this class on a server. */
 public final class ClientMenuSync {
@@ -97,7 +97,8 @@ public final class ClientMenuSync {
 
         @Override
         public void send(SyncMessage message) {
-            PacketDistributor.sendToServer(SyncPayloads.of(message));
+            var connection = Minecraft.getInstance().getConnection();
+            if (connection != null) connection.send(new ServerboundCustomPayloadPacket(SyncPayloads.of(message)));
         }
 
         @Override

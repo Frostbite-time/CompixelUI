@@ -222,8 +222,8 @@ final class SyncPayloads {
                     b.writeVarLong(m.request());
                     b.writeUUID(m.session());
                     b.writeVarLong(m.sequence());
-                    b.writeEnum(m.status());
-                    b.writeEnum(m.failure());
+                    b.writeVarInt(m.status().ordinal());
+                    b.writeVarInt(m.failure().ordinal());
                     b.writeLong(m.actual());
                     b.writeLong(m.limit());
                     b.writeUtf(m.detail(), 256);
@@ -234,8 +234,8 @@ final class SyncPayloads {
                         b.readVarLong(),
                         b.readUUID(),
                         b.readVarLong(),
-                        b.readEnum(ActionStatus.class),
-                        b.readEnum(ActionFailure.class),
+                        readEnum(b, ActionStatus.values()),
+                        readEnum(b, ActionFailure.values()),
                         b.readLong(),
                         b.readLong(),
                         b.readUtf(256))));
@@ -244,6 +244,14 @@ final class SyncPayloads {
         public Type<ActionReply> type() {
             return TYPE;
         }
+    }
+
+    private static <E extends Enum<E>> E readEnum(RegistryFriendlyByteBuf buf, E[] values) {
+        int ordinal = buf.readVarInt();
+        if (ordinal < 0 || ordinal >= values.length) {
+            throw new IllegalArgumentException("Invalid enum ordinal: " + ordinal);
+        }
+        return values[ordinal];
     }
 
     private SyncPayloads() {}

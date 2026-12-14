@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import dev.compixel.bridge.drawNativeImage
 import kotlinx.coroutines.delay
+import org.jetbrains.skia.Image
 
 /**
  * A native rich item tooltip in a Compose popup. Content keeps its own input behavior. Native item/font/component
@@ -83,7 +84,7 @@ internal val LocalItemTooltips = staticCompositionLocalOf<ItemTooltipMailbox?> {
 
 /** A single request/result slot between the content, which asks for a tooltip, and the renderer that draws it. */
 internal class ItemTooltipMailbox {
-    private data class Result(val request: ItemTooltipRequest, val image: org.jetbrains.skia.Image)
+    private data class Result(val request: ItemTooltipRequest, val image: Image)
 
     var interactionEpoch by mutableLongStateOf(0)
         private set
@@ -110,9 +111,9 @@ internal class ItemTooltipMailbox {
         }
     }
 
-    fun imageFor(value: ItemTooltipRequest): org.jetbrains.skia.Image? = result?.takeIf { it.request === value }?.image
+    fun imageFor(value: ItemTooltipRequest): Image? = result?.takeIf { it.request === value }?.image
 
-    fun publish(value: ItemTooltipRequest, image: org.jetbrains.skia.Image?): Boolean {
+    fun publish(value: ItemTooltipRequest, image: Image?): Boolean {
         checkThread()
         if (request !== value) return false
         result = image?.let { Result(value, it) }

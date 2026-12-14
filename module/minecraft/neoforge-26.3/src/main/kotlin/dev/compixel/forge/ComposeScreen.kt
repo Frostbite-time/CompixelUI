@@ -238,7 +238,7 @@ abstract class ComposeScreen(
 
     /**
      * Handles external URIs requested via Compose's `LocalUriHandler` after input handling completes. Defaults to
-     * validating `http`/`https` URLs and delegating to Minecraft's `Util.getPlatform().openUri`. Override to customize
+     * validating `http`/`https` URLs and delegating to Minecraft's `Blaze3D.openUri`. Override to customize
      * confirmation dialogs or handle custom URI schemes.
      */
     protected open fun openUri(uri: String) = MinecraftUriHandler.openUri(uri)

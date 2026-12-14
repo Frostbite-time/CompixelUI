@@ -9,6 +9,7 @@ import io.netty.buffer.ByteBufOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.UUID;
+import net.minecraft.network.FriendlyByteBuf;
 
 /** Forge channel messages that carry menu synchronization's messages; their codecs are this adapter's wire format. */
 final class SyncPayloads {
@@ -175,8 +176,8 @@ final class SyncPayloads {
                     b.writeVarLong(m.request());
                     b.writeUUID(m.session());
                     b.writeVarLong(m.sequence());
-                    b.writeEnum(m.status());
-                    b.writeEnum(m.failure());
+                    b.writeVarInt(m.status().ordinal());
+                    b.writeVarInt(m.failure().ordinal());
                     b.writeLong(m.actual());
                     b.writeLong(m.limit());
                     b.writeUtf(m.detail(), 256);
@@ -187,11 +188,19 @@ final class SyncPayloads {
                         b.readVarLong(),
                         b.readUUID(),
                         b.readVarLong(),
-                        b.readEnum(ActionStatus.class),
-                        b.readEnum(ActionFailure.class),
+                        readEnum(b, ActionStatus.values()),
+                        readEnum(b, ActionFailure.values()),
                         b.readLong(),
                         b.readLong(),
                         b.readUtf(256))));
+    }
+
+    private static <E extends Enum<E>> E readEnum(FriendlyByteBuf buf, E[] values) {
+        int ordinal = buf.readVarInt();
+        if (ordinal < 0 || ordinal >= values.length) {
+            throw new IllegalArgumentException("Invalid enum ordinal: " + ordinal);
+        }
+        return values[ordinal];
     }
 
     private SyncPayloads() {}

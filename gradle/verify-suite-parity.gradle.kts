@@ -24,6 +24,9 @@ val identicalSuiteFiles =
         "SuiteHud.kt",
         "ClientBenchmarkProbe.kt",
         "NativeTooltipProbe.kt",
+        "MenuSyncAcceptanceProbe.kt",
+        "render/PortValidationScreen.kt",
+        "render/NativeItemVisualScreen.kt",
         "render/NativeDrawingVisualScreen.kt",
         "render/NativeDrawingBenchmark.kt",
     )
@@ -32,11 +35,8 @@ val adapterSuiteFiles =
         "SuitePlatform.kt",
         "DevelopmentClientBootstrap.kt",
         "InventoryAcceptanceProbe.kt",
-        "MenuSyncAcceptanceProbe.kt",
         "BenchmarkScreen.kt",
         "ComposePreviewScreen.kt",
-        "render/PortValidationScreen.kt",
-        "render/NativeItemVisualScreen.kt",
         "render/RendererChecks.kt",
     )
 

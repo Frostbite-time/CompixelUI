@@ -196,6 +196,9 @@ internal class ComposeLayer(
 
     override fun destination(graphics: GuiGraphics, metrics: ScreenMetrics) = ScreenRenderDestination(graphics, metrics)
 
+    // No pointer cursor support: Minecraft 1.21.1 has no screen cursor API. The 26.x layers override
+    // applyMainCursor/applyOverlayCursor here; keep this difference when comparing or syncing adapters.
+
     @Composable
     override fun ProvideContent(content: @Composable () -> Unit) {
         CompositionLocalProvider(

@@ -269,6 +269,11 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
 
     override fun renderLabels(graphics: GuiGraphics, mouseX: Int, mouseY: Int) {}
 
+    override fun hasClickedOutside(mouseX: Double, mouseY: Double, left: Int, top: Int, button: Int): Boolean {
+        val bounds = inventory.areaBounds() ?: return super.hasClickedOutside(mouseX, mouseY, left, top, button)
+        return mouseX < bounds.left || mouseX >= bounds.right || mouseY < bounds.top || mouseY >= bounds.bottom
+    }
+
     override fun isHovering(x: Int, y: Int, w: Int, h: Int, mouseX: Double, mouseY: Double): Boolean {
         val id = if (w == 16 && h == 16) nativeCoordinates[x to y] else null
         if (id != null) {
@@ -281,11 +286,6 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
             return inventory.bounds(id)?.contains(mouseX, mouseY) == true
         }
         return super.isHovering(x, y, w, h, mouseX, mouseY)
-    }
-
-    override fun hasClickedOutside(mouseX: Double, mouseY: Double, left: Int, top: Int, button: Int): Boolean {
-        val bounds = inventory.areaBounds() ?: return super.hasClickedOutside(mouseX, mouseY, left, top, button)
-        return mouseX < bounds.left || mouseX >= bounds.right || mouseY < bounds.top || mouseY >= bounds.bottom
     }
 
     override fun mouseClicked(x: Double, y: Double, button: Int): Boolean {
@@ -395,6 +395,11 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
     override fun charTyped(character: Char, modifiers: Int): Boolean =
         focused?.charTyped(character, modifiers) == true || layer.handled(layer.charTyped(character))
 
+    override fun setFocused(listener: GuiEventListener?) {
+        if (listener is ComposeFocusProxy && (!listener.isFocused || listener === focused)) return
+        super.setFocused(listener)
+    }
+
     /** Where native key handling is bypassed, an Escape that Compose leaves still closes the screen. */
     private fun closeOnEscape(keyCode: Int): Boolean {
         if (keyCode != GLFW.GLFW_KEY_ESCAPE || !shouldCloseOnEsc()) return false
@@ -404,11 +409,6 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
 
     private fun sendingAction() =
         (container as? dev.compixel.forge.sync.SyncedMenu)?.menuSync()?.isSendingAction() == true
-
-    override fun setFocused(listener: GuiEventListener?) {
-        if (listener is ComposeFocusProxy && (!listener.isFocused || listener === focused)) return
-        super.setFocused(listener)
-    }
 
     override fun onClose() {
         cancelInteraction()

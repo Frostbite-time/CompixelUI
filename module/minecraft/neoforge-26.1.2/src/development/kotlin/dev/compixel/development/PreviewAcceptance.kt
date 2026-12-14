@@ -35,6 +35,7 @@ internal class PreviewAcceptance(
     private var tooltips: NativeTooltipProbe? = null
     private val themes = ThemeAcceptance(session, script, log)
     private var reference: IntArray? = null
+    private var modalBaseline: IntArray? = null
     private var reload: CompletableFuture<Void>? = null
     private var scrolledEntry = 0
     private var epoch = 0L
@@ -144,10 +145,46 @@ internal class PreviewAcceptance(
     private fun modal() {
         script.act("open the modal showcase page") { post { screen.model.page = DemoPage.Modal } }
         script.until("the modal trigger laid out") { model { page == DemoPage.Modal && "modal-confirm" in bounds } }
+        script.act("move pointer off the modal trigger") {
+            move(0.0 to 0.0)
+            modalBaseline = null
+        }
+        script.pause(150)
+        script.act("capture the modal page before opening OreDialog") {
+            val rect = checkNotNull(screen.model.bounds["modal-confirm"])
+            session.capture("preview-modal-before") { pixels ->
+                SuitePixels.requireContent(pixels, "preview-modal-before")
+                modalBaseline =
+                    pixels.region(rect.left.toInt(), rect.top.toInt(), rect.width.toInt(), rect.height.toInt())
+            }
+        }
+        script.until("the pre-modal capture") { session.capturesIdle }
         script.act("click Confirm to open OreDialog") { click(control("modal-confirm")) }
         script.until("Confirm opened the dialog") { model { modalKind == 1 } }
+        script.pause(150)
+        script.act("capture the open split-overlay OreDialog") {
+            val rect = checkNotNull(screen.model.bounds["modal-confirm"])
+            val before = checkNotNull(modalBaseline) { "Missing pre-modal baseline capture" }
+            session.capture("preview-modal-open") { pixels ->
+                SuitePixels.requireContent(pixels, "preview-modal-open")
+                val open = pixels.region(rect.left.toInt(), rect.top.toInt(), rect.width.toInt(), rect.height.toInt())
+                SuitePixels.requireRegionChanged(before, open, "preview-modal-open")
+            }
+        }
+        script.until("the open-modal capture") { session.capturesIdle }
         script.act("press Escape") { key(SuitePlatform.KEY_ESCAPE) }
         script.until("Escape closed the dialog") { model { modalKind == 0 } }
+        script.act("move pointer off the trigger after dismissing OreDialog") { move(0.0 to 0.0) }
+        script.pause(150)
+        script.act("capture after dismissing OreDialog") {
+            val rect = checkNotNull(screen.model.bounds["modal-confirm"])
+            val before = checkNotNull(modalBaseline) { "Missing pre-modal baseline capture" }
+            session.capture("preview-modal-closed") { pixels ->
+                val closed = pixels.region(rect.left.toInt(), rect.top.toInt(), rect.width.toInt(), rect.height.toInt())
+                SuitePixels.requireSameRegion(before, closed, "preview-modal-closed")
+            }
+        }
+        script.until("the post-modal capture") { session.capturesIdle }
         script.act("check that the screen stayed open") {
             check(SuitePlatform.screen === screen) { "Escape closed the screen before its dialog" }
         }

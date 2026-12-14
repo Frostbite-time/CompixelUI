@@ -130,4 +130,18 @@ object SuitePixels {
             "Item alpha or clipping changed in $name: $changed of ${current.size} pixels"
         }
     }
+
+    /** An overlay drawn over [reference] must visibly change at least half of the sampled region. */
+    fun requireRegionChanged(reference: IntArray, current: IntArray, name: String) {
+        check(reference.size == current.size) { "Region size changed in $name" }
+        val changed =
+            current.indices.count { index ->
+                (0..2).any { channel ->
+                    abs((current[index] ushr (channel * 8) and 255) - (reference[index] ushr (channel * 8) and 255)) > 8
+                }
+            }
+        check(changed >= current.size / 2) {
+            "Overlay did not visibly change pixels in $name: $changed of ${current.size} pixels"
+        }
+    }
 }

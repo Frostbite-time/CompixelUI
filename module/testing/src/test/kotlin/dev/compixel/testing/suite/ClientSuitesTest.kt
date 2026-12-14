@@ -172,6 +172,12 @@ class ClientSuitesTest {
         assertEquals(64, SuitePixels.previewRegion(warm, "warm", 1, 1, 8, 8).size)
         val cold = ScreenPixels(10, 10, IntArray(100) { 0xFF205090.toInt() })
         assertFailsWith<IllegalStateException> { SuitePixels.previewRegion(cold, "cold", 0, 0, 10, 10) }
+
+        val overlaid = IntArray(1000) { 0xFF402010.toInt() }
+        SuitePixels.requireRegionChanged(reference, overlaid, "overlay")
+        assertFailsWith<IllegalStateException> { SuitePixels.requireRegionChanged(reference, reference, "unchanged") }
+        val halfMinor = reference.copyOf().also { for (index in 0 until 499) it[index] = 0xFF402010.toInt() }
+        assertFailsWith<IllegalStateException> { SuitePixels.requireRegionChanged(reference, halfMinor, "too-few") }
     }
 
     @Test
