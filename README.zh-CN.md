@@ -58,9 +58,9 @@ class CounterScreen : ComposeScreen(Component.literal("计数器")) {
 | 1.20.1 | Forge 47.2.18 及以上 | OpenGL |
 | 1.21.1 | NeoForge 21.1.1 及以上 | OpenGL |
 | 26.1.2 | NeoForge 26.1.2.0-beta 及以上 | OpenGL |
-| 26.2 | NeoForge 26.2.0.0-beta 及以上 | OpenGL、Vulkan |
+| 26.2 | NeoForge 26.2.0.6-beta 及以上 | OpenGL、Vulkan |
 | 26.3 | NeoForge 26.3.0.0-beta 及以上 | OpenGL、Vulkan |
-| 26.4 | NeoForge 26.4.0.21-beta 及以上 | OpenGL、Vulkan |
+| 26.4 | NeoForge 26.4.0.16-beta 及以上 | OpenGL、Vulkan |
 
 ## 玩家须知
 

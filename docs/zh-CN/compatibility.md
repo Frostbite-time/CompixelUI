@@ -9,9 +9,9 @@
 | 1.20.1 | Forge | `47.2.18` | 17 | OpenGL / CPU | `compixel-forge-1.20.1` |
 | 1.21.1 | NeoForge | `21.1.1` | 21 | OpenGL / CPU | `compixel-neoforge-1.21.1` |
 | 26.1.2 | NeoForge | `26.1.2.0-beta` | 25 | OpenGL / CPU | `compixel-neoforge-26.1.2` |
-| 26.2 | NeoForge | `26.2.0.0-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.2` |
+| 26.2 | NeoForge | `26.2.0.6-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.2` |
 | 26.3 | NeoForge | `26.3.0.0-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.3` |
-| 26.4 | NeoForge | `26.4.0.21-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.4` |
+| 26.4 | NeoForge | `26.4.0.16-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.4` |
 
 - 每个 Minecraft 版本都有对应的独立构建，但公开 API 的包名与类名保持一致（包括 `dev.compixel.forge`）。
 - 每个版本同时发布 `sources`、`javadoc` 与 `development`（F8 组件展厅）分类器；请在 `repositories` 中保留 `google()` 以解析 AndroidX 编译依赖。
