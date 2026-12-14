@@ -45,7 +45,6 @@ internal class OreSlotSpec(
     val cellSize: Dp,
     val edgeDp: Dp,
     val pitchDp: Dp,
-    val edgeRatio: Float,
     val slotFill: Color,
     val markedFill: Color,
     val slotHoverFill: Color,
@@ -55,7 +54,6 @@ internal class OreSlotSpec(
     val hoverOutline: Color,
     val slotGrid: Color,
     val slotRim: Color,
-    val markedRim: Color,
     val amountColor: Color,
     val shadowColor: Color,
     val baseStyle: TextStyle,
@@ -95,7 +93,6 @@ private fun buildOreSlotSpec(
     val cellSize = metrics.slotCellSize
     val edgeDp = (metrics.slotGridGap / 2).coerceAtLeast(0.dp)
     val pitchDp = (cellSize + edgeDp * 2).coerceAtLeast(1.dp)
-    val edgeRatio = (edgeDp / pitchDp).coerceIn(0f, 0.5f)
     val slotFill = colors[OreColors.slot]
     val markedFill = colors[OreColors.markedSlot]
     val hoverTint = colors[OreColors.slotHover]
@@ -120,7 +117,6 @@ private fun buildOreSlotSpec(
         cellSize = cellSize,
         edgeDp = edgeDp,
         pitchDp = pitchDp,
-        edgeRatio = edgeRatio,
         slotFill = slotFill,
         markedFill = markedFill,
         slotHoverFill = lerp(slotFill, hoverTint, 0.85f),
@@ -130,7 +126,6 @@ private fun buildOreSlotSpec(
         hoverOutline = colors[OreColors.slotHoverEdge],
         slotGrid = colors[OreColors.slotGrid],
         slotRim = slotRim,
-        markedRim = lerp(slotRim, colors[OreColors.primary], 0.24f),
         amountColor = amountColor,
         shadowColor = shadowColor,
         baseStyle = bodyStyle,
@@ -142,14 +137,20 @@ private fun buildOreSlotSpec(
 
 /** Visual framing for an [OreSlot]. */
 enum class OreSlotStyle {
-    /** Uses [Flat] inside an [OreSlotGroup] for crisp 2dp gridlines at exact 18dp pitch, and [Recessed] standalone. */
+    /**
+     * Uses [Flat] inside an [OreSlotGroup] for crisp 2dp interior gridlines at exact 18dp pitch, and [Recessed]
+     * standalone for a matching 1dp [OreColors.slotRim] outer perimeter.
+     */
     Auto,
     /**
      * Cutout slot pocket: 16 × 16dp well bordered by 1dp [OreColors.slotGrid] on all four sides, so adjacent slots join
      * seamlessly into a crisp 2dp raised interior lattice at exact 18dp slot pitch.
      */
     Flat,
-    /** Standalone 90° top-down carved socket with top shadow wall and subtle bottom catch-light. */
+    /**
+     * Standalone slot pocket matching a 1×1 [OreSlotGroup]: 1dp [OreColors.slotRim] outer perimeter on all four sides
+     * with the same 1dp top shadow wall and clean well fill.
+     */
     Recessed,
 }
 
@@ -228,24 +229,14 @@ fun OreSlot(
     val topShadow = if (marked) spec.markedTopShadow else spec.slotTopShadow
 
     val frameMod =
-        if (resolvedStyle == OreSlotStyle.Flat) {
-            Modifier.oreFlatSlotFrame(
-                fill = fill,
-                gridLine = gridLine,
-                topShadow = topShadow,
-                outline = outline,
-                edgeDp = spec.edgeDp,
-            )
-        } else {
-            Modifier.oreRecessedSlotFrame(
-                fill = fill,
-                gridLine = gridLine,
-                dark = topShadow,
-                light = if (marked) spec.markedRim else spec.slotRim,
-                outline = outline,
-                edgeRatio = spec.edgeRatio,
-            )
-        }
+        Modifier.oreSlotFrame(
+            fill = fill,
+            gridLine = gridLine,
+            outerRim = if (!inGroup && resolvedStyle == OreSlotStyle.Recessed) spec.slotRim else null,
+            topShadow = topShadow,
+            outline = outline,
+            edgeDp = spec.edgeDp,
+        )
 
     val amountMod =
         if (amount.isNotEmpty()) {
@@ -270,10 +261,7 @@ fun OreSlot(
             .defaultMinSize(spec.pitchDp, spec.pitchDp)
             .then(amountMod)
             .then(frameMod)
-            .oreSlotContentClip(
-                flatEdge = if (resolvedStyle == OreSlotStyle.Flat) spec.edgeDp else null,
-                edgeRatio = spec.edgeRatio,
-            )
+            .oreSlotContentClip(spec.edgeDp)
             .padding(spec.edgeDp),
         contentAlignment = Alignment.Center,
     ) {
@@ -282,14 +270,18 @@ fun OreSlot(
 }
 
 /**
- * OreUI carved slot pocket inside [OreSlotGroup]: raised lattice [gridLine] of width [edgeDp] on all four sides
- * (adjacent slots join into a `2 * edgeDp` interior lattice while [OreSlotGroup] frames the outer 1dp perimeter with
- * [OreColors.slotRim]), a deeper recessed [fill] pocket with a 1dp 90° top-down [topShadow] cast along its top edge,
- * and a closed 1dp outer highlight [outline] on hover along this slot's own lattice edge.
+ * Unified OreUI slot pocket frame:
+ * - Inside [OreSlotGroup] (`gridLine == null`, `outerRim == null`), the group paints the 2dp [OreColors.slotGrid]
+ *   interior lattice and 1dp [OreColors.slotRim] outer perimeter, while each slot paints its recessed [fill], 1dp top
+ *   cast shadow [topShadow], or closed outer hover [outline].
+ * - Standalone (`outerRim != null` for [OreSlotStyle.Recessed], or `gridLine != null` for explicit
+ *   [OreSlotStyle.Flat]), paints the matching outer perimeter around the same inner pocket so a standalone [OreSlot]
+ *   matches a 1×1 [OreSlotGroup] pixel-for-pixel.
  */
-private fun Modifier.oreFlatSlotFrame(
+private fun Modifier.oreSlotFrame(
     fill: Color,
     gridLine: Color?,
+    outerRim: Color?,
     topShadow: Color,
     outline: Color?,
     edgeDp: Dp,
@@ -298,7 +290,19 @@ private fun Modifier.oreFlatSlotFrame(
     val edge =
         if (edgeDp <= 0.dp) 0f
         else edgeDp.toPx().roundToInt().coerceAtLeast(1).toFloat().coerceAtMost(minOf(size.width, size.height) / 2f)
-    if (edge > 0f && gridLine != null) drawRect(gridLine)
+    if (edge > 0f) {
+        if (gridLine != null && (outerRim == null || edge > px)) drawRect(gridLine)
+        if (outerRim != null) {
+            val rim = px.coerceAtMost(edge)
+            drawRect(outerRim, Offset.Zero, Size(size.width, rim))
+            drawRect(outerRim, Offset(0f, (size.height - rim).coerceAtLeast(0f)), Size(size.width, rim))
+            val sideH = (size.height - 2 * rim).coerceAtLeast(0f)
+            if (sideH > 0f) {
+                drawRect(outerRim, Offset(0f, rim), Size(rim, sideH))
+                drawRect(outerRim, Offset((size.width - rim).coerceAtLeast(0f), rim), Size(rim, sideH))
+            }
+        }
+    }
     val iw = (size.width - 2 * edge).coerceAtLeast(0f)
     val ih = (size.height - 2 * edge).coerceAtLeast(0f)
     if (iw <= 0f || ih <= 0f) return@drawBehind
@@ -318,68 +322,14 @@ private fun Modifier.oreFlatSlotFrame(
     }
 }
 
-/** Standalone 90° top-down carved slot well with crisp outer grid border (no 45° diagonal bevels). */
-private fun Modifier.oreRecessedSlotFrame(
-    fill: Color,
-    gridLine: Color?,
-    dark: Color,
-    light: Color,
-    outline: Color?,
-    edgeRatio: Float,
-): Modifier = drawBehind {
-    val edge = slotEdge(size, edgeRatio)
-    if (edge > 0f && gridLine != null) drawRect(gridLine)
-    val iw = (size.width - 2 * edge).coerceAtLeast(0f)
-    val ih = (size.height - 2 * edge).coerceAtLeast(0f)
-    if (iw <= 0f || ih <= 0f) return@drawBehind
-    drawRect(fill, Offset(edge, edge), Size(iw, ih))
-    val stroke = if (edge > 0f) edge else 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()
-    if (outline != null) {
-        val ring = stroke.coerceAtMost(minOf(size.width, size.height) / 2f)
-        drawRect(outline, Offset.Zero, Size(size.width, ring))
-        drawRect(outline, Offset(0f, size.height - ring), Size(size.width, ring))
-        val sideH = (size.height - 2 * ring).coerceAtLeast(0f)
-        if (sideH > 0f) {
-            drawRect(outline, Offset(0f, ring), Size(ring, sideH))
-            drawRect(outline, Offset(size.width - ring, ring), Size(ring, sideH))
-        }
-        return@drawBehind
-    }
-    drawRect(dark, Offset(edge, edge), Size(iw, stroke.coerceAtMost(ih)))
-    val lipH = (stroke * 0.5f).roundToInt().coerceAtLeast(1).toFloat()
-    if (ih > stroke + lipH) {
-        drawRect(light, Offset(edge, edge + ih - lipH), Size(iw, lipH))
-    }
-}
-
 /** Keep enlarged slot content inside the slot well. */
-private fun Modifier.oreSlotContentClip(flatEdge: Dp?, edgeRatio: Float): Modifier = drawWithContent {
+private fun Modifier.oreSlotContentClip(edgeDp: Dp): Modifier = drawWithContent {
     val edge =
-        if (flatEdge != null) {
-            if (flatEdge <= 0.dp) 0f
-            else
-                flatEdge
-                    .toPx()
-                    .roundToInt()
-                    .coerceAtLeast(1)
-                    .toFloat()
-                    .coerceAtMost(minOf(size.width, size.height) / 2f)
-        } else {
-            slotEdge(size, edgeRatio)
-        }
+        if (edgeDp <= 0.dp) 0f
+        else edgeDp.toPx().roundToInt().coerceAtLeast(1).toFloat().coerceAtMost(minOf(size.width, size.height) / 2f)
     if (edge <= 0f || size.width <= edge * 2 || size.height <= edge * 2) drawContent()
     else {
         val contentScope = this
         clipRect(edge, edge, size.width - edge, size.height - edge) { contentScope.drawContent() }
     }
 }
-
-/** Scales the standalone slot's outer edge proportionally with the rendered slot size. */
-private fun slotEdge(size: Size, edgeRatio: Float): Float =
-    if (edgeRatio <= 0f) 0f
-    else
-        (minOf(size.width, size.height) * edgeRatio)
-            .roundToInt()
-            .coerceAtLeast(1)
-            .toFloat()
-            .coerceAtMost(minOf(size.width, size.height) / 2)
