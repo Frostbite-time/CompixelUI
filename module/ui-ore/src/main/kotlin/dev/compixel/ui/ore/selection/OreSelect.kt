@@ -98,7 +98,7 @@ fun <T> OreSelect(
             )
         }
         OreMenu(
-            expanded = expanded && enabled,
+            expanded = expanded && enabled && options.isNotEmpty(),
             onDismissRequest = { expanded = false },
             items =
                 options.mapIndexed { index, option ->

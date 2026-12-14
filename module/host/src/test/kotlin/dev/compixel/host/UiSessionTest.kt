@@ -14,21 +14,35 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.ClipboardManager
+import androidx.compose.ui.platform.LocalClipboard
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalFontFamilyResolver
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.platform.awtClipboard
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.savedstate.compose.LocalSavedStateRegistryOwner
 import dev.compixel.platform.*
 import dev.compixel.platform.Viewport
 import dev.compixel.render.RecordedFrame
 import dev.compixel.ui.CtrlOrCmd
+import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.StringSelection
+import java.awt.datatransfer.UnsupportedFlavorException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -537,6 +551,134 @@ class UiSessionTest {
                 // Compose reads clipboard data on Dispatchers.IO after key delivery returns.
                 assertTrue(pasted.await(2, TimeUnit.SECONDS), "Paste did not update the text field")
                 assertEquals("hello", value.value.text)
+            }
+    }
+
+    @OptIn(ExperimentalComposeUiApi::class)
+    @Suppress("DEPRECATION")
+    @Test
+    fun `clipboard exposes an AWT adapter backed by ClipboardPort`() {
+        val clipboardPort = MemoryClipboard()
+        var platformClipboard: Clipboard? = null
+        var legacyClipboard: ClipboardManager? = null
+        UiSession(Viewport(160, 80), clipboardPort) {
+                platformClipboard = LocalClipboard.current
+                legacyClipboard = LocalClipboardManager.current
+            }
+            .use { session ->
+                session.frame(1_000_000)?.close()
+                val awt = assertNotNull(assertNotNull(platformClipboard).awtClipboard)
+                val legacy = assertNotNull(legacyClipboard)
+                assertSame(awt, legacy.nativeClipboard)
+
+                assertTrue(awt.availableDataFlavors.isEmpty())
+                assertFalse(awt.isDataFlavorAvailable(DataFlavor.stringFlavor))
+                assertFailsWith<UnsupportedFlavorException> { awt.getData(DataFlavor.stringFlavor) }
+                assertNull(legacy.getText())
+                assertFalse(legacy.hasText())
+                assertNull(legacy.getClip())
+
+                clipboardPort.writeText("quartz")
+                assertTrue(awt.availableDataFlavors.isNotEmpty())
+                assertTrue(awt.isDataFlavorAvailable(DataFlavor.stringFlavor))
+                assertEquals("quartz", awt.getData(DataFlavor.stringFlavor))
+                assertEquals("quartz", legacy.getText()?.text)
+                assertTrue(legacy.hasText())
+                assertNotNull(legacy.getClip())
+
+                awt.setContents(StringSelection("stone"), null)
+                assertEquals("stone", clipboardPort.readText())
+                awt.setContents(null, null)
+                assertEquals("", clipboardPort.readText())
+            }
+    }
+
+    @Test
+    fun `right clicking a TextFieldState field keeps session alive`() {
+        val state = TextFieldState("")
+        val clipboard = MemoryClipboard().apply { writeText("pasted") }
+        UiSession(Viewport(320, 120), clipboard) { BasicTextField(state, Modifier.fillMaxSize()) }
+            .use { session ->
+                session.frame(1_000_000)?.close()
+                session.pointer(PointerInput(PointerAction.MOVE, 24f, 24f))
+                session.pointer(PointerInput(PointerAction.PRESS, 24f, 24f, MouseButton.RIGHT))
+                session.pointer(PointerInput(PointerAction.RELEASE, 24f, 24f, MouseButton.RIGHT))
+                session.frame(2_000_000)?.close()
+                session.frame(3_000_000)?.close()
+
+                session.key(KeyInput(UiKey.ESCAPE, true))
+                session.key(KeyInput(UiKey.ESCAPE, false))
+                session.frame(4_000_000)?.close()
+
+                session.pointer(PointerInput(PointerAction.PRESS, 24f, 24f, MouseButton.LEFT))
+                session.pointer(PointerInput(PointerAction.RELEASE, 24f, 24f, MouseButton.LEFT))
+                session.frame(5_000_000)?.close()
+                assertTrue(session.commitText("ok"))
+                session.frame(6_000_000)?.close()
+                assertEquals("ok", state.text.toString())
+            }
+    }
+
+    @Test
+    fun `uncaught coroutine exception surfaces on UI thread and session still closes cleanly`() {
+        val startup =
+            assertFailsWith<IllegalStateException> {
+                UiSession(Viewport(160, 80)) {
+                    LaunchedEffect(Unit) { error("startup boom") }
+                    Box(Modifier.fillMaxSize())
+                }
+            }
+        assertEquals("startup boom", startup.message)
+
+        val trigger = mutableStateOf(false)
+        val session =
+            UiSession(Viewport(160, 80)) {
+                LaunchedEffect(trigger.value) { if (trigger.value) error("coroutine boom") }
+                Box(Modifier.fillMaxSize())
+            }
+        session.frame(1_000_000)?.close()
+        trigger.value = true
+        val failure =
+            assertFailsWith<IllegalStateException> {
+                session.frame(2_000_000)?.close()
+                session.frame(3_000_000)?.close()
+            }
+        assertEquals("coroutine boom", failure.message)
+        session.close()
+        assertEquals(SessionState.CLOSED, session.state)
+    }
+
+    @Test
+    fun `dialog overlay shares clipboard uri handler and font resolver with root scene`() {
+        val clipboardPort = MemoryClipboard()
+        var rootClipboard: Clipboard? = null
+        var dialogClipboard: Clipboard? = null
+        var rootUri: UriHandler? = null
+        var dialogUri: UriHandler? = null
+        var rootFonts: FontFamily.Resolver? = null
+        var dialogFonts: FontFamily.Resolver? = null
+        var savedStateHandlesRegistered = false
+        UiSession(Viewport(200, 120), clipboardPort, UriPort {}) {
+                rootClipboard = LocalClipboard.current
+                rootUri = LocalUriHandler.current
+                rootFonts = LocalFontFamilyResolver.current
+                savedStateHandlesRegistered =
+                    LocalSavedStateRegistryOwner.current.savedStateRegistry.getSavedStateProvider(
+                        "androidx.lifecycle.internal.SavedStateHandlesProvider"
+                    ) != null
+                Dialog(onDismissRequest = {}) {
+                    dialogClipboard = LocalClipboard.current
+                    dialogUri = LocalUriHandler.current
+                    dialogFonts = LocalFontFamilyResolver.current
+                    Box(Modifier.size(40.dp))
+                }
+            }
+            .use { session ->
+                session.frame(1_000_000)?.close()
+                assertSame(assertNotNull(rootClipboard), dialogClipboard)
+                assertSame(assertNotNull(rootUri), dialogUri)
+                assertSame(assertNotNull(rootFonts), dialogFonts)
+                assertTrue(savedStateHandlesRegistered)
             }
     }
 

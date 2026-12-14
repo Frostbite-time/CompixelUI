@@ -20,21 +20,32 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
+import androidx.lifecycle.enableSavedStateHandles
 import androidx.navigationevent.NavigationEventInput
 import dev.compixel.platform.*
 import dev.compixel.render.RecordedFrame
 import java.awt.Cursor as AwtCursor
+import java.awt.datatransfer.Clipboard as AwtClipboard
+import java.awt.datatransfer.ClipboardOwner
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
+import java.awt.datatransfer.Transferable
+import java.awt.datatransfer.UnsupportedFlavorException
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.Runnable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -67,9 +78,14 @@ class SceneBridge(
     private val info = SessionWindowInfo(viewport)
     private val owners = DefaultArchitectureComponentsOwner(enforceMainThread = false)
     private val backInput = SessionBackInput()
+    private val uncaught = AtomicReference<Throwable?>()
+    private val exceptionHandler = CoroutineExceptionHandler { _, error ->
+        uncaught.compareAndSet(null, error)
+        dirty.set(true)
+    }
     // Coroutines resume as tasks of the host's thread; the recomposer also runs those waiting when a frame starts.
     private val dispatcher = UiDispatcher(thread)
-    private val delayScope = CoroutineScope(dispatcher + Job())
+    private val delayScope = CoroutineScope(SupervisorJob() + dispatcher + exceptionHandler)
     private val rootDelays =
         RootDelays(
             { millis, block ->
@@ -81,12 +97,61 @@ class SceneBridge(
             { (it as Job).cancel() },
         )
 
+    private val clipboardPort = clipboard
+    private val uriPort = uri
+    private val nativeAwtClipboard: AwtClipboard = PortAwtClipboard(clipboardPort)
+    private val fontFamilyResolver: FontFamily.Resolver by
+        lazy(LazyThreadSafetyMode.NONE) {
+            createFontFamilyResolver()
+        }
+
+    private fun currentClipEntry(): ClipEntry? =
+        clipboardPort.readText().takeIf { it.isNotEmpty() }?.let { ClipEntry(StringSelection(it)) }
+
+    private val clipboardManager =
+        object : ClipboardManager {
+            override val nativeClipboard: NativeClipboard
+                get() = nativeAwtClipboard
+
+            override fun getText(): AnnotatedString? =
+                clipboardPort.readText().takeIf { it.isNotEmpty() }?.let(::AnnotatedString)
+
+            override fun setText(annotatedString: AnnotatedString) = clipboardPort.writeText(annotatedString.text)
+
+            override fun getClip(): ClipEntry? = currentClipEntry()
+
+            override fun setClip(clipEntry: ClipEntry?) {
+                clipboardPort.writeText(extractClipboardText(clipEntry?.asAwtTransferable).orEmpty())
+            }
+        }
+    private val platformClipboard =
+        object : Clipboard {
+            @Suppress("OVERRIDE_DEPRECATION")
+            override val nativeClipboard: NativeClipboard
+                get() = nativeAwtClipboard
+
+            override suspend fun getClipEntry(): ClipEntry? = currentClipEntry()
+
+            override suspend fun setClipEntry(clipEntry: ClipEntry?) {
+                clipboardPort.writeText(extractClipboardText(clipEntry?.asAwtTransferable).orEmpty())
+            }
+        }
+    private val uriHandler =
+        object : UriHandler {
+            override fun openUri(uri: String) = uriPort.openUri(uri)
+        }
+
     private fun platform(textInput: SessionTextInput, onCursor: (UiCursor) -> Unit): PlatformContext =
         object : PlatformContext.Empty() {
             override val windowInfo: WindowInfo = info
             override val isWindowTransparent = true
             override val architectureComponentsOwner = owners
             override val textInputService: PlatformTextInputService = textInput
+            override val clipboard: Clipboard = platformClipboard
+            override val uriHandler: UriHandler = this@SceneBridge.uriHandler
+            override val fontFamilyResolver: FontFamily.Resolver
+                get() = this@SceneBridge.fontFamilyResolver
+
             // Called for the scene's root and for each popup or dialog layer, before anything is laid out in it.
             override val rootForTestListener =
                 object : PlatformContext.RootForTestListener {
@@ -109,7 +174,7 @@ class SceneBridge(
             }
         }
 
-    private val recomposer = FrameRecomposer(dispatcher) { dirty.set(true) }
+    private val recomposer = FrameRecomposer(dispatcher + exceptionHandler) { dirty.set(true) }
     private val scene = run {
         registerSkikoComposeImplementation()
         LayeredSceneHost(
@@ -120,41 +185,27 @@ class SceneBridge(
             onDirty = { dirty.set(true) },
         )
     }
-    private val clipboardManager =
-        object : ClipboardManager {
-            override fun getText(): AnnotatedString = AnnotatedString(clipboard.readText())
-
-            override fun setText(annotatedString: AnnotatedString) = clipboard.writeText(annotatedString.text)
-        }
-    private val platformClipboard =
-        object : Clipboard {
-            override suspend fun getClipEntry(): ClipEntry = ClipEntry(StringSelection(clipboard.readText()))
-
-            override suspend fun setClipEntry(clipEntry: ClipEntry?) {
-                val text =
-                    clipEntry?.asAwtTransferable?.let {
-                        if (it.isDataFlavorSupported(DataFlavor.stringFlavor))
-                            it.getTransferData(DataFlavor.stringFlavor) as? String
-                        else null
-                    }
-                clipboard.writeText(text.orEmpty())
-            }
-        }
-    private val uriHandler =
-        object : UriHandler {
-            override fun openUri(uri: String) = uriPort.openUri(uri)
-        }
-    private val uriPort = uri
 
     init {
         thread.check()
+        owners.enableSavedStateHandles()
         owners.setLifecycleState(androidx.lifecycle.Lifecycle.State.RESUMED)
         owners.navigationEventDispatcherOwner.navigationEventDispatcher.addInput(backInput)
+    }
+
+    private fun rethrowUncaught() {
+        uncaught.get()?.let { throw it }
     }
 
     private fun checkOpen() {
         thread.check()
         check(!closed) { "Scene is closed" }
+        rethrowUncaught()
+    }
+
+    private fun performFrame(timeNanos: Long) {
+        recomposer.performFrame(timeNanos)
+        rethrowUncaught()
     }
 
     // Whether the scene is running its content. The content shares the thread now, so one of its callbacks could reach
@@ -186,6 +237,7 @@ class SceneBridge(
                 key(hotReloadRevision) { content() }
             }
         }
+        rethrowUncaught()
     }
 
     fun resize(viewport: Viewport) {
@@ -290,7 +342,7 @@ class SceneBridge(
                 densityChanged = false
                 // Apply updated LocalDensity before layout so BoxWithConstraints never observes (newSize, oldDensity).
                 Snapshot.sendApplyNotifications()
-                recomposer.performFrame(timeNanos)
+                performFrame(timeNanos)
             }
             // The content was composed outside a frame. Lay it out before its first frame callbacks: transitions
             // register their animations during layout, and one that sees none in its first frame ends at once, as an
@@ -300,16 +352,17 @@ class SceneBridge(
             // startup work before exposing a picture, using the same animation timestamp.
             // Observe layout writes, not hasPendingWork(): animations can await frames forever.
             for (pass in 0 until 4) {
-                recomposer.performFrame(timeNanos)
+                performFrame(timeNanos)
                 var layoutWroteState = false
                 Snapshot.observe(writeObserver = { layoutWroteState = true }) { scene.measureAndLayout() }
                 if (!layoutWroteState) break
                 Snapshot.sendApplyNotifications()
             }
         } else {
-            recomposer.performFrame(timeNanos)
+            performFrame(timeNanos)
             scene.measureAndLayout()
         }
+        rethrowUncaught()
         true
     }
 
@@ -387,6 +440,7 @@ class SceneBridge(
         // Screen mode owns the pointer region; this is NOT a HUD hit-test result.
         // Compose keeps the detailed result internal in 1.13.0; the host accepts the event
         // once it has routed it to the active scene and prevents it reaching the game layer.
+        rethrowUncaught()
         true
     }
 
@@ -405,10 +459,16 @@ class SceneBridge(
                     isMetaPressed = event.modifiers.meta,
                 )
             )
+        rethrowUncaught()
         if (consumed) return@running true
-        if (event.pressed && event.key == UiKey.ESCAPE && backInput.back()) return@running true
+        if (event.pressed && event.key == UiKey.ESCAPE && backInput.back()) {
+            rethrowUncaught()
+            return@running true
+        }
         if (event.pressed && event.key == UiKey.TAB) {
-            return@running scene.takeFocus(if (event.modifiers.shift) FocusDirection.Previous else FocusDirection.Next)
+            val moved = scene.takeFocus(if (event.modifiers.shift) FocusDirection.Previous else FocusDirection.Next)
+            rethrowUncaught()
+            return@running moved
         }
         false
     }
@@ -416,14 +476,18 @@ class SceneBridge(
     fun commitText(text: String): Boolean = running {
         checkOpen()
         prepareForInput()
-        info.isWindowFocused && text.isNotEmpty() && textInput.commit(text)
+        val handled = info.isWindowFocused && text.isNotEmpty() && textInput.commit(text)
+        rethrowUncaught()
+        handled
     }
 
     /** Shows [text] as the focused field's composition, replacing the previous one; null removes it. */
     fun setComposingText(text: ComposingText?): Boolean = running {
         checkOpen()
         prepareForInput()
-        info.isWindowFocused && textInput.setComposing(text)
+        val handled = info.isWindowFocused && textInput.setComposing(text)
+        rethrowUncaught()
+        handled
     }
 
     private fun prepareForInput() {
@@ -431,10 +495,11 @@ class SceneBridge(
         // before the next event, without advancing animation time beyond the last host frame.
         if (recomposer.hasPendingWork()) {
             // Before the first host frame, now is the frame time: a zero time would start animations long ago.
-            recomposer.performFrame(if (lastFrameTime == Long.MIN_VALUE) System.nanoTime() else lastFrameTime)
+            performFrame(if (lastFrameTime == Long.MIN_VALUE) System.nanoTime() else lastFrameTime)
             // A transition this composition started sets its animations' targets during layout. Without it, the next
             // frame's callbacks would find them settled and end the transition at once.
             scene.measureAndLayout()
+            rethrowUncaught()
         }
     }
 
@@ -492,6 +557,55 @@ class SceneBridge(
 /** Resumes coroutines as tasks of the host's thread. */
 private class UiDispatcher(private val thread: UiThread) : CoroutineDispatcher() {
     override fun dispatch(context: CoroutineContext, block: Runnable) = thread.post(block)
+}
+
+/**
+ * Pure-data [java.awt.datatransfer.Clipboard] adapter over [ClipboardPort] so Compose Desktop's synchronous
+ * `Clipboard.awtClipboard` checks (such as text field right-click context menus) work without initializing AWT's native
+ * [java.awt.Toolkit].
+ */
+private class PortAwtClipboard(private val port: ClipboardPort) : AwtClipboard("CompixelUI") {
+    private fun currentTransferable(): Transferable {
+        val text = port.readText()
+        return if (text.isEmpty()) EmptyTransferable else StringSelection(text)
+    }
+
+    override fun getContents(requestor: Any?): Transferable = currentTransferable()
+
+    override fun getAvailableDataFlavors(): Array<DataFlavor> = currentTransferable().transferDataFlavors
+
+    override fun isDataFlavorAvailable(flavor: DataFlavor?): Boolean {
+        if (flavor == null) throw NullPointerException("flavor")
+        return currentTransferable().isDataFlavorSupported(flavor)
+    }
+
+    override fun getData(flavor: DataFlavor?): Any {
+        if (flavor == null) throw NullPointerException("flavor")
+        return currentTransferable().getTransferData(flavor)
+    }
+
+    override fun setContents(contents: Transferable?, owner: ClipboardOwner?) {
+        port.writeText(extractClipboardText(contents).orEmpty())
+    }
+}
+
+private object EmptyTransferable : Transferable {
+    override fun getTransferDataFlavors(): Array<DataFlavor> = emptyArray()
+
+    override fun isDataFlavorSupported(flavor: DataFlavor?): Boolean = false
+
+    override fun getTransferData(flavor: DataFlavor?): Any = throw UnsupportedFlavorException(flavor)
+}
+
+private fun extractClipboardText(transferable: Transferable?): String? {
+    if (transferable == null || !transferable.isDataFlavorSupported(DataFlavor.stringFlavor)) return null
+    return try {
+        transferable.getTransferData(DataFlavor.stringFlavor) as? String
+    } catch (_: UnsupportedFlavorException) {
+        null
+    } catch (_: IOException) {
+        null
+    }
 }
 
 private class SessionBackInput : NavigationEventInput() {

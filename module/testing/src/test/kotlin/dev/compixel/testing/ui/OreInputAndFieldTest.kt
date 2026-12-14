@@ -1,8 +1,11 @@
 package dev.compixel.testing.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.LocalTextContextMenu
+import androidx.compose.foundation.text.TextContextMenu
 import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -224,6 +227,63 @@ class OreInputAndFieldTest {
                 assertEquals("World", value.value)
                 fixture.session.setFocused(false)
                 assertFalse(fixture.session.commitText("ignored"))
+            }
+    }
+
+    @Test
+    fun `Ore text field right-click context menu pastes clipboard text and keeps UI responsive`() {
+        val clipboard = MemoryClipboard().apply { text = "quartz" }
+        val value = mutableStateOf("")
+        val clicks = mutableIntStateOf(0)
+        ColumnFixture(clipboard) { bound ->
+                OreTextField(value.value, { value.value = it }, bound("field").width(300.dp))
+                OreButton("Ping", { clicks.intValue++ }, bound("ping"))
+            }
+            .use { fixture ->
+                val p = fixture.point("field")
+                fixture.session.pointer(PointerInput(PointerAction.MOVE, p.x, p.y))
+                fixture.session.pointer(PointerInput(PointerAction.PRESS, p.x, p.y, MouseButton.RIGHT))
+                fixture.session.pointer(PointerInput(PointerAction.RELEASE, p.x, p.y, MouseButton.RIGHT))
+                fixture.frame()
+                fixture.frame()
+
+                // Cut/Copy/SelectAll are disabled on an empty field, so Down lands directly on enabled Paste.
+                fixture.key(UiKey.DOWN)
+                fixture.key(UiKey.ENTER)
+                val deadline = System.nanoTime() + 2_000_000_000L
+                while (value.value != "quartz" && System.nanoTime() < deadline) {
+                    Thread.sleep(10)
+                    fixture.frame()
+                }
+                assertEquals("quartz", value.value)
+
+                fixture.click("ping")
+                assertEquals(1, clicks.intValue)
+            }
+    }
+
+    @OptIn(ExperimentalFoundationApi::class)
+    @Test
+    fun `Ore text context menu closes immediately when all menu items are hidden`() {
+        val value = mutableStateOf("")
+        val clicks = mutableIntStateOf(0)
+        ColumnFixture { bound ->
+            CompositionLocalProvider(LocalTextContextMenu provides TextContextMenu.HideDisabledMenuItems) {
+                OreTextField(value.value, { value.value = it }, bound("field").width(300.dp))
+            }
+            OreButton("Ping", { clicks.intValue++ }, bound("ping"))
+        }
+            .use { fixture ->
+                val p = fixture.point("field")
+                fixture.session.pointer(PointerInput(PointerAction.MOVE, p.x, p.y))
+                fixture.session.pointer(PointerInput(PointerAction.PRESS, p.x, p.y, MouseButton.RIGHT))
+                fixture.session.pointer(PointerInput(PointerAction.RELEASE, p.x, p.y, MouseButton.RIGHT))
+                fixture.frame()
+                fixture.frame()
+
+                // No stuck focusable empty menu popup should swallow the next click.
+                fixture.click("ping")
+                assertEquals(1, clicks.intValue)
             }
     }
 

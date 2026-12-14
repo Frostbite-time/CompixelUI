@@ -144,6 +144,21 @@ class OreButtonAndMenuTest {
     }
 
     @Test
+    fun `empty context menu area does not open a focusable popup or block subsequent clicks`() {
+        var clicks = 0
+        BoxFixture { b ->
+            OreContextMenuArea(emptyList(), b("area").size(100.dp, 30.dp)) {
+                OreButton("Target", { clicks++ }, Modifier.fillMaxSize())
+            }
+        }
+            .use { f ->
+                f.clickAt(f.point("area"), MouseButton.RIGHT)
+                f.click("area")
+                assertEquals(1, clicks)
+            }
+    }
+
+    @Test
     fun `menu dismisses outside without activating its item`() {
         val open = mutableStateOf(true)
         var calls = 0

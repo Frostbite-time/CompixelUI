@@ -28,11 +28,14 @@ import kotlin.test.*
 
 internal typealias ModifierFactory = (String) -> Modifier
 
-internal class ColumnFixture(content: @Composable (ModifierFactory) -> Unit) : AutoCloseable {
+internal class ColumnFixture(
+    clipboard: ClipboardPort = MemoryClipboard(),
+    content: @Composable (ModifierFactory) -> Unit,
+) : AutoCloseable {
     val bounds = mutableMapOf<String, Rect>()
     var time = 1_000_000_000L
     val session =
-        UiSession(Viewport(400, 350)) {
+        UiSession(Viewport(400, 350), clipboard) {
             OreTheme {
                 Column(Modifier.fillMaxSize()) {
                     content { id -> Modifier.onGloballyPositioned { bounds[id] = it.boundsInRoot() } }

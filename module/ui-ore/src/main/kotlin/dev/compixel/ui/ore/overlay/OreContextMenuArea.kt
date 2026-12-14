@@ -28,10 +28,11 @@ fun OreContextMenuArea(
 ) {
     var position by remember { mutableStateOf<DpOffset?>(null) }
     val density = LocalDensity.current
-    LaunchedEffect(enabled) { if (!enabled) position = null }
+    val active = enabled && items.isNotEmpty()
+    LaunchedEffect(active) { if (!active) position = null }
     Box(
         modifier.onPointerEvent(PointerEventType.Press, PointerEventPass.Initial) { event ->
-            if (enabled && event.buttons.isSecondaryPressed && event.changes.none { it.isConsumed }) {
+            if (active && event.buttons.isSecondaryPressed && event.changes.none { it.isConsumed }) {
                 val p = event.changes.first().position
                 position = with(density) { DpOffset(p.x.toDp(), p.y.toDp()) }
                 event.changes.forEach { it.consume() }
@@ -39,6 +40,6 @@ fun OreContextMenuArea(
         }
     ) {
         content()
-        OreMenu(position != null && enabled, { position = null }, items, offset = position)
+        OreMenu(position != null && active, { position = null }, items, offset = position)
     }
 }

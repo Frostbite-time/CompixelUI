@@ -4,6 +4,7 @@ import androidx.compose.foundation.ContextMenuItem
 import androidx.compose.foundation.ContextMenuRepresentation
 import androidx.compose.foundation.ContextMenuState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpOffset
 
@@ -16,12 +17,19 @@ object OreTextContextMenu : ContextMenuRepresentation {
     override fun Representation(state: ContextMenuState, items: () -> List<ContextMenuItem>) {
         val status = state.status
         if (status !is ContextMenuState.Status.Open) return
+        val menuItems = items()
+        if (menuItems.isEmpty()) {
+            SideEffect { state.status = ContextMenuState.Status.Closed }
+            return
+        }
         val point = with(LocalDensity.current) { DpOffset(status.rect.center.x.toDp(), status.rect.center.y.toDp()) }
         OreMenu(
             expanded = true,
             onDismissRequest = { state.status = ContextMenuState.Status.Closed },
             items =
-                items().mapIndexed { index, item -> OreMenuItem(index.toString(), item.label, onClick = item.onClick) },
+                menuItems.mapIndexed { index, item ->
+                    OreMenuItem(index.toString(), item.label, enabled = item.enabled, onClick = item.onClick)
+                },
             offset = point,
         )
     }
