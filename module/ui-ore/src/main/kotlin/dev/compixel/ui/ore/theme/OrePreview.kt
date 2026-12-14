@@ -61,6 +61,7 @@ import dev.compixel.ui.ore.display.OreTone
 import dev.compixel.ui.ore.input.OreIntField
 import dev.compixel.ui.ore.input.OreSlider
 import dev.compixel.ui.ore.input.OreTextField
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.inventory.OreSlot
 import dev.compixel.ui.ore.inventory.OreSlotAmountSize
 import dev.compixel.ui.ore.inventory.OreSlotGroup
@@ -157,6 +158,7 @@ internal fun OrePreview() {
                         Modifier.height(10.dp)
                             .width(pillWidth + 4.dp)
                             .semantics { contentDescription = "${index + 1} / $PREVIEW_PAGE_COUNT" }
+                            .orePointerCursor()
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,

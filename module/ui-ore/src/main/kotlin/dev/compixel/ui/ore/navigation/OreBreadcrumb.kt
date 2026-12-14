@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreOutline
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.overlay.OreMenu
@@ -243,6 +244,7 @@ private fun <T> BreadcrumbOverflow(
                 .background(if (open || hovered) colors[OreColors.rowHover] else Color.Transparent)
                 .oreOutline(if (focusState.visible) colors[OreColors.focus] else null)
                 .semantics { contentDescription = description }
+                .orePointerCursor()
                 .clickable(interactions, indication = null, role = Role.Button) {
                     open = !open
                     soundPlayer.play(sound)

@@ -37,6 +37,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -48,6 +49,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import dev.compixel.ui.UiCursors
 import dev.compixel.ui.ore.internal.oreOutline
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
@@ -145,6 +147,7 @@ fun OreColorPicker(
                     planeFocus.requestFocus()
                     emit(s = p.x / size.width.coerceAtLeast(1), v = 1f - p.y / size.height.coerceAtLeast(1))
                 }
+                .pointerHoverIcon(if (enabled) UiCursors.Crosshair else UiCursors.NotAllowed)
                 .focusable(enabled)
                 .oreOutline(if (planeFocused) theme[OreColors.focus] else null)
         ) {
@@ -281,10 +284,18 @@ private fun ColorTrack(
 ) {
     val focus = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
+    var dragging by remember { mutableStateOf(false) }
     val theme = OreTheme.colors
     Canvas(
         Modifier.fillMaxWidth()
             .height(13.dp)
+            .pointerHoverIcon(
+                when {
+                    !enabled -> UiCursors.NotAllowed
+                    dragging -> UiCursors.ResizeEW
+                    else -> UiCursors.Hand
+                }
+            )
             .focusRequester(focus)
             .onFocusChanged { focused = it.isFocused }
             .semantics {
@@ -322,7 +333,7 @@ private fun ColorTrack(
                         else -> false
                     }
             }
-            .orePointDrag(enabled) { p, size ->
+            .orePointDrag(enabled, onDraggingChange = { dragging = it }) { p, size ->
                 focus.requestFocus()
                 onChange((p.x / size.width.coerceAtLeast(1)).coerceIn(0f, 1f))
             }
@@ -344,22 +355,32 @@ private fun ColorTrack(
 }
 
 @Composable
-private fun Modifier.orePointDrag(enabled: Boolean, onPoint: (Offset, IntSize) -> Unit): Modifier {
+private fun Modifier.orePointDrag(
+    enabled: Boolean,
+    onDraggingChange: (Boolean) -> Unit = {},
+    onPoint: (Offset, IntSize) -> Unit,
+): Modifier {
     val latest by rememberUpdatedState(onPoint)
+    val latestDragging by rememberUpdatedState(onDraggingChange)
     return pointerInput(enabled) {
         if (enabled)
             awaitEachGesture {
                 val down = awaitFirstDown()
                 if (!currentEvent.buttons.isPrimaryPressed) return@awaitEachGesture
                 down.consume()
-                latest(down.position, size)
-                do {
-                    val event = awaitPointerEvent()
-                    val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                    if (!change.pressed) break
-                    latest(change.position, size)
-                    change.consume()
-                } while (true)
+                latestDragging(true)
+                try {
+                    latest(down.position, size)
+                    do {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        latest(change.position, size)
+                        change.consume()
+                    } while (true)
+                } finally {
+                    latestDragging(false)
+                }
             }
     }
 }

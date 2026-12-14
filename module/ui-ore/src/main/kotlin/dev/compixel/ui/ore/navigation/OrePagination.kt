@@ -48,6 +48,7 @@ import androidx.compose.ui.input.key.isAltPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -59,12 +60,14 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.compixel.platform.SoundSpec
+import dev.compixel.ui.UiCursors
 import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.button.OreIconButton
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreDisabled
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreWellFrame
 import dev.compixel.ui.ore.layout.OreSurface
 import dev.compixel.ui.ore.layout.OreSurfaceStyle
@@ -354,6 +357,10 @@ private fun OrePageJumpCombo(
             Row(
                 Modifier.weight(1f)
                     .fillMaxHeight()
+                    .pointerHoverIcon(
+                        if (enabled) UiCursors.Text else UiCursors.NotAllowed,
+                        overrideDescendants = !enabled,
+                    )
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
@@ -437,6 +444,7 @@ private fun OrePageJumpCombo(
                         if (seamH > 0f) drawRect(seamColor, Offset(0f, inset), Size(px, seamH))
                     }
                     .semantics { contentDescription = menuDescription }
+                    .orePointerCursor(enabled)
                     .clickable(menuButtonInteractions, indication = null, enabled = enabled, role = Role.Button) {
                         if (focused) {
                             resetDraft()

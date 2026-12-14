@@ -34,6 +34,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalDensity
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
+import dev.compixel.ui.UiCursors
 import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.button.OreIconButton
 import dev.compixel.ui.ore.display.OreGlyph
@@ -184,6 +186,7 @@ fun OreWindow(
                     .width(4.dp)
                     .fillMaxHeight()
                     .semantics { contentDescription = "$resizeLabel left" }
+                    .pointerHoverIcon(UiCursors.ResizeEW)
                     .oreWindowDrag { resize(1, it) }
             )
             Box(
@@ -191,6 +194,7 @@ fun OreWindow(
                     .width(4.dp)
                     .fillMaxHeight()
                     .semantics { contentDescription = "$resizeLabel right" }
+                    .pointerHoverIcon(UiCursors.ResizeEW)
                     .oreWindowDrag { resize(2, it) }
             )
             Box(
@@ -198,6 +202,7 @@ fun OreWindow(
                     .height(4.dp)
                     .fillMaxWidth()
                     .semantics { contentDescription = "$resizeLabel top" }
+                    .pointerHoverIcon(UiCursors.ResizeNS)
                     .oreWindowDrag { resize(4, it) }
             )
             Box(
@@ -205,6 +210,7 @@ fun OreWindow(
                     .height(4.dp)
                     .fillMaxWidth()
                     .semantics { contentDescription = "$resizeLabel bottom" }
+                    .pointerHoverIcon(UiCursors.ResizeNS)
                     .oreWindowDrag { resize(8, it) }
             )
             listOf(
@@ -214,10 +220,14 @@ fun OreWindow(
                     Triple(Alignment.BottomEnd, 10, "bottom right"),
                 )
                 .forEach { (align, edge, name) ->
+                    val cornerCursor =
+                        if (align == Alignment.TopStart || align == Alignment.BottomEnd) UiCursors.ResizeNWSE
+                        else UiCursors.ResizeNESW
                     Box(
                         Modifier.align(align)
                             .size(7.dp)
                             .semantics { contentDescription = "$resizeLabel $name" }
+                            .pointerHoverIcon(cornerCursor)
                             .oreWindowDrag { resize(edge, it) }
                     )
                 }

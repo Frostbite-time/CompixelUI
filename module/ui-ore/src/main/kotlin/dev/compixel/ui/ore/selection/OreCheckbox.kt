@@ -33,6 +33,7 @@ import dev.compixel.ui.ore.internal.drawBeveledFace
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreDisabledCasing
 import dev.compixel.ui.ore.internal.oreOutline
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.OreColors
@@ -111,7 +112,7 @@ fun OreCheckbox(
     val markColor = if (enabled) colors[OreColors.onPrimary] else colors[OreColors.disabledText].copy(alpha = 0.85f)
 
     Row(
-        modifier.heightIn(min = 16.dp).oreTrackPointerFocus(focusState).triStateToggleable(
+        modifier.heightIn(min = 16.dp).oreTrackPointerFocus(focusState).orePointerCursor(enabled).triStateToggleable(
             state,
             interactions,
             indication = null,

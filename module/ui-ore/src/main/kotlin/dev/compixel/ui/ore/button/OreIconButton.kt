@@ -22,6 +22,7 @@ import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.internal.oreButtonContentColor
 import dev.compixel.ui.ore.internal.oreButtonFrame
 import dev.compixel.ui.ore.internal.oreButtonIconShadowColor
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.overlay.OreTooltip
@@ -102,6 +103,7 @@ fun OreIconButton(
                     onClick()
                     soundPlayer.play(sound)
                 }
+                .orePointerCursor(enabled)
                 .padding(
                     start = 1.dp,
                     end = 1.dp,

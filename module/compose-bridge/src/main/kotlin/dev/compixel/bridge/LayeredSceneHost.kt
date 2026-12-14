@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.round
+import dev.compixel.platform.UiCursor
 import dev.compixel.platform.Viewport
 import dev.compixel.render.FramePlacement
 import dev.compixel.render.RecordedFrame
@@ -44,7 +45,7 @@ import org.jetbrains.skia.Rect
 /** One host and frame clock for all roots. Only the output policy differs between screens and HUDs. */
 internal class LayeredSceneHost(
     private val recomposer: FrameRecomposer,
-    private val platform: (SessionTextInput) -> PlatformContext,
+    private val platform: (SessionTextInput, (UiCursor) -> Unit) -> PlatformContext,
     initialDensity: Density,
     initialSize: IntSize,
     private val onDirty: () -> Unit,
@@ -74,10 +75,12 @@ internal class LayeredSceneHost(
     val textInput
         get() = focusedLayer?.context?.input ?: mainContext.input
 
-    // Each root owns its IME session. A modal may suspend a field without destroying its focus or selection.
+    // Each root owns its IME session and hovered pointer cursor. A modal may suspend a field without
+    // destroying its focus or selection.
     private inner class Context : ComposeSceneContext {
         val input = SessionTextInput()
-        override val platformContext = platform(input)
+        var cursor: UiCursor = UiCursor.DEFAULT
+        override val platformContext = platform(input) { cursor = it }
 
         override fun createLayer(
             density: Density,
@@ -223,6 +226,7 @@ internal class LayeredSceneHost(
             closed = true
             if (gestureTarget === scene) gestureTarget = null
             if (lastHoverTarget === scene) lastHoverTarget = null
+            context.cursor = UiCursor.DEFAULT
             layers.remove(this)
             scene.close()
             if (scrimColor != null) invalidateMain()
@@ -246,6 +250,30 @@ internal class LayeredSceneHost(
 
     val hasFocus: Boolean
         get() = (focusedLayer?.scene ?: mainScene).focusManager.hasFocus
+
+    private fun contextFor(scene: ComposeScene?): Context? {
+        if (scene == null) return null
+        if (scene === mainScene) return mainContext
+        return layers.firstOrNull { it.scene === scene }?.context
+    }
+
+    private val pointerOwnerScene: ComposeScene?
+        get() = gestureTarget ?: lastHoverTarget
+
+    /** Cursor requested by the scene root currently owning pointer hover or drag capture. */
+    val cursor: UiCursor
+        get() = contextFor(pointerOwnerScene)?.cursor ?: UiCursor.DEFAULT
+
+    /**
+     * True when an overlay layer owns pointer hover/capture, or blocks pointer input outside its bounds (such as over a
+     * modal dialog scrim).
+     */
+    val overlayOwnsPointer: Boolean
+        get() {
+            val owner = pointerOwnerScene
+            if (owner != null) return owner !== mainScene
+            return pointerPosition != Offset.Unspecified && layers.any { it.focusable || it.consumePointerInputOutside }
+        }
 
     fun releaseFocus() {
         mainScene.focusManager.releaseFocus()
@@ -569,7 +597,9 @@ internal class LayeredSceneHost(
 
         fun hover(target: ComposeScene?) {
             if (lastHoverTarget !== target) {
-                dispatch(lastHoverTarget, PointerEventType.Exit)
+                val previous = lastHoverTarget
+                dispatch(previous, PointerEventType.Exit)
+                contextFor(previous)?.cursor = UiCursor.DEFAULT
                 lastHoverTarget = target
                 dispatch(target, PointerEventType.Enter)
             } else if (eventType == PointerEventType.Move) dispatch(target)
@@ -616,8 +646,10 @@ internal class LayeredSceneHost(
         pointerPosition = Offset.Unspecified
         gestureTarget = null
         lastHoverTarget = null
+        mainContext.cursor = UiCursor.DEFAULT
         mainScene.cancelPointerInput()
         for (layer in layers.toList()) {
+            layer.context.cursor = UiCursor.DEFAULT
             layer.scene.cancelPointerInput()
         }
     }

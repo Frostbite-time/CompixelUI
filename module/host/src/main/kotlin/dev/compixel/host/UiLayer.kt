@@ -11,6 +11,7 @@ import dev.compixel.platform.MouseButton
 import dev.compixel.platform.PointerAction
 import dev.compixel.platform.PointerInput
 import dev.compixel.platform.SoundSpec
+import dev.compixel.platform.UiCursor
 import dev.compixel.platform.UiKey
 import dev.compixel.platform.UiThread
 import dev.compixel.platform.UriPort
@@ -232,6 +233,18 @@ abstract class UiLayer<G, D>(
 
     /** Runs right before the renderer presents the frame. */
     protected open fun beforePresent(graphics: G) {}
+
+    /**
+     * Applies the main-plane pointer [cursor] while [present] runs (before native widgets and third-party screen
+     * overlays extract). Ignored by hosts without dynamic cursors.
+     */
+    protected open fun applyMainCursor(graphics: G, cursor: UiCursor) {}
+
+    /**
+     * Applies the overlay-plane pointer [cursor] while [renderOverlay] runs (after third-party overlays), only when an
+     * overlay layer owns pointer hover/capture or blocks outside input.
+     */
+    protected open fun applyOverlayCursor(graphics: G, cursor: UiCursor) {}
 
     /** Runs after each prepared frame, for example to follow the focused text field with the platform's text input. */
     protected open fun afterFrame(session: UiSession, metrics: ScreenMetrics) {}
@@ -512,6 +525,10 @@ abstract class UiLayer<G, D>(
             beforePresent(graphics)
             backend.present(destination(graphics, current))
         }
+        val active = session
+        if (shown && active != null && !active.overlayOwnsPointer) {
+            applyMainCursor(graphics, active.cursor)
+        }
         overlayMetrics = current.takeIf { overlayPlacement != null }
         clock.presented()
         frameProfiler?.let(::profileResources)
@@ -524,6 +541,10 @@ abstract class UiLayer<G, D>(
         val placement = overlayPlacement ?: return
         beforePresent(graphics)
         overlayRenderer?.present(overlayDestination(graphics, current, placement))
+        val active = session
+        if (shown && active != null && active.overlayOwnsPointer) {
+            applyOverlayCursor(graphics, active.cursor)
+        }
     }
 
     /** Follows the window focus and flushes queued sounds; hosts call it every game tick. */

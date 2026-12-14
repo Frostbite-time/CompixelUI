@@ -44,6 +44,7 @@ import dev.compixel.ui.ore.internal.oreButtonContentColor
 import dev.compixel.ui.ore.internal.oreButtonIconShadowColor
 import dev.compixel.ui.ore.internal.oreButtonTextShadowColor
 import dev.compixel.ui.ore.internal.oreOutline
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.overlay.OreMenu
@@ -180,6 +181,7 @@ fun OreSplitButton(
                             onClick()
                             soundPlayer.play(sound)
                         }
+                        .orePointerCursor(enabled)
                         .padding(
                             top = 1.dp + if (primaryDepressed) ledge else 0.dp,
                             bottom = 1.dp + if (primaryDepressed) 0.dp else ledge,
@@ -220,6 +222,7 @@ fun OreSplitButton(
                             expanded = !expanded
                             soundPlayer.play(sound)
                         }
+                        .orePointerCursor(menuActive)
                         .padding(
                             top = 1.dp + if (menuDepressed) ledge else 0.dp,
                             bottom = 1.dp + if (menuDepressed) 0.dp else ledge,

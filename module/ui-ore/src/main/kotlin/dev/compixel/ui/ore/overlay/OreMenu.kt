@@ -69,6 +69,7 @@ import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.scroll.OreScrollbar
 import dev.compixel.ui.ore.theme.LocalOreContentColor
 import dev.compixel.ui.ore.theme.LocalOreIconShadowColor
@@ -395,6 +396,7 @@ private fun OreMenuRow(
                 }
             }
             .semantics { semanticsSelected = active }
+            .orePointerCursor(item.enabled)
             .clickable(interactions, indication = null, enabled = item.enabled, role = Role.Button) {
                 onClick()
                 soundPlayer.play(sound)

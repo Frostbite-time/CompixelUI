@@ -177,6 +177,14 @@ class UiSession(
     val textInputArea: TextInputArea?
         get() = if (closed.get()) null else bridge.textInputArea
 
+    /** Pointer cursor requested by the hovered or gesture-capturing Compose scene root. */
+    val cursor: UiCursor
+        get() = if (closed.get()) UiCursor.DEFAULT else bridge.cursor
+
+    /** True when an overlay layer owns pointer hover/capture or blocks input outside its bounds. */
+    internal val overlayOwnsPointer: Boolean
+        get() = !closed.get() && bridge.overlayOwnsPointer
+
     override fun close() {
         thread.check()
         if (closed.get()) return

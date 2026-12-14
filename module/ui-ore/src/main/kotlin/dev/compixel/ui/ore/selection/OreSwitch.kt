@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.internal.drawBeveledFace
 import dev.compixel.ui.ore.internal.drawKeycapBlock
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.OreColors
@@ -62,6 +63,7 @@ fun OreSwitch(
         modifier
             .size(metrics.switchWidth, metrics.switchHeight)
             .oreTrackPointerFocus(focusState)
+            .orePointerCursor(enabled)
             .toggleable(
                 checked,
                 interactions,

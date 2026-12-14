@@ -30,6 +30,7 @@ import dev.compixel.ui.ore.internal.oreButtonContentColor
 import dev.compixel.ui.ore.internal.oreButtonFrame
 import dev.compixel.ui.ore.internal.oreButtonIconShadowColor
 import dev.compixel.ui.ore.internal.oreButtonTextShadowColor
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.LocalOreContentColor
@@ -156,6 +157,7 @@ fun OreButton(
                     onClick()
                     soundPlayer.play(sound)
                 }
+                .orePointerCursor(enabled)
                 .padding(
                     top = 1.dp + if (depressed) ledge else 0.dp,
                     bottom = 1.dp + if (depressed) 0.dp else ledge,

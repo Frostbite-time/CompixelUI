@@ -26,6 +26,7 @@ import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreDisabledCasing
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.OreColors
@@ -63,7 +64,7 @@ fun OreRadioButton(
     val soundPlayer = LocalSoundPlayer.current
 
     Row(
-        modifier.heightIn(min = 16.dp).oreTrackPointerFocus(focusState).selectable(
+        modifier.heightIn(min = 16.dp).oreTrackPointerFocus(focusState).orePointerCursor(enabled).selectable(
             selected,
             interactions,
             indication = null,

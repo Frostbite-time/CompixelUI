@@ -337,6 +337,14 @@ private fun openPreview() {
                 isFocusable = true
                 background = Color(0x171B1D)
             }
+    var appliedCursor = UiCursor.DEFAULT
+    fun syncCursor() {
+        val next = session.cursor
+        if (next != appliedCursor) {
+            appliedCursor = next
+            panel.cursor = next.toAwtCursor()
+        }
+    }
     fun pointer(e: MouseEvent, action: PointerAction, scroll: Float = 0f) {
         if (action == PointerAction.PRESS) panel.requestFocusInWindow()
         session.pointer(
@@ -354,6 +362,7 @@ private fun openPreview() {
                 modifiers = e.modifiers(),
             )
         )
+        syncCursor()
     }
     panel.addMouseListener(
         object : MouseAdapter() {
@@ -406,6 +415,7 @@ private fun openPreview() {
                 }
                 panel.repaint()
             }
+            syncCursor()
         }
     window.addWindowFocusListener(
         object : WindowAdapter() {
@@ -415,6 +425,7 @@ private fun openPreview() {
 
             override fun windowLostFocus(e: WindowEvent) {
                 session.setFocused(false)
+                syncCursor()
             }
         }
     )
@@ -436,6 +447,22 @@ private fun openPreview() {
     timer.start()
     panel.requestFocusInWindow()
 }
+
+private fun UiCursor.toAwtCursor(): Cursor =
+    Cursor.getPredefinedCursor(
+        when (this) {
+            UiCursor.DEFAULT,
+            UiCursor.NOT_ALLOWED -> Cursor.DEFAULT_CURSOR
+            UiCursor.HAND -> Cursor.HAND_CURSOR
+            UiCursor.TEXT -> Cursor.TEXT_CURSOR
+            UiCursor.CROSSHAIR -> Cursor.CROSSHAIR_CURSOR
+            UiCursor.RESIZE_NS -> Cursor.N_RESIZE_CURSOR
+            UiCursor.RESIZE_EW -> Cursor.E_RESIZE_CURSOR
+            UiCursor.RESIZE_NWSE -> Cursor.NW_RESIZE_CURSOR
+            UiCursor.RESIZE_NESW -> Cursor.NE_RESIZE_CURSOR
+            UiCursor.RESIZE_ALL -> Cursor.MOVE_CURSOR
+        }
+    )
 
 private fun InputEvent.modifiers() = Modifiers(isShiftDown, isControlDown, isAltDown, isMetaDown)
 

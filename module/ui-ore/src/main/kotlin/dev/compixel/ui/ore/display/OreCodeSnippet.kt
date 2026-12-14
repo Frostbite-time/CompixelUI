@@ -43,6 +43,7 @@ import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.button.OreIconButton
 import dev.compixel.ui.ore.internal.oreFlatFrame
 import dev.compixel.ui.ore.internal.oreOutline
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.layout.OreSurface
@@ -158,6 +159,7 @@ fun OreCodeSnippet(
                             border = if (copied) colors[OreColors.success] else colors[OreColors.border],
                         )
                         .oreOutline(if (focusState.visible) colors[OreColors.focus] else null)
+                        .orePointerCursor()
                         .clickable(interactions, indication = null, role = Role.Button) {
                             performCopy(playSound = true)
                         }

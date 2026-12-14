@@ -105,6 +105,29 @@ enum class MouseButton {
     MIDDLE,
 }
 
+/**
+ * Standard mouse pointer shape requested by the UI while hovered or dragging. Hosts whose platform supports dynamic
+ * cursors (such as Minecraft 26.x and desktop previews) map these to native system cursors; hosts whose vanilla UI uses
+ * a fixed cursor ignore them.
+ */
+enum class UiCursor {
+    DEFAULT,
+    HAND,
+    TEXT,
+    CROSSHAIR,
+    RESIZE_NS,
+    RESIZE_EW,
+    RESIZE_NWSE,
+    RESIZE_NESW,
+    RESIZE_ALL,
+    NOT_ALLOWED,
+}
+
+/** Implemented by a Compose `PointerIcon` that carries an explicit [UiCursor]. */
+interface UiCursorCarrier {
+    val uiCursor: UiCursor
+}
+
 data class PointerInput(
     val action: PointerAction,
     val x: Float,

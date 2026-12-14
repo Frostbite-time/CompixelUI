@@ -30,6 +30,7 @@ import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreOutline
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.LocalOreContentColor
@@ -168,7 +169,12 @@ internal fun OreListItem(
             .then(if (interactive) Modifier.semantics { semanticsSelected = selected } else Modifier)
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(interactions, indication = null, enabled = enabled, role = Role.Button) {
+                    Modifier.orePointerCursor(enabled).clickable(
+                        interactions,
+                        indication = null,
+                        enabled = enabled,
+                        role = Role.Button,
+                    ) {
                         onClick()
                         soundPlayer.play(sound)
                     }

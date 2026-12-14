@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.internal.oreOutline
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.layout.OreDivider
@@ -576,6 +577,7 @@ private fun <T> TableHeaderCell(
                     Modifier.oreTrackPointerFocus(focusState)
                         .background(if (hovered) colors[OreColors.rowHover] else Color.Transparent)
                         .oreOutline(if (focusState.visible) colors[OreColors.focus] else null)
+                        .orePointerCursor()
                         .clickable(interactions, indication = null, role = Role.Button) {
                             onCycleSort()
                             soundPlayer.play(sound)

@@ -26,6 +26,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.disabled
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 import dev.compixel.platform.SoundSpec
+import dev.compixel.ui.UiCursors
 import dev.compixel.ui.ore.internal.drawKeycapBlock
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreDisabledCasing
@@ -123,6 +125,13 @@ fun OreSlider(
                 }
             }
             .hoverable(interactions, enabled)
+            .pointerHoverIcon(
+                when {
+                    !enabled -> UiCursors.NotAllowed
+                    dragging -> UiCursors.ResizeEW
+                    else -> UiCursors.Hand
+                }
+            )
             .pointerInput(enabled, valueRange, steps, thumbWidth) {
                 if (enabled)
                     awaitEachGesture {

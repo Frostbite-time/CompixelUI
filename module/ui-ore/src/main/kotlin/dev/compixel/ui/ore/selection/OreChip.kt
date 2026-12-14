@@ -41,6 +41,7 @@ import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreOutline
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.oreWellFrame
 import dev.compixel.ui.ore.internal.rememberOreFocusState
@@ -169,6 +170,7 @@ fun OreChip(
             }
             .oreOutline(if (focusState.visible && enabled) colors[OreColors.focus] else null)
             .semantics { semanticsSelected = selected }
+            .orePointerCursor(enabled)
             .clickable(interactions, indication = null, enabled = enabled, role = Role.Checkbox) {
                 onClick()
                 soundPlayer.play(sound)
@@ -230,6 +232,7 @@ fun OreChip(
             Box(
                 Modifier.size(10.dp)
                     .semantics { contentDescription = dismissLabel }
+                    .orePointerCursor(enabled)
                     .clickable(indication = null, interactionSource = null, enabled = enabled, role = Role.Button) {
                         onDismiss()
                         soundPlayer.play(sound)

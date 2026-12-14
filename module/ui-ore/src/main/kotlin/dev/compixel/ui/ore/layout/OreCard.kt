@@ -27,6 +27,7 @@ import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreDisabledCasing
 import dev.compixel.ui.ore.internal.oreOutline
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.theme.LocalOreContentColor
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreSounds
@@ -104,6 +105,7 @@ fun OreCard(
     val interactiveModifier =
         if (onClick != null)
             Modifier.semantics { if (selected) semanticsSelected = true }
+                .orePointerCursor(enabled)
                 .clickable(interactions, indication = null, enabled = enabled, role = Role.Button) {
                     onClick()
                     soundPlayer.play(sound)

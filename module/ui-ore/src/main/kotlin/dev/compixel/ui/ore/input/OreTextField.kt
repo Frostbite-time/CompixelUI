@@ -28,8 +28,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import dev.compixel.ui.UiCursors
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreWellFrame
@@ -92,6 +94,10 @@ fun OreTextField(
             modifier =
                 Modifier.fillMaxWidth()
                     .heightIn(min = metrics.fieldMinHeight)
+                    .pointerHoverIcon(
+                        if (enabled) UiCursors.Text else UiCursors.NotAllowed,
+                        overrideDescendants = !enabled,
+                    )
                     .oreWellFrame(
                         fill = fillColor,
                         shadow = shadowColor,

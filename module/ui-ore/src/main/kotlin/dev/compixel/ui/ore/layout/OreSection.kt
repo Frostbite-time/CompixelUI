@@ -31,6 +31,7 @@ import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreOutline
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.OreColors
@@ -97,6 +98,7 @@ fun OreSection(
                     }
                 }
                 .oreTrackPointerFocus(focusState)
+                .orePointerCursor()
                 .clickable(interactions, indication = null, role = Role.Button) {
                     onExpandedChange(!expanded)
                     soundPlayer.play(sound)

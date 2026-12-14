@@ -57,6 +57,7 @@ import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreOutline
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.layout.OreSurface
 import dev.compixel.ui.ore.layout.OreSurfaceStyle
 import dev.compixel.ui.ore.scroll.OreScrollbar
@@ -282,6 +283,7 @@ fun OreTreeView(
                                 contentDescription = node.label
                                 semanticsSelected = isSelected
                             }
+                            .orePointerCursor(rowEnabled)
                             .clickable(interactions, indication = null, enabled = rowEnabled, role = Role.Button) {
                                 pointerDriven = true
                                 focus.requestFocus()
@@ -301,6 +303,7 @@ fun OreTreeView(
                         if (!isLeaf) {
                             Box(
                                 Modifier.size(10.dp)
+                                    .orePointerCursor(rowEnabled)
                                     .clickable(
                                         indication = null,
                                         interactionSource = null,

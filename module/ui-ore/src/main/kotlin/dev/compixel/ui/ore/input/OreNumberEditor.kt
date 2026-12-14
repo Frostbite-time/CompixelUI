@@ -51,6 +51,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
+import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -59,11 +60,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import dev.compixel.platform.SoundSpec
+import dev.compixel.ui.UiCursors
 import dev.compixel.ui.isCtrlOrCmdPressed
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreDisabled
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreWellFrame
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreSounds
@@ -195,6 +198,10 @@ internal fun <T : Any> OreNumberEditor(
                 modifier =
                     Modifier.weight(1f)
                         .fillMaxHeight()
+                        .pointerHoverIcon(
+                            if (enabled) UiCursors.Text else UiCursors.NotAllowed,
+                            overrideDescendants = !enabled,
+                        )
                         .onFocusChanged {
                             if (focused && !it.isFocused) commit(resetInvalid = true)
                             focused = it.isFocused
@@ -312,6 +319,7 @@ private fun WellStepperButton(
                 drawRect(seam, Offset(x, 0f), Size(px, size.height))
             }
             .semantics { this.contentDescription = contentDescription }
+            .orePointerCursor(enabled)
             .clickable(interactions, indication = null, enabled = enabled, role = Role.Button) {
                 onClick()
                 soundPlayer.play(sound)

@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import dev.compixel.platform.SoundSpec
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreOutline
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.layout.OreVerticalDivider
@@ -134,6 +135,7 @@ fun OreNavigationRailItem(
                     contentDescription = label
                     semanticsSelected = selected
                 }
+                .orePointerCursor(enabled)
                 .clickable(interactions, indication = null, enabled = enabled, role = Role.Tab) {
                     onClick()
                     soundPlayer.play(sound)

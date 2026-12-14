@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.navigationevent.NavigationEventInput
 import dev.compixel.platform.*
 import dev.compixel.render.RecordedFrame
+import java.awt.Cursor as AwtCursor
 import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
 import java.util.concurrent.atomic.AtomicBoolean
@@ -80,7 +81,7 @@ class SceneBridge(
             { (it as Job).cancel() },
         )
 
-    private fun platform(textInput: SessionTextInput): PlatformContext =
+    private fun platform(textInput: SessionTextInput, onCursor: (UiCursor) -> Unit): PlatformContext =
         object : PlatformContext.Empty() {
             override val windowInfo: WindowInfo = info
             override val isWindowTransparent = true
@@ -93,6 +94,10 @@ class SceneBridge(
 
                     override fun onRootForTestDisposed(root: PlatformRootForTest) = Unit
                 }
+
+            override fun setPointerIcon(pointerIcon: PointerIcon) {
+                onCursor(resolveUiCursor(pointerIcon))
+            }
 
             override suspend fun startInputMethod(request: PlatformTextInputMethodRequest): Nothing {
                 textInput.startRequest(request)
@@ -229,6 +234,14 @@ class SceneBridge(
             checkOpen()
             return info.isWindowFocused && scene.hasFocus
         }
+
+    /** Cursor shape requested by the currently hovered or captured Compose scene root. */
+    val cursor: UiCursor
+        get() = if (closed || !info.isWindowFocused) UiCursor.DEFAULT else scene.cursor
+
+    /** True when an overlay layer owns pointer hover/capture or blocks input outside its bounds. */
+    val overlayOwnsPointer: Boolean
+        get() = !closed && info.isWindowFocused && scene.overlayOwnsPointer
 
     /** A native control took keyboard focus. Keep the window, scene lifecycle and pointer gestures active. */
     fun releaseKeyboardFocus() = running {
@@ -695,3 +708,28 @@ internal fun UiKey.composeKey(): Key =
         UiKey.MENU -> Key.Menu
         UiKey.UNKNOWN -> Key.Unknown
     }
+
+private val awtPointerIconMap: Map<PointerIcon, UiCursor> by lazy {
+    mapOf(
+        PointerIcon(AwtCursor.getPredefinedCursor(AwtCursor.N_RESIZE_CURSOR)) to UiCursor.RESIZE_NS,
+        PointerIcon(AwtCursor.getPredefinedCursor(AwtCursor.S_RESIZE_CURSOR)) to UiCursor.RESIZE_NS,
+        PointerIcon(AwtCursor.getPredefinedCursor(AwtCursor.E_RESIZE_CURSOR)) to UiCursor.RESIZE_EW,
+        PointerIcon(AwtCursor.getPredefinedCursor(AwtCursor.W_RESIZE_CURSOR)) to UiCursor.RESIZE_EW,
+        PointerIcon(AwtCursor.getPredefinedCursor(AwtCursor.MOVE_CURSOR)) to UiCursor.RESIZE_ALL,
+        PointerIcon(AwtCursor.getPredefinedCursor(AwtCursor.NW_RESIZE_CURSOR)) to UiCursor.RESIZE_NWSE,
+        PointerIcon(AwtCursor.getPredefinedCursor(AwtCursor.SE_RESIZE_CURSOR)) to UiCursor.RESIZE_NWSE,
+        PointerIcon(AwtCursor.getPredefinedCursor(AwtCursor.NE_RESIZE_CURSOR)) to UiCursor.RESIZE_NESW,
+        PointerIcon(AwtCursor.getPredefinedCursor(AwtCursor.SW_RESIZE_CURSOR)) to UiCursor.RESIZE_NESW,
+    )
+}
+
+private fun resolveUiCursor(icon: PointerIcon): UiCursor {
+    if (icon is UiCursorCarrier) return icon.uiCursor
+    return when (icon) {
+        PointerIcon.Default -> UiCursor.DEFAULT
+        PointerIcon.Hand -> UiCursor.HAND
+        PointerIcon.Text -> UiCursor.TEXT
+        PointerIcon.Crosshair -> UiCursor.CROSSHAIR
+        else -> awtPointerIconMap[icon] ?: UiCursor.DEFAULT
+    }
+}

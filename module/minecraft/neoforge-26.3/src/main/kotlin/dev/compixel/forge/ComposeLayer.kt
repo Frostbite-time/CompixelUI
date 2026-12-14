@@ -4,6 +4,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import com.mojang.blaze3d.platform.InputConstants
+import com.mojang.blaze3d.platform.cursor.CursorType
+import com.mojang.blaze3d.platform.cursor.CursorTypes
 import com.mojang.logging.LogUtils
 import dev.compixel.bridge.NativeImageMailbox
 import dev.compixel.forge.drawing.*
@@ -36,6 +38,7 @@ import dev.compixel.host.UiStateBinding
 import dev.compixel.platform.KeyInput
 import dev.compixel.platform.Modifiers
 import dev.compixel.platform.SoundSpec
+import dev.compixel.platform.UiCursor
 import dev.compixel.render.FramePlacement
 import dev.compixel.render.NativeImageStatistics
 import dev.compixel.render.RenderBackend
@@ -52,6 +55,7 @@ import net.minecraft.client.gui.screens.Screen
 import net.minecraft.client.input.CharacterEvent
 import net.minecraft.client.input.KeyEvent
 import net.minecraft.client.input.PreeditEvent // IME
+import org.lwjgl.sdl.SDLMouse
 
 /**
  * The shared [UiLayer] on Minecraft: the window, clipboard, click sound, item icons, tooltips and native drawings, and
@@ -208,6 +212,18 @@ internal class ComposeLayer(
     override fun destination(graphics: GuiGraphicsExtractor, metrics: ScreenMetrics) =
         ScreenRenderDestination(graphics, metrics)
 
+    override fun applyMainCursor(graphics: GuiGraphicsExtractor, cursor: UiCursor) {
+        if (separateOverlays && cursor != UiCursor.DEFAULT) {
+            graphics.requestCursor(cursor.toMinecraftCursor())
+        }
+    }
+
+    override fun applyOverlayCursor(graphics: GuiGraphicsExtractor, cursor: UiCursor) {
+        if (separateOverlays) {
+            graphics.requestCursor(cursor.toMinecraftCursor())
+        }
+    }
+
     @Composable
     override fun ProvideContent(content: @Composable () -> Unit) {
         CompositionLocalProvider(
@@ -257,3 +273,25 @@ internal class ComposeLayer(
     /** IME: the input method's composition for the focused text field; see [MinecraftTextInput]. */
     fun preedit(event: PreeditEvent?): Boolean = textInput.preedit(session, event) // IME
 }
+
+private val resizeNwseCursor: CursorType by lazy {
+    CursorType.createStandardCursor(SDLMouse.SDL_SYSTEM_CURSOR_NWSE_RESIZE, "resize_nwse", CursorTypes.RESIZE_ALL)
+}
+
+private val resizeNeswCursor: CursorType by lazy {
+    CursorType.createStandardCursor(SDLMouse.SDL_SYSTEM_CURSOR_NESW_RESIZE, "resize_nesw", CursorTypes.RESIZE_ALL)
+}
+
+private fun UiCursor.toMinecraftCursor(): CursorType =
+    when (this) {
+        UiCursor.DEFAULT -> CursorType.DEFAULT
+        UiCursor.HAND -> CursorTypes.POINTING_HAND
+        UiCursor.TEXT -> CursorTypes.IBEAM
+        UiCursor.CROSSHAIR -> CursorTypes.CROSSHAIR
+        UiCursor.RESIZE_NS -> CursorTypes.RESIZE_NS
+        UiCursor.RESIZE_EW -> CursorTypes.RESIZE_EW
+        UiCursor.RESIZE_NWSE -> resizeNwseCursor
+        UiCursor.RESIZE_NESW -> resizeNeswCursor
+        UiCursor.RESIZE_ALL -> CursorTypes.RESIZE_ALL
+        UiCursor.NOT_ALLOWED -> CursorTypes.NOT_ALLOWED
+    }

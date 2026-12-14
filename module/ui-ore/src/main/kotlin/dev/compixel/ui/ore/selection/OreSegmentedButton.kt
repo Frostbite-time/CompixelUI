@@ -38,6 +38,7 @@ import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.drawBeveledFace
 import dev.compixel.ui.ore.internal.oreDisabled
 import dev.compixel.ui.ore.internal.oreOutline
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.oreWellFrame
 import dev.compixel.ui.ore.internal.rememberOreFocusState
@@ -167,6 +168,7 @@ fun OreSegmentedButton(
                         }
                     }
                     .oreOutline(if (focusState.visible && active) colors[OreColors.focus] else null)
+                    .orePointerCursor(active)
                     .selectable(selected, interactions, indication = null, enabled = active, role = Role.RadioButton) {
                         choose(index, fromPointer = focusState.pointerDriven)
                     }

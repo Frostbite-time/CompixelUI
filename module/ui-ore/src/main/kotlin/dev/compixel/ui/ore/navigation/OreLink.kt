@@ -24,6 +24,7 @@ import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
 import dev.compixel.ui.ore.internal.oreOutline
+import dev.compixel.ui.ore.internal.orePointerCursor
 import dev.compixel.ui.ore.internal.oreTrackPointerFocus
 import dev.compixel.ui.ore.internal.rememberOreFocusState
 import dev.compixel.ui.ore.theme.LocalOreContentColor
@@ -72,6 +73,7 @@ fun OreLink(
         modifier
             .oreTrackPointerFocus(focusState)
             .oreOutline(if (focusState.visible && enabled) colors[OreColors.focus] else null)
+            .orePointerCursor(enabled)
             .clickable(interactions, indication = null, enabled = enabled, role = Role.Button) {
                 onClick()
                 soundPlayer.play(sound)
