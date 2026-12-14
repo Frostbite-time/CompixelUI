@@ -36,6 +36,7 @@ internal object ClientBootstrap {
         NeoForge.EVENT_BUS.addListener(::tick)
         NeoForge.EVENT_BUS.addListener(::leaveWorld)
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ::prepareScreen)
+        NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ::renderScreenOverlay)
         // The warm-up takes one step in each frame a screen draws; in the world, the exit layer gives it its frames.
         NeoForge.EVENT_BUS.addListener(::warmUp)
         modEventBus.addListener(::registerReloadListeners)
@@ -63,6 +64,14 @@ internal object ClientBootstrap {
         when (val screen = event.screen) {
             is ComposeScreen -> screen.prepareFrame(event.guiGraphics)
             is ComposeInventoryScreen<*> -> screen.prepareFrame(event.guiGraphics)
+        }
+    }
+
+    // Submit after other screen overlays, once the screen's own contents have been presented.
+    private fun renderScreenOverlay(event: ScreenEvent.Render.Post) {
+        when (val screen = event.screen) {
+            is ComposeScreen -> screen.renderOverlay(event.guiGraphics)
+            is ComposeInventoryScreen<*> -> screen.renderOverlay(event.guiGraphics)
         }
     }
 

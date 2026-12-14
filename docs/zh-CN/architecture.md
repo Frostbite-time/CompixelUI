@@ -68,7 +68,9 @@ flowchart LR
 4. **录制与合成**：仅在画面变化时重新录制 `RecordedFrame` 并光栅化；呈现阶段在 Minecraft 自身图形上下文中合成（OpenGL 恢复原版状态，Vulkan 复用游戏设备与队列）。容器界面在原生背景与槽位钩子运行前同步槽位坐标。
 5. **事件收尾**：同步输入法选区（26.x）、去重播放音效、执行 `gameThread.post` 队列与延迟的关闭/外链请求。
 
-`ComposeScreen`、`ComposeMenuScreen` 和 `ComposeInventoryScreen` 在 `ScreenEvent.Render.Pre` 中准备当前帧，避免界面绘制期间的动画影响原生图像缓存。屏幕仍按原有绘制顺序呈现这一帧。直接调用绘制方法、跳过该事件时，屏幕会按需准备。HUD 在自身的图层回调中准备并呈现，即使没有打开屏幕也能正常绘制。
+`ComposeScreen`、`ComposeMenuScreen` 和 `ComposeInventoryScreen` 在 `ScreenEvent.Render.Pre` 中准备当前帧，避免界面动画影响原生图像缓存。主界面按正常顺序绘制。标准 Compose `Popup` 和 `Dialog` 的内容共用一张按需分配的浮层纹理，在 `ScreenEvent.Render.Post` 的 `LOWEST` 优先级提交。直接调用屏幕绘制方法时会按需准备主界面，浮层呈现依赖后置事件。
+
+所有宿主都通过 `PlatformLayersComposeScene` 管理主界面和浮层，各场景共享帧时钟。屏幕分别缓存主界面和浮层，按浮层边界的并集加上阴影留白分档分配纹理。弹窗遮罩只压暗下方已有的 UI 像素。HUD 和桌面预览将所有场景一起录制，在自己的绘制回调中呈现。
 
 Compose 录制的帧持有对离屏 GPU 图像的引用，渲染器会等待所有引用释放后再销毁底层纹理。
 

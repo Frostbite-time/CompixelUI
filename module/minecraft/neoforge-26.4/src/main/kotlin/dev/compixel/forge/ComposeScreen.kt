@@ -123,6 +123,8 @@ abstract class ComposeScreen(
         layer.open(width, height)
     }
 
+    internal fun renderOverlay(graphics: GuiGraphicsExtractor) = layer.renderOverlay(graphics)
+
     internal fun prepareFrame() = layer.prepare(width, height)
 
     // Compose supplies the backdrop, as on 1.20.1/1.21.1: skip the vanilla panorama, blur and

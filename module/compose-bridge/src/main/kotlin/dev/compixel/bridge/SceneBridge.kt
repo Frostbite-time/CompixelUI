@@ -14,18 +14,15 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect as LayoutRect
-import androidx.compose.ui.graphics.asComposeCanvas
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.platform.*
-import androidx.compose.ui.scene.CanvasLayersComposeScene
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.navigationevent.NavigationEventInput
 import dev.compixel.platform.*
 import dev.compixel.render.RecordedFrame
@@ -41,8 +38,6 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import org.jetbrains.skia.PictureRecorder
-import org.jetbrains.skia.Rect
 
 /**
  * A Compose scene on its host's [UiThread]: every member belongs to that thread, and so do the scene's composition,
@@ -65,7 +60,9 @@ class SceneBridge(
     private var seenHotReloadGeneration: String? = System.getProperty(HOTSWAP_GENERATION_PROPERTY)
     private var hotReloadRevision by mutableLongStateOf(0L)
     private val buttons = mutableSetOf<MouseButton>()
-    private val textInput = SessionTextInput()
+    private val textInput
+        get() = scene.textInput
+
     private val info = SessionWindowInfo(viewport)
     private val owners = DefaultArchitectureComponentsOwner(enforceMainThread = false)
     private val backInput = SessionBackInput()
@@ -82,7 +79,8 @@ class SceneBridge(
             },
             { (it as Job).cancel() },
         )
-    private val platform =
+
+    private fun platform(textInput: SessionTextInput): PlatformContext =
         object : PlatformContext.Empty() {
             override val windowInfo: WindowInfo = info
             override val isWindowTransparent = true
@@ -105,16 +103,16 @@ class SceneBridge(
                 }
             }
         }
+
     private val recomposer = FrameRecomposer(dispatcher) { dirty.set(true) }
     private val scene = run {
         registerSkikoComposeImplementation()
-        CanvasLayersComposeScene(
-            frameRecomposer = recomposer,
-            density = Density(viewport.density),
-            size = IntSize(viewport.width, viewport.height),
-            platformContext = platform,
-            invalidateLayout = { dirty.set(true) },
-            invalidateDraw = { dirty.set(true) },
+        LayeredSceneHost(
+            recomposer = recomposer,
+            platform = ::platform,
+            initialDensity = Density(viewport.density),
+            initialSize = IntSize(viewport.width, viewport.height),
+            onDirty = { dirty.set(true) },
         )
     }
     private val clipboardManager =
@@ -191,22 +189,21 @@ class SceneBridge(
         if (viewport.density != this.viewport.density) densityChanged = true
         this.viewport = viewport
         info.containerSize = IntSize(viewport.width, viewport.height)
-        scene.density = Density(viewport.density)
-        scene.size = IntSize(viewport.width, viewport.height)
+        scene.resize(Density(viewport.density), IntSize(viewport.width, viewport.height))
         settleLayout = true
         dirty.set(true)
     }
 
     fun configure(rtl: Boolean, layoutBounds: Boolean) {
         checkOpen()
-        scene.layoutDirection = if (rtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-        scene.showLayoutBounds = layoutBounds
+        scene.configure(rtl, layoutBounds)
         dirty.set(true)
     }
 
     /** Makes the next [update] and [record] run even when nothing in the scene changed. */
     fun invalidate() {
         checkOpen()
+        scene.invalidateAll()
         dirty.set(true)
     }
 
@@ -230,15 +227,14 @@ class SceneBridge(
     val hasKeyboardFocus: Boolean
         get() {
             checkOpen()
-            return info.isWindowFocused && scene.focusManager.hasFocus
+            return info.isWindowFocused && scene.hasFocus
         }
 
     /** A native control took keyboard focus. Keep the window, scene lifecycle and pointer gestures active. */
     fun releaseKeyboardFocus() = running {
         if (!hasKeyboardFocus) return@running
         textInput.setComposing(null)
-        scene.focusManager.releaseFocus()
-        textInput.stopInput()
+        scene.releaseFocus()
     }
 
     fun setFocused(focused: Boolean) = running {
@@ -250,8 +246,7 @@ class SceneBridge(
             textInput.setComposing(null)
             buttons.clear()
             scene.cancelPointerInput()
-            scene.focusManager.releaseFocus()
-            textInput.stopInput()
+            scene.releaseFocus()
         }
         owners.setLifecycleState(
             if (focused) androidx.lifecycle.Lifecycle.State.RESUMED else androidx.lifecycle.Lifecycle.State.STARTED
@@ -305,17 +300,26 @@ class SceneBridge(
         true
     }
 
-    /** Draws the scene into a picture when [update] or an invalidation changed what it shows; null otherwise. */
+    /**
+     * Draws the scene into a single combined picture when [update] or an invalidation changed what it shows; null
+     * otherwise.
+     */
     fun record(): RecordedFrame? = running {
         checkOpen()
-        // The drawing below includes everything that invalidated it so far.
-        if (!dirty.getAndSet(false) && !scene.hasPendingDraw) return@running null
-        if (scene.hasPendingMeasureOrLayout) scene.measureAndLayout()
-        PictureRecorder().use { recorder ->
-            val canvas = recorder.beginRecording(Rect.makeWH(viewport.width.toFloat(), viewport.height.toFloat()))
-            scene.draw(canvas.asComposeCanvas())
-            RecordedFrame(++generation, viewport, recorder.finishRecordingAsPicture())
-        }
+        val forced = dirty.getAndSet(false)
+        scene.recordCombined(viewport, force = forced) { ++generation }
+    }
+
+    /**
+     * Draws main and overlay planes independently into [RecordedLayers].
+     *
+     * Each plane is only recorded when dirty; when no overlay layers exist, [RecordedLayers.hasOverlay] is false and no
+     * overlay [PictureRecorder] is allocated.
+     */
+    fun recordLayers(forceMain: Boolean = false, forceOverlay: Boolean = false): RecordedLayers = running {
+        checkOpen()
+        dirty.set(false)
+        scene.recordSplit(viewport, forceMain = forceMain, forceOverlay = forceOverlay) { ++generation }
     }
 
     fun pointer(event: PointerInput): Boolean = running {
@@ -391,9 +395,7 @@ class SceneBridge(
         if (consumed) return@running true
         if (event.pressed && event.key == UiKey.ESCAPE && backInput.back()) return@running true
         if (event.pressed && event.key == UiKey.TAB) {
-            return@running scene.focusManager.takeFocus(
-                if (event.modifiers.shift) FocusDirection.Previous else FocusDirection.Next
-            )
+            return@running scene.takeFocus(if (event.modifiers.shift) FocusDirection.Previous else FocusDirection.Next)
         }
         false
     }
@@ -499,7 +501,7 @@ private class SessionWindowInfo(viewport: Viewport) : WindowInfo {
 }
 
 /** Text input for the focused field, through a method request or the legacy service. */
-private class SessionTextInput : PlatformTextInputService {
+internal class SessionTextInput : PlatformTextInputService {
     private var request: PlatformTextInputMethodRequest? = null
     private var edit: ((List<EditCommand>) -> Unit)? = null
     // The legacy service is told the value and caret; a request is asked for them.

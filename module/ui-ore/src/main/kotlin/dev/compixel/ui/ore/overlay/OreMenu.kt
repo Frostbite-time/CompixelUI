@@ -139,7 +139,6 @@ fun OreMenu(
     val shadowPadPx = with(density) { shadowPad.roundToPx() }
     val position = remember(point, gap, shadowPadPx) { OrePopupPosition(point, gap, shadowPadPx) }
     val soundPlayer = LocalSoundPlayer.current
-    val focus = remember { FocusRequester() }
     val list = rememberLazyListState()
     val showScrollbar by remember { derivedStateOf { list.canScrollForward || list.canScrollBackward } }
     val scope = rememberCoroutineScope()
@@ -177,7 +176,6 @@ fun OreMenu(
     LaunchedEffect(items.map { it.id to it.enabled }) {
         if (activeId != null && active < 0) activeId = null
     }
-    LaunchedEffect(Unit) { focus.requestFocus() }
     LaunchedEffect(window.isWindowFocused) { if (!window.isWindowFocused) onDismissRequest() }
 
     fun activate(index: Int, keyboard: Boolean = false) {
@@ -188,6 +186,9 @@ fun OreMenu(
     }
 
     Popup(position, onDismissRequest, properties = PopupProperties(focusable = true)) {
+        // Request focus only after the popup's own composition has attached the menu.
+        val focus = remember { FocusRequester() }
+        LaunchedEffect(Unit) { focus.requestFocus() }
         Box(Modifier.padding(shadowPad)) {
             Box(
                 modifier

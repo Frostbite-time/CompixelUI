@@ -27,6 +27,7 @@ New to CompixelUI? Start with **Getting started**, then pick the guides you need
 | --- | --- | --- |
 | `ItemIcon`, native tooltips, `NativeDrawing` (3D entities) & atlas tuning · 物品图标、原版提示、任意原生绘制与缓存调优 | [Items and native drawing](en/items.md) | [物品与原生绘制](zh-CN/items.md) |
 | Container screens, `OreSlotGroup`, slotless menus, gestures & transfer routes · 容器界面、槽位组、无槽位菜单与快捷转移路由 | [Container screens](en/inventory.md) | [容器界面](zh-CN/inventory.md) |
+| Render any component on the screen overlay layer via Compose `Popup` & `Dialog` · 用标准 `Popup` / `Dialog` 将任意组件渲染到屏幕浮层 | [Custom overlays](en/overlays.md) | [自定义浮层](zh-CN/overlays.md) |
 | Enter/exit animations, nested transitions & suspended overlays · 进出场动画、子元素过渡与覆盖界面行为 | [Screen transitions](en/transitions.md) | [进出场动画](zh-CN/transitions.md) |
 | Compose HUD layers over the game view · 游戏画面上的 Compose HUD 层 | [HUD layers](en/hud.md) | [HUD 层](zh-CN/hud.md) |
 | Server-authoritative state sync, `SyncMap` deltas & typed client actions · 服务端状态同步、增量映射与客户端请求 | [Menu synchronization](en/menu-sync.md) | [菜单同步](zh-CN/menu-sync.md) |

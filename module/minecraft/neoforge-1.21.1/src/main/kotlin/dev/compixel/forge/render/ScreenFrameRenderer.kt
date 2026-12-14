@@ -16,7 +16,11 @@ import net.minecraft.resources.ResourceLocation
 import org.jetbrains.skia.Image
 import org.lwjgl.opengl.GL33C.*
 
-internal data class ScreenRenderDestination(val graphics: GuiGraphics, val metrics: ScreenMetrics)
+internal data class ScreenRenderDestination(
+    val graphics: GuiGraphics,
+    val metrics: ScreenMetrics,
+    val placement: FramePlacement? = null,
+)
 
 internal interface ScreenFrameRenderer : FrameRenderer<ScreenRenderDestination> {
     val profiler: UiFrameProfiler?
@@ -60,6 +64,7 @@ private class GlScreenFrameRenderer(override val profiler: UiFrameProfiler?) : S
                 glGetInteger(GL_DRAW_FRAMEBUFFER_BINDING),
                 metrics.framebufferWidth,
                 metrics.framebufferHeight,
+                destination.placement,
             )
         )
     }
@@ -152,19 +157,22 @@ private class CpuScreenFrameRenderer(override val profiler: UiFrameProfiler?) : 
         RenderSystem.enableBlend()
         RenderSystem.defaultBlendFunc()
         try {
+            val p = destination.placement
+            val w = p?.contentWidth ?: metrics.framebufferWidth
+            val h = p?.contentHeight ?: metrics.framebufferHeight
             withFramebufferPixels(graphics.pose(), metrics) {
                 graphics.blit(
                     textureId,
-                    0,
-                    0,
-                    metrics.framebufferWidth,
-                    metrics.framebufferHeight,
+                    p?.x ?: 0,
+                    p?.y ?: 0,
+                    w,
+                    h,
                     0f,
                     0f,
-                    metrics.framebufferWidth,
-                    metrics.framebufferHeight,
-                    metrics.framebufferWidth,
-                    metrics.framebufferHeight,
+                    w,
+                    h,
+                    p?.surfaceWidth ?: metrics.framebufferWidth,
+                    p?.surfaceHeight ?: metrics.framebufferHeight,
                 )
             }
             graphics.flush()

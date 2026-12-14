@@ -175,4 +175,4 @@ Players installing your mod also need the **CompixelUI** release matching their 
 - [Ore UI](ore-ui.md): full component library and F8 showcase
 - [Color schemes](themes/colors.md) · [Sound schemes](themes/sounds.md): theme system and resource-pack customization
 - [Items and native drawing](items.md) · [Images, icons and fonts](resources.md): item icons, 3D native drawing, SVGs and fonts
-- [Container screens](inventory.md) · [Screen transitions](transitions.md) · [HUD layers](hud.md) · [Menu synchronization](menu-sync.md)
+- [Container screens](inventory.md) · [Custom overlays](overlays.md) · [Screen transitions](transitions.md) · [HUD layers](hud.md) · [Menu synchronization](menu-sync.md)

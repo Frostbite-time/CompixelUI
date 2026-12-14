@@ -8,11 +8,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import dev.compixel.platform.*
 import dev.compixel.platform.Modifiers
 import dev.compixel.platform.MouseButton
@@ -172,6 +175,34 @@ class OreInputAndFieldTest {
                 fixture.frame()
                 fixture.click("other")
                 assertEquals(10, value.intValue)
+            }
+    }
+
+    @Test
+    fun `a modal popup suspends the underlying field text session and restores it on close`() {
+        val value = mutableStateOf("")
+        val show = mutableStateOf(false)
+        ColumnFixture { bound ->
+            OreTextField(value.value, { value.value = it }, bound("field").width(300.dp))
+            if (show.value)
+                Popup(properties = PopupProperties(focusable = true)) {
+                    Box(Modifier.size(60.dp))
+                }
+        }
+            .use { fixture ->
+                fixture.click("field")
+                assertTrue(fixture.session.commitText("a"))
+                fixture.frame()
+                show.value = true
+                fixture.frame()
+                assertFalse(fixture.session.hasTextInputFocus)
+                assertFalse(fixture.session.commitText("b"))
+                show.value = false
+                fixture.frame()
+                assertTrue(fixture.session.hasTextInputFocus)
+                assertTrue(fixture.session.commitText("c"))
+                fixture.frame()
+                assertEquals("ac", value.value)
             }
     }
 

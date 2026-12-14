@@ -64,7 +64,7 @@ Whether the player presses Esc, your UI calls `requestClose()`, or the server cl
 
 ## Sync custom popups & dialogs
 
-`Popup` and `Dialog` render on separate layers outside the transition modifier. Read `LocalOverlayVisibility` inside `ScreenTransition` to fade them smoothly along with the screen:
+`Popup` and `Dialog` render on the separate [overlay layer](overlays.md) outside the transition modifier. Read `LocalOverlayVisibility` inside `ScreenTransition` to fade them smoothly along with the screen:
 
 ```kotlin
 import androidx.compose.ui.graphics.graphicsLayer

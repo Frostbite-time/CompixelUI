@@ -189,6 +189,8 @@ Box(Modifier.fillMaxSize()) {
 
 Use `OreDialog` for modal confirmations. Wrapping a screen in `ProvideConfirmUriHandler` makes every `OreLink` prompt with `OreConfirmLinkDialog` before opening the browser via Minecraft's URI opener (`Util.getPlatform().openUri` on 1.20.1–26.2, `Blaze3D.openUri` on 26.3+; only `http`/`https` allowed by default). Override `openUri(uri: String)` on `ComposeScreen` for custom handling.
 
+To build custom overlays or dialogs without `ui-ore`, see [Custom overlays](overlays.md).
+
 ## Data tables, trees & lists
 
 ![Data table with search bar, column sorting, multi-select batch bar and pagination](../assets/ore-data-en.png)

@@ -1,6 +1,7 @@
 package dev.compixel.forge.render
 
 import dev.compixel.host.ScreenMetrics
+import dev.compixel.render.FramePlacement
 import kotlin.test.*
 import net.minecraft.client.gui.navigation.ScreenRectangle
 import net.minecraft.client.gui.render.TextureSetup
@@ -89,5 +90,58 @@ class FramePresentationTest {
         assertEquals(1f, upright.v1())
         assertEquals(1f, flipped.v0())
         assertEquals(0f, flipped.v1())
+    }
+
+    @Test
+    fun `partial overlay placement crops UVs cleanly for both Vulkan and OpenGL orientations`() {
+        val metrics = ScreenMetrics(1920, 1080, 960, 540, 2f, 1f)
+        val placement =
+            FramePlacement(
+                x = 576,
+                y = 276,
+                contentWidth = 180,
+                contentHeight = 100,
+                surfaceWidth = 256,
+                surfaceHeight = 128,
+            )
+        val upright =
+            frameBlitRenderState(
+                metrics,
+                Matrix3x2f(),
+                RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
+                TextureSetup.noTexture(),
+                null,
+                flipY = false,
+                placement = placement,
+            )
+        val flipped =
+            frameBlitRenderState(
+                metrics,
+                Matrix3x2f(),
+                RenderPipelines.GUI_TEXTURED_PREMULTIPLIED_ALPHA,
+                TextureSetup.noTexture(),
+                null,
+                flipY = true,
+                placement = placement,
+            )
+
+        assertEquals(576, upright.x0())
+        assertEquals(276, upright.y0())
+        assertEquals(576 + 180, upright.x1())
+        assertEquals(276 + 100, upright.y1())
+        assertEquals(0f, upright.u0())
+        assertEquals(180f / 256f, upright.u1(), 1e-6f)
+        assertEquals(0f, upright.v0())
+        assertEquals(100f / 128f, upright.v1(), 1e-6f)
+
+        // OpenGL (BOTTOM_LEFT): top of Skia content sits at v=1.0, bottom at v=1.0 - contentH/surfaceH
+        assertEquals(upright.x0(), flipped.x0())
+        assertEquals(upright.y0(), flipped.y0())
+        assertEquals(upright.x1(), flipped.x1())
+        assertEquals(upright.y1(), flipped.y1())
+        assertEquals(0f, flipped.u0())
+        assertEquals(180f / 256f, flipped.u1(), 1e-6f)
+        assertEquals(1f, flipped.v0(), 1e-6f)
+        assertEquals(1f - 100f / 128f, flipped.v1(), 1e-6f)
     }
 }

@@ -64,7 +64,7 @@ ScreenTransition(enter = fadeIn(), exit = fadeOut()) {
 
 ## 同步自定义弹出层
 
-`Popup` 与 `Dialog` 位于独立图层，过渡修饰符不会直接作用于它们。在 `ScreenTransition` 内读取 `LocalOverlayVisibility`，即可让弹出层随界面一起淡入淡出：
+`Popup` 与 `Dialog` 位于独立[浮层层](overlays.md)，过渡修饰符不会直接作用于它们。在 `ScreenTransition` 内读取 `LocalOverlayVisibility`，即可让弹出层随界面一起淡入淡出：
 
 ```kotlin
 import androidx.compose.ui.graphics.graphicsLayer

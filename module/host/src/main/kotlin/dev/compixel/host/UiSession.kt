@@ -1,6 +1,7 @@
 package dev.compixel.host
 
 import androidx.compose.runtime.Composable
+import dev.compixel.bridge.RecordedLayers
 import dev.compixel.bridge.SceneBridge
 import dev.compixel.platform.*
 import dev.compixel.render.RecordedFrame
@@ -87,10 +88,16 @@ class UiSession(
         return bridge.update(timeNanos)
     }
 
-    /** Draws the content into a frame when it changed since the last one; null otherwise. */
+    /** Draws the content into a single combined frame when it changed since the last one; null otherwise. */
     fun record(): RecordedFrame? {
         checkOpen()
         return bridge.record()
+    }
+
+    /** Draws main and overlay planes independently into [RecordedLayers]. */
+    fun recordLayers(forceMain: Boolean = false, forceOverlay: Boolean = false): RecordedLayers {
+        checkOpen()
+        return bridge.recordLayers(forceMain = forceMain, forceOverlay = forceOverlay)
     }
 
     fun resize(viewport: Viewport) {

@@ -1,0 +1,104 @@
+# 自定义浮层
+
+[English](../en/overlays.md) · [全部指南](../README.md)
+
+CompixelUI 不额外定义浮层接口，而是直接接管 Compose 标准的 **`Popup`** 与 **`Dialog`**。无论是否使用 `ui-ore`，只要把任意组件放进 `Popup` 或 `Dialog` 中，它就会自动渲染在屏幕的独立浮层层——绘制在主界面以及 JEI 等第三方界面上方。
+
+普通主界面中的 `Box` 与 `Modifier.zIndex` 只影响主界面内部的叠放顺序，不会进入浮层层。
+
+## `Popup` 与 `Dialog` 的选择
+
+在面向开发者的公开 API 中，`Popup` 与 `Dialog` 是平级的两个入口，内部走同一套独立浮层管线：
+
+| 接口 | 定位方式 | 模态与遮罩 | 适用场景 |
+| --- | --- | --- | --- |
+| `Popup` | 相对父组件 `alignment` + `offset`，或自定义 `PopupPositionProvider` | 无遮罩；可自由配置是否抢焦点、点击外部是否关闭 | 任意自定义浮层：悬停提示、下拉/右键菜单、气泡、非模态工具面板 |
+| `Dialog` | 窗口居中 | 强制模态、自带压暗遮罩，阻断向下的点击与键盘输入 | 确认框、输入弹窗等需要阻断底层操作的对话框 |
+
+## 通用浮层：`Popup`
+
+把任意组件包进 `Popup` 即可将其渲染到浮层层。下面演示一个**非模态悬浮面板**：面板内的按钮可正常点击，点击外部时事件仍交给底层界面，面板不会关闭，也不抢占键盘焦点：
+
+```kotlin
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+
+@Composable
+fun FloatingPanel(onRefresh: () -> Unit) {
+    Popup(
+        alignment = Alignment.TopEnd,
+        properties = PopupProperties(
+            focusable = false,
+            dismissOnClickOutside = false,
+        ),
+    ) {
+        BasicText(
+            "刷新",
+            modifier = Modifier
+                .background(Color(0xFF1E242E))
+                .clickable(onClick = onRefresh)
+                .padding(6.dp),
+            style = TextStyle(color = Color.White),
+        )
+    }
+}
+```
+
+在界面中直接用状态控制显隐即可：`if (showPanel) FloatingPanel(onRefresh)`。
+
+常见变体只需调整 `Popup` 的参数：
+
+- **菜单、气泡或带输入框的浮层**：传入 `onDismissRequest = { open = false }`，并将 `focusable = true`、`dismissOnClickOutside = true`（点击外部或按 `Esc` 触发关闭，且浮层内可接收键盘输入）。
+- **自定义位置**：需要跟随光标、锚定组件边缘或做防越界贴边时，改用接收 `PopupPositionProvider` 的 `Popup` 重载。
+- **简短悬停提示**：只需鼠标悬停弹出提示时，也可直接使用 Compose 的 `TooltipArea`（它内部同样基于 `Popup`，同样渲染在浮层层）。
+
+## 模态对话框：`Dialog`
+
+需要居中显示、压暗下层界面并拦截底层输入时，使用 `Dialog`：
+
+```kotlin
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+
+if (confirmOpen) {
+    Dialog(
+        onDismissRequest = { confirmOpen = false },
+        properties = DialogProperties(
+            dismissOnBackPress = true,
+            dismissOnClickOutside = true,
+            usePlatformDefaultWidth = false,
+        ),
+    ) {
+        BasicText(
+            "确认执行操作？",
+            modifier = Modifier.background(Color(0xFF1E242E)).padding(12.dp),
+            style = TextStyle(color = Color.White),
+        )
+    }
+}
+```
+
+`Dialog` 关闭后，焦点会自动交还给下方界面。
+
+## 注意事项
+
+- **与进出场动画同步**：`ScreenTransition` 的过渡修饰符不会直接作用于独立浮层，需要随界面同步淡入淡出时读取 `LocalOverlayVisibility`，见[进出场动画](transitions.md#同步自定义弹出层)。
+- **内置 Ore 组件**：使用 `ui-ore` 时，`OreTooltip`、`OreMenu`、`OrePopover`、`OreToggletip` 与 `OreDialog` 均已构建在这套浮层之上，见[Ore UI](ore-ui.md)。
+- **HUD 层**：在 [HUD 层](hud.md)中，浮层内容会与 HUD 主体合并输出，且不接收输入。

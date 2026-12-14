@@ -97,6 +97,7 @@ internal object ScreenExits : GuiLayer {
         for (exit in exits.toList()) {
             if (exit.finishing) continue
             exit.layer.render(graphics, window.guiScaledWidth, window.guiScaledHeight)
+            exit.layer.renderOverlay(graphics)
             exit.drawnAt = System.nanoTime()
             // Closed at the start of the next frame, not while this frame still draws its images.
             if (exit.layer.exitFinished) {

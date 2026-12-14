@@ -175,4 +175,4 @@ override fun guiUnitsPerDp(framebufferWidth: Int, framebufferHeight: Int, guiSca
 - [Ore UI](ore-ui.md)：全套内置控件与 F8 组件展厅
 - [配色](themes/colors.md) · [音效方案](themes/sounds.md)：主题系统与资源包定制
 - [物品与原生绘制](items.md) · [图片、图标与字体](resources.md)：物品图标、3D 原生绘制、SVG 与字体
-- [容器界面](inventory.md) · [进出场动画](transitions.md) · [HUD 层](hud.md) · [菜单同步](menu-sync.md)
+- [容器界面](inventory.md) · [自定义浮层](overlays.md) · [进出场动画](transitions.md) · [HUD 层](hud.md) · [菜单同步](menu-sync.md)

@@ -2,6 +2,7 @@ package dev.compixel.forge.render
 
 import com.mojang.renderpearl.api.textures.GpuTexture
 import dev.compixel.host.ScreenMetrics
+import dev.compixel.render.FramePlacement
 import dev.compixel.render.FrameRenderer
 import dev.compixel.render.RenderBackend
 import dev.compixel.render.UiFrameProfiler
@@ -9,7 +10,11 @@ import java.util.concurrent.atomic.AtomicLong
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import org.jetbrains.skia.Image
 
-internal data class ScreenRenderDestination(val graphics: GuiGraphicsExtractor, val metrics: ScreenMetrics)
+internal data class ScreenRenderDestination(
+    val graphics: GuiGraphicsExtractor,
+    val metrics: ScreenMetrics,
+    val placement: FramePlacement? = null,
+)
 
 internal interface ScreenFrameRenderer : FrameRenderer<ScreenRenderDestination> {
     val profiler: UiFrameProfiler?

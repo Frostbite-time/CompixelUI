@@ -68,7 +68,9 @@ Everything — game logic, input dispatch, Compose composition/layout, Skia rend
 4. **Record & present**: re-records and rasterizes a `RecordedFrame` only when content changes, then composites into Minecraft's active graphics context (OpenGL restores vanilla state; Vulkan reuses the game's device and queues). Container screens sync slot coordinates before native background and slot hooks run.
 5. **Post-frame flush**: updates IME cursor rects (26.x), plays deduplicated sounds, drains `gameThread.post` work and executes deferred close/URI actions.
 
-`ComposeScreen`, `ComposeMenuScreen` and `ComposeInventoryScreen` prepare their frame in `ScreenEvent.Render.Pre` so animations applied during screen rendering stay out of cached native images. The screen presents that frame in its normal draw order. Direct calls that skip the event prepare on demand. HUD layers prepare and present in their own layer callback, even when no screen is open.
+`ComposeScreen`, `ComposeMenuScreen` and `ComposeInventoryScreen` prepare their frame in `ScreenEvent.Render.Pre` to keep screen animations out of cached native images. They present the main UI in normal draw order. Standard Compose `Popup` and `Dialog` content shares an on-demand overlay texture submitted at `LOWEST` priority in `ScreenEvent.Render.Post`. Direct screen draw calls prepare the main UI on demand. Overlay presentation requires the post event.
+
+All hosts use `PlatformLayersComposeScene` with a shared frame clock for the main scene and its overlays. Screens cache the two outputs independently and size the overlay texture in steps around the union of popup bounds plus shadow padding. Dialog scrims darken only the UI pixels underneath. HUDs and desktop previews record all scenes together and present them in their own draw callbacks.
 
 Recorded Compose frames retain references to off-screen GPU images, and the renderer waits until all references clear before releasing underlying textures.
 

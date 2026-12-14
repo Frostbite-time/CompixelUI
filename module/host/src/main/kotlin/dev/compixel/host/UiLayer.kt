@@ -3,6 +3,7 @@ package dev.compixel.host
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import dev.compixel.bridge.RecordedLayers
 import dev.compixel.platform.ClipboardPort
 import dev.compixel.platform.KeyInput
 import dev.compixel.platform.Modifiers
@@ -15,6 +16,7 @@ import dev.compixel.platform.UiThread
 import dev.compixel.platform.UriPort
 import dev.compixel.render.CpuDetail
 import dev.compixel.render.CpuPhase
+import dev.compixel.render.FramePlacement
 import dev.compixel.render.FrameRenderer
 import dev.compixel.render.RenderBackend
 import dev.compixel.render.RendererStatistics
@@ -49,6 +51,8 @@ class UiLayerSurface<D>(
     val items: NativeImageSource,
     val tooltips: NativeImageSource,
     val drawings: NativeImageSource,
+    /** Optional lazy factory for the separate overlay-plane renderer; null keeps single-plane rendering. */
+    val createOverlayRenderer: (() -> FrameRenderer<D>)? = null,
 )
 
 /**
@@ -90,6 +94,11 @@ abstract class UiLayer<G, D>(
         private set
 
     private var surface: UiLayerSurface<D>? = null
+    private var overlayRenderer: FrameRenderer<D>? = null
+    private var overlayPlacement: FramePlacement? = null
+    private var overlayMetrics: ScreenMetrics? = null
+    private var lastOverlayTime = 0L
+
     // Compose reads and writes the system clipboard itself, on the thread the platform's own text fields use.
     private val clipboard =
         object : ClipboardPort {
@@ -201,6 +210,13 @@ abstract class UiLayer<G, D>(
 
     /** Where [render] presents the frame. */
     protected abstract fun destination(graphics: G, metrics: ScreenMetrics): D
+
+    /**
+     * Destination for presenting the overlay plane with optional tight-bounds [placement]. Defaults to [destination]
+     * for adapters that present full-screen overlays only.
+     */
+    protected open fun overlayDestination(graphics: G, metrics: ScreenMetrics, placement: FramePlacement): D =
+        destination(graphics, metrics)
 
     /** Provides the platform's composition locals around the content, such as its native image mailboxes. */
     @Composable
@@ -351,6 +367,7 @@ abstract class UiLayer<G, D>(
      * frames without a graphics context.
      */
     fun prepare(graphics: G?, width: Int, height: Int) {
+        overlayMetrics = null
         thread.check()
         if (prepared != null) {
             prepared = null
@@ -407,9 +424,10 @@ abstract class UiLayer<G, D>(
                     surface.items.reset()
                     surface.tooltips.reset()
                     backend.reset()
+                    overlayRenderer?.reset()
                     seenResourceEpoch = epoch
                 }
-                if (backend.needsFrame) active.invalidate()
+                if (surface.createOverlayRenderer == null && backend.needsFrame) active.invalidate()
                 current
             }
         val time = clock.next()
@@ -437,23 +455,48 @@ abstract class UiLayer<G, D>(
             frameProfiler.measureCpu(CpuPhase.TOOLTIP) { surface.tooltips.prepare(System.nanoTime(), current) }
         val drawingsChanged =
             frameProfiler.measureCpu(CpuPhase.ITEMS) { surface.drawings.prepare(System.nanoTime(), current) }
-        val frame =
+        val overlayFactory = surface.createOverlayRenderer
+        val layers =
             frameProfiler.measureCpu(CpuPhase.RECORD) {
                 if (itemsChanged || tooltipChanged || drawingsChanged) {
-                    // An image can change the layout, as a tooltip does with its size; the one drawing below shows it.
+                    // A new native image can also change geometry, e.g. a tooltip reporting its size.
                     active.invalidate()
                     frameProfiler.measureDetail(CpuDetail.COMPOSE) { active.update(time) }
                     laidOut()
                 }
-                frameProfiler.measureDetail(CpuDetail.DRAW) { active.record() }
+                frameProfiler.measureDetail(CpuDetail.DRAW) {
+                    if (overlayFactory == null) active.record()?.let { RecordedLayers(it, null, null) }
+                    else
+                        active.recordLayers(
+                            forceMain = backend.needsFrame,
+                            forceOverlay = overlayRenderer?.needsFrame == true,
+                        )
+                }
             }
-        frame?.let {
-            frameProfiler?.recorded(it.generation)
+        if (layers != null) {
             try {
-                frameProfiler.measureCpu(CpuPhase.RENDER) { backend.render(it) }
-                frameProfiler?.rendered()
+                overlayPlacement = layers.overlayPlacement
+                val generation = layers.overlay?.generation ?: layers.main?.generation
+                if (generation != null) {
+                    frameProfiler?.recorded(generation)
+                    frameProfiler.measureCpu(CpuPhase.RENDER) {
+                        layers.main?.let(backend::render)
+                        layers.overlay?.let { frame ->
+                            val renderer =
+                                overlayRenderer ?: checkNotNull(overlayFactory)().also { overlayRenderer = it }
+                            renderer.render(frame)
+                        }
+                    }
+                    frameProfiler?.rendered()
+                }
+                // Retain the allocation across short gaps between adjacent tooltips, but release it when idle.
+                if (overlayPlacement != null) lastOverlayTime = System.nanoTime()
+                else if (overlayRenderer != null && System.nanoTime() - lastOverlayTime >= 1_000_000_000L) {
+                    overlayRenderer?.close()
+                    overlayRenderer = null
+                }
             } finally {
-                frameProfiler.measureCpu(CpuPhase.FRAME_RELEASE) { it.close() }
+                frameProfiler.measureCpu(CpuPhase.FRAME_RELEASE) { layers.close() }
             }
         }
         frameProfiler.measureCpu(CpuPhase.HOST) {
@@ -469,8 +512,18 @@ abstract class UiLayer<G, D>(
             beforePresent(graphics)
             backend.present(destination(graphics, current))
         }
+        overlayMetrics = current.takeIf { overlayPlacement != null }
         clock.presented()
         frameProfiler?.let(::profileResources)
+    }
+
+    /** Submit at most once, only after this frame's screen was actually presented. */
+    fun renderOverlay(graphics: G) {
+        val current = overlayMetrics ?: return
+        overlayMetrics = null
+        val placement = overlayPlacement ?: return
+        beforePresent(graphics)
+        overlayRenderer?.present(overlayDestination(graphics, current, placement))
     }
 
     /** Follows the window focus and flushes queued sounds; hosts call it every game tick. */
@@ -598,9 +651,18 @@ abstract class UiLayer<G, D>(
                     closing.drawings.close()
                 } finally {
                     try {
-                        closing.renderer.close()
+                        overlayRenderer?.let { overlay ->
+                            overlayRenderer = null
+                            overlay.close()
+                        }
                     } finally {
-                        closedStatistics = closing.renderer.statistics
+                        overlayPlacement = null
+                        overlayMetrics = null
+                        try {
+                            closing.renderer.close()
+                        } finally {
+                            closedStatistics = closing.renderer.statistics
+                        }
                     }
                 }
             }

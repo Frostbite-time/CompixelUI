@@ -34,6 +34,7 @@ import dev.compixel.host.UiStateBinding
 import dev.compixel.platform.KeyInput
 import dev.compixel.platform.Modifiers
 import dev.compixel.platform.SoundSpec
+import dev.compixel.render.FramePlacement
 import dev.compixel.render.NativeImageStatistics
 import dev.compixel.render.RenderBackend
 import dev.compixel.render.UiFrameProfiler
@@ -85,6 +86,7 @@ internal class ComposeLayer(
         openColorEditor,
         content,
     ) {
+    private val separateOverlays = screen != null
     private val focusProxy = screen?.let { ComposeFocusProxy(it, ::releaseKeyboardFocus) }
 
     override fun syncKeyboardFocus(focused: Boolean) {
@@ -170,11 +172,26 @@ internal class ComposeLayer(
             nativeItems = items
             nativeDrawings = drawings
             nativeTooltips = tooltips
-            return UiLayerSurface(backend, items, tooltips, drawings)
+            return UiLayerSurface(
+                backend,
+                items,
+                tooltips,
+                drawings,
+                createOverlayRenderer =
+                    if (separateOverlays) ({ createScreenRenderer(renderBackend, profiler) }) else null,
+            )
         } catch (error: Throwable) {
             backend.close()
             throw error
         }
+    }
+
+    override fun overlayDestination(
+        graphics: GuiGraphics,
+        metrics: ScreenMetrics,
+        placement: FramePlacement,
+    ): ScreenRenderDestination {
+        return ScreenRenderDestination(graphics, metrics, placement)
     }
 
     override fun destination(graphics: GuiGraphics, metrics: ScreenMetrics) = ScreenRenderDestination(graphics, metrics)

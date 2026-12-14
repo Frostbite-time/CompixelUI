@@ -204,6 +204,8 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
         )
     }
 
+    internal fun renderOverlay(graphics: GuiGraphics) = layer.renderOverlay(graphics)
+
     internal fun prepareFrame(graphics: GuiGraphics) {
         updateViewport()
         if (!isUiWindowFocused() || !inventory.interactionsEnabled || sendingAction()) cancelInteraction()

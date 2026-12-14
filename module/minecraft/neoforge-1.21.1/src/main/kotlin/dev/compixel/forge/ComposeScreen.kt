@@ -116,6 +116,8 @@ abstract class ComposeScreen(
         layer.open(width, height)
     }
 
+    internal fun renderOverlay(graphics: GuiGraphics) = layer.renderOverlay(graphics)
+
     internal fun prepareFrame(graphics: GuiGraphics) = layer.prepare(graphics, width, height)
 
     override fun render(guiGraphics: GuiGraphics, mouseX: Int, mouseY: Int, partialTick: Float) {

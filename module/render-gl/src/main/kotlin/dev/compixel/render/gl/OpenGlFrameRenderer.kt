@@ -6,7 +6,12 @@ import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL33C.*
 
 /** These handles belong solely to the GL backend/version adapter, never to Compose or the SPI. */
-data class OpenGlDestination(val framebuffer: Int, val width: Int, val height: Int) {
+data class OpenGlDestination(
+    val framebuffer: Int,
+    val width: Int,
+    val height: Int,
+    val placement: FramePlacement? = null,
+) {
     init {
         require(framebuffer >= 0 && width > 0 && height > 0)
     }
@@ -255,7 +260,10 @@ class OpenGlFrameRenderer(
     private fun composite(destination: OpenGlDestination) {
         if (compositor == 0) compositor = createCompositor()
         glBindFramebuffer(GL_DRAW_FRAMEBUFFER, destination.framebuffer)
-        glViewport(0, 0, destination.width, destination.height)
+        val p = destination.placement
+        // The bucket padding is cleared to transparent. Place the entire texture at native pixel scale.
+        if (p == null) glViewport(0, 0, destination.width, destination.height)
+        else glViewport(p.x, destination.height - p.y - p.surfaceHeight, p.surfaceWidth, p.surfaceHeight)
         glDisable(GL_DEPTH_TEST)
         glDepthMask(false)
         glDisable(GL_STENCIL_TEST)

@@ -189,6 +189,8 @@ Box(Modifier.fillMaxSize()) {
 
 模态确认使用 `OreDialog`；若界面包含外部网址链接，在外层包裹 `ProvideConfirmUriHandler` 后，点击任意 `OreLink` 会自动弹出 `OreConfirmLinkDialog`（确认后再通过原版接口打开浏览器：1.20.1–26.2 为 `Util.getPlatform().openUri`，26.3+ 为 `Blaze3D.openUri`，默认仅放行 `http`/`https`）。也可在 `ComposeScreen` 中覆写 `openUri(uri: String)` 自定义处理。
 
+若要脱离 `ui-ore` 编写完全自定义的浮层或模态弹窗，见[自定义浮层](overlays.md)。
+
 ## 数据表格、树形与列表
 
 ![带搜索框、列排序、多选批量操作栏与分页跳转的数据表格](../assets/ore-data-zh-CN.png)
