@@ -327,7 +327,7 @@ class SceneBridge(
      * Draws main and overlay planes independently into [RecordedLayers].
      *
      * Each plane is only recorded when dirty; when no overlay layers exist, [RecordedLayers.hasOverlay] is false and no
-     * overlay [PictureRecorder] is allocated.
+     * overlay `PictureRecorder` is allocated.
      */
     fun recordLayers(forceMain: Boolean = false, forceOverlay: Boolean = false): RecordedLayers = running {
         checkOpen()

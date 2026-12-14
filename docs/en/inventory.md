@@ -164,7 +164,7 @@ Use `SlotBehavior` to turn right-clicks or other gestures into local actions (wi
 
 ```kotlin
 private val filterSlotBehavior = SlotBehavior.standard()
-    .replaceClick(button = 1, intent = SlotIntent.Local("edit_filter"))
+    .replaceClick(1, SlotIntent.Local("edit_filter"))
 ```
 
 Existing vanilla `AbstractContainerScreen` implementations can adopt `SlotBehavior` independently by extending `SlotBehaviorScreen<M>`.

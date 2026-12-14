@@ -64,7 +64,7 @@ enum class OreSortDirection {
 
 @Immutable data class OreTableSort(val columnId: String, val direction: OreSortDirection)
 
-/** How [OreMultiSelectDataTable] presents its batch action bar alongside [toolbar]. */
+/** How [OreMultiSelectDataTable] presents its batch action bar alongside `toolbar`. */
 enum class OreTableBatchBarMode {
     /**
      * Dedicated batch bar stays permanently visible whenever `batchActions` is provided, keeping any `toolbar` (such as
@@ -120,7 +120,7 @@ fun <T, R : Comparable<R>> oreSortableColumn(
 
 /**
  * Structured multi-column OreUI data table with sticky aligned headers, borderless zebra rows, optional tri-state
- * sorting, optional [toolbar], and virtualized [LazyColumn] scrolling when measured with a bounded height.
+ * sorting, optional `toolbar`, and virtualized [LazyColumn] scrolling when measured with a bounded height.
  *
  * For built-in selection columns, compose [OreSingleSelectDataTable] (radio single-select) or [OreMultiSelectDataTable]
  * (checkbox multi-select + batch action bar), which share the same underlying table engine.
@@ -243,7 +243,7 @@ fun <T> OreSingleSelectDataTable(
  * [OreCheckbox], per-row selection checkboxes, and an optional batch action bar.
  *
  * By default ([OreTableBatchBarMode.Persistent]), the batch bar stays visible whenever [batchActions] is provided so
- * any [toolbar] (such as search filters) remains accessible and rows never shift vertically when selection changes.
+ * any `toolbar` (such as search filters) remains accessible and rows never shift vertically when selection changes.
  */
 @Composable
 fun <T> OreMultiSelectDataTable(

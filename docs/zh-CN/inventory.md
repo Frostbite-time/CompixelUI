@@ -164,7 +164,7 @@ class TerminalConfigScreen(menu: TerminalConfigMenu, title: Component) :
 
 ```kotlin
 private val filterSlotBehavior = SlotBehavior.standard()
-    .replaceClick(button = 1, intent = SlotIntent.Local("edit_filter"))
+    .replaceClick(1, SlotIntent.Local("edit_filter"))
 ```
 
 既有原生 `AbstractContainerScreen` 若想先单独引入 `SlotBehavior`，也可以继承 `SlotBehaviorScreen<M>`。

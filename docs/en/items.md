@@ -84,14 +84,15 @@ To embed an arbitrary-sized native Minecraft render region (such as a 3D entity 
 val entityPreview = NativeDrawing.create(
     description = "Player preview",
     refresh = NativeRefresh.FRAME,
-) { ctx ->
-    // ctx.graphics: native graphics context (GuiGraphics on 1.20.1/1.21.1, GuiGraphicsExtractor on 26.1.2+)
-    // ctx.width / ctx.height: local logical dimensions starting at (0, 0)
-    val player = Minecraft.getInstance().player ?: return@create
-    InventoryScreen.renderEntityInInventoryFollowsAngle(
-        ctx.graphics, 0, 0, ctx.width, ctx.height, 44, 0.0625f, -0.35f, -0.1f, player,
-    )
-}
+    drawing = { ctx ->
+        // ctx.graphics: native graphics context (GuiGraphics on 1.20.1/1.21.1, GuiGraphicsExtractor on 26.1.2+)
+        // ctx.width / ctx.height: local logical dimensions starting at (0, 0)
+        val player = Minecraft.getInstance().player ?: return@create
+        InventoryScreen.renderEntityInInventoryFollowsAngle(
+            ctx.graphics, 0, 0, ctx.width, ctx.height, 44, 0.0625f, -0.35f, -0.1f, player,
+        )
+    },
+)
 
 @Composable
 override fun Content() {

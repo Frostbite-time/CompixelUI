@@ -84,14 +84,15 @@ MinecraftItemTooltip(
 val entityPreview = NativeDrawing.create(
     description = "玩家预览",
     refresh = NativeRefresh.FRAME,
-) { ctx ->
-    // ctx.graphics: 原生绘图上下文（1.20.1/1.21.1 为 GuiGraphics，26.1.2+ 为 GuiGraphicsExtractor）
-    // ctx.width / ctx.height: 本地逻辑宽高（从 0,0 开始）
-    val player = Minecraft.getInstance().player ?: return@create
-    InventoryScreen.renderEntityInInventoryFollowsAngle(
-        ctx.graphics, 0, 0, ctx.width, ctx.height, 44, 0.0625f, -0.35f, -0.1f, player,
-    )
-}
+    drawing = { ctx ->
+        // ctx.graphics: 原生绘图上下文（1.20.1/1.21.1 为 GuiGraphics，26.1.2+ 为 GuiGraphicsExtractor）
+        // ctx.width / ctx.height: 本地逻辑宽高（从 0,0 开始）
+        val player = Minecraft.getInstance().player ?: return@create
+        InventoryScreen.renderEntityInInventoryFollowsAngle(
+            ctx.graphics, 0, 0, ctx.width, ctx.height, 44, 0.0625f, -0.35f, -0.1f, player,
+        )
+    },
+)
 
 @Composable
 override fun Content() {

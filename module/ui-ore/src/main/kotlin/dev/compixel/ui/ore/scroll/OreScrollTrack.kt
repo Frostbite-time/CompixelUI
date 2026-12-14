@@ -8,7 +8,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-/** Vertical scroll track for remotely paged or virtualized data without a Compose [LazyListState]. */
+/** Vertical scroll track for remotely paged or virtualized data without a Compose `LazyListState`. */
 @Composable
 fun OreScrollTrack(
     position: Int,
@@ -49,7 +49,7 @@ fun OreScrollTrack(
     )
 }
 
-/** Horizontal scroll track for remotely paged or virtualized horizontal data without a Compose [LazyListState]. */
+/** Horizontal scroll track for remotely paged or virtualized horizontal data without a Compose `LazyListState`. */
 @Composable
 fun OreHorizontalScrollTrack(
     position: Int,

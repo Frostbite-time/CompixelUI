@@ -11,9 +11,9 @@ CompixelUI's UI sound system mirrors its color system: built-in controls play se
 | Key | Group | Kind | Used by |
 | --- | --- | --- | --- |
 | `click` | `general` | Base role | Baseline click sound; overriding it cascades to all derived roles not explicitly set |
-| `button` | `actions` | Derived from `click` | `OreButton`, `OreIconButton`, `OreLink`, `OreCodeSnippet` copy button |
+| `button` | `actions` | Derived from `click` | `OreButton`, `OreIconButton`, `OreMenuButton` / `OreSplitButton` trigger buttons, `OreLink`, `OreToggletip`, `OreCodeSnippet` copy button |
 | `toggle` | `selection` | Derived from `click` | `OreCheckbox`, `OreSwitch`, `OreRadioButton`, `OreSegmentedButton`, `OreChip` |
-| `tab` | `navigation` | Derived from `click` | `OreTab`, `OreNavigationRailItem`, data table sort headers, pagination |
+| `tab` | `navigation` | Derived from `click` | `OreTab`, `OreNavigationRailItem`, `OreBreadcrumb`, data table sort headers, pagination |
 | `item` | `navigation` | Derived from `click` | `OreListItem`, `OreTreeView`, `OreCard`, data table row clicks |
 | `menu` | `overlay` | Derived from `click` | `OreMenu`, `OreMenuItem`, `OreSelect`, `OreMenuButton` |
 | `section` | `layout` | Derived from `click` | `OreSection` collapsible headers |

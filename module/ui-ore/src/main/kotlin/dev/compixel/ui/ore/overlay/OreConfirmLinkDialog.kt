@@ -96,8 +96,9 @@ fun OreConfirmLinkDialog(
 
 /**
  * Intercepts [LocalUriHandler] calls inside [content] and shows an [OreConfirmLinkDialog] whenever [shouldConfirm]
- * returns true, delegating confirmed URIs to the enclosing [LocalUriHandler]. Any [OreButton], [OreLink], or custom
- * control inside [content] automatically gets OreUI-styled link confirmation without writing per-control dialog state.
+ * returns true, delegating confirmed URIs to the enclosing [LocalUriHandler]. Any [OreButton],
+ * [dev.compixel.ui.ore.navigation.OreLink], or custom control inside [content] automatically gets OreUI-styled link
+ * confirmation without writing per-control dialog state.
  */
 @Composable
 fun ProvideConfirmUriHandler(

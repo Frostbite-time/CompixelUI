@@ -11,9 +11,9 @@ CompixelUI 的 UI 音效系统与配色系统结构对称：内置控件通过�
 | 角色键 | 所属分组 | 类型 | 对应控件 |
 | --- | --- | --- | --- |
 | `click` | `general` | 基础角色 | 通用基准点击声；修改它会自动级联到所有未单独覆写的派生角色 |
-| `button` | `actions` | 派生自 `click` | `OreButton`、`OreIconButton`、`OreLink`、`OreCodeSnippet` 复制按钮 |
+| `button` | `actions` | 派生自 `click` | `OreButton`、`OreIconButton`、`OreMenuButton` / `OreSplitButton` 按钮主体、`OreLink`、`OreToggletip`、`OreCodeSnippet` 复制按钮 |
 | `toggle` | `selection` | 派生自 `click` | `OreCheckbox`、`OreSwitch`、`OreRadioButton`、`OreSegmentedButton`、`OreChip` |
-| `tab` | `navigation` | 派生自 `click` | `OreTab`、`OreNavigationRailItem`、表格表头排序、分页切换 |
+| `tab` | `navigation` | 派生自 `click` | `OreTab`、`OreNavigationRailItem`、`OreBreadcrumb`、表格表头排序、分页切换 |
 | `item` | `navigation` | 派生自 `click` | `OreListItem`、`OreTreeView`、`OreCard`、数据表格行点击 |
 | `menu` | `overlay` | 派生自 `click` | `OreMenu`、`OreMenuItem`、`OreSelect`、`OreMenuButton` |
 | `section` | `layout` | 派生自 `click` | `OreSection` 折叠面板 |

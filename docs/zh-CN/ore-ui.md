@@ -216,9 +216,9 @@ var expanded by remember { mutableStateOf(setOf("world", "render")) }
 OreTreeView(
     nodes = nodes,
     selectedId = selected,
-    onSelect = { selected = it },
+    onSelectionChange = { selected = it },
     expandedIds = expanded,
-    onToggle = { id, open -> expanded = if (open) expanded + id else expanded - id },
+    onExpandedChange = { id, open -> expanded = if (open) expanded + id else expanded - id },
 )
 ```
 
