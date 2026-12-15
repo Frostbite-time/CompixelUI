@@ -112,6 +112,11 @@ abstract class UiLayer<G, D>(
     private val characters = CommittedCharacters()
     // Keys pressed and not released yet: another press of one of them is the key repeating while held.
     private val heldKeys = EnumSet.noneOf(UiKey::class.java)
+
+    /** A physical Escape press was consumed by an overlay. Its repeats and release belong to that same press. */
+    var ownsOverlayEscape: Boolean = false
+        private set
+
     private var closeRequested = false
     private var editorRequested = false
     private var pendingUri: String? = null
@@ -366,6 +371,7 @@ abstract class UiLayer<G, D>(
         dismissTransient()
         characters.reset()
         heldKeys.clear()
+        ownsOverlayEscape = false
         beforeClose()
     }
 
@@ -598,6 +604,28 @@ abstract class UiLayer<G, D>(
     fun scroll(x: Double, y: Double, scrollX: Double, scrollY: Double): Boolean =
         pointer(PointerAction.SCROLL, x, y, scrollX = -scrollX.toFloat(), scrollY = -scrollY.toFloat())
 
+    /**
+     * Offers Escape to a focusable overlay before the host's normal close binding. Null means no overlay was offered
+     * the key; false means it declined, and the caller should try its native fallback without delivering to Compose
+     * twice. The overlay decides whether this key actually dismisses it.
+     */
+    fun offerEscapeToKeyboardOverlay(dispatch: () -> Boolean): Boolean? {
+        if (ownsOverlayEscape) return true
+        val active = session ?: return null
+        if (!shown || !active.hasKeyboardOverlay) return null
+        val consumed = handled(dispatch())
+        if (consumed && shown && session === active) ownsOverlayEscape = true
+        return consumed
+    }
+
+    /** Completes an overlay-owned Escape without sending its release to the newly focused scene. */
+    fun releaseOverlayEscape(): Boolean {
+        if (!ownsOverlayEscape) return false
+        ownsOverlayEscape = false
+        heldKeys.remove(UiKey.ESCAPE)
+        return true
+    }
+
     fun key(input: KeyInput): Boolean {
         if (!shown) return false
         if (input.pressed) {
@@ -652,6 +680,7 @@ abstract class UiLayer<G, D>(
             session = null
             characters.reset()
             heldKeys.clear()
+            ownsOverlayEscape = false
             // After the composition is disposed, so the content reads its state until the end.
             contentState.close()
             surface?.let { closing ->
@@ -761,6 +790,7 @@ abstract class UiLayer<G, D>(
         if (now == windowFocus) return
         characters.reset()
         heldKeys.clear()
+        ownsOverlayEscape = false
         windowFocus = now
         if (!now) dismissTransient()
         session?.setFocused(now)

@@ -58,7 +58,7 @@ fun FloatingPanel(onRefresh: () -> Unit) {
 
 常见变体只需调整 `Popup` 的参数：
 
-- **菜单、气泡或带输入框的浮层**：传入 `onDismissRequest = { open = false }`，并将 `focusable = true`、`dismissOnClickOutside = true`（点击外部或按 `Esc` 触发关闭，且浮层内可接收键盘输入）。
+- **菜单、气泡或带输入框的浮层**：传入 `onDismissRequest = { open = false }`，并设置 `focusable = true`、`dismissOnClickOutside = true`。点击外部会关闭，浮层内可接收键盘输入；Escape 则在浮层内部按下文绑定。
 - **自定义位置**：需要跟随光标、锚定组件边缘或做防越界贴边时，改用接收 `PopupPositionProvider` 的 `Popup` 重载。
 - **简短悬停提示**：只需鼠标悬停弹出提示时，也可直接使用 Compose 的 `TooltipArea`（它内部同样基于 `Popup`，同样渲染在浮层层）。
 
@@ -81,7 +81,6 @@ if (confirmOpen) {
     Dialog(
         onDismissRequest = { confirmOpen = false },
         properties = DialogProperties(
-            dismissOnBackPress = true,
             dismissOnClickOutside = true,
             usePlatformDefaultWidth = false,
         ),
@@ -96,6 +95,25 @@ if (confirmOpen) {
 ```
 
 `Dialog` 关闭后，焦点会自动交还给下方界面。
+
+## Escape 与键盘浮层
+
+从 CompixelUI 0.3.0 起，Escape 只交给最上方键盘浮层自身的按键或 Back 处理器。普通提示不接管键盘。浮层没有消费时，按键交还宿主按原规则处理，在 Minecraft 中可能关闭整个界面。只有不存在键盘浮层时，主 Compose 内容的 Back 处理器才会收到 Escape。
+
+Compose 1.13 把 `Popup` 和 `Dialog` 的默认 Back 动作注册在父层，因此在 CompixelUI 中，即使只开了一层也不能仅靠 `dismissOnBackPress` 关闭浮层或拦住 Escape。Ore 的菜单、气泡框、对话框已经绑定了各自的关闭动作。自定义 `Popup` 或 `Dialog` 时，请在其**内容内部**绑定，或使用 `Popup` 自身的 `onKeyEvent`：
+
+```kotlin
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+
+// 写在 Popup 或 Dialog 的内容里：
+NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None)) {
+    if (allowEscapeDismiss) open = false
+}
+```
+
+`allowEscapeDismiss = false` 时，此处理器仍会消费 Escape，所以不会关闭模态浮层或整个界面。如果需要让宿主照常处理 Escape，就不注册这个处理器。
 
 ## 注意事项
 

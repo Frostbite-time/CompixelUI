@@ -181,11 +181,20 @@ abstract class ComposeScreen(
 
     // A focused widget, otherwise Compose, gets keys and text first. What they leave reaches vanilla
     // handling (Escape, focus navigation); an unconsumed event returns false, so its Post event fires.
-    override fun keyPressed(event: KeyEvent): Boolean =
-        !focused.isNativeWidget && layer.handled(layer.keyPressed(event)) || super.keyPressed(event)
+    override fun keyPressed(event: KeyEvent): Boolean {
+        val escape = event.isEscape()
+        if (escape && layer.ownsOverlayEscape) return true
+        if (!focused.isNativeWidget) {
+            val offeredEscape = if (escape) layer.offerEscapeToKeyboardOverlay { layer.keyPressed(event) } else null
+            if (offeredEscape ?: layer.handled(layer.keyPressed(event))) return true
+        }
+        return super.keyPressed(event)
+    }
 
     override fun keyReleased(event: KeyEvent): Boolean =
-        !focused.isNativeWidget && layer.handled(layer.keyReleased(event)) || super.keyReleased(event)
+        (event.isEscape() && layer.releaseOverlayEscape()) ||
+            (!focused.isNativeWidget && layer.handled(layer.keyReleased(event))) ||
+            super.keyReleased(event)
 
     override fun charTyped(event: CharacterEvent): Boolean =
         !focused.isNativeWidget && layer.handled(layer.charTyped(event)) || super.charTyped(event)

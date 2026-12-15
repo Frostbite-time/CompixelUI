@@ -58,6 +58,7 @@ fun OreDialog(
                 scrimColor = scrim.copy(alpha = scrim.alpha * shown),
             ),
     ) {
+        OreOverlayBack(onDismissRequest)
         OreSurface(
             modifier =
                 modifier

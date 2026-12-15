@@ -396,7 +396,17 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
 
     // Every handler reports real consumption, so keys and text that nothing uses reach the Post events.
     override fun keyPressed(event: KeyEvent): Boolean {
+        val escape = event.isEscape()
+        if (escape && layer.ownsOverlayEscape) return true
         if (focused !is SlotGroup && focused?.keyPressed(event) == true) return true
+        val canRouteComposeEscape = !focused.isNativeWidget || focused is SlotGroup
+        val offeredEscape =
+            if (escape && canRouteComposeEscape) layer.offerEscapeToKeyboardOverlay { layer.keyPressed(event) }
+            else null
+        if (offeredEscape == true) return true
+        // An overlay that declined Escape must not get a second copy via the normal Compose fallback.
+        fun compose() = offeredEscape ?: layer.handled(layer.keyPressed(event))
+
         if (
             sendingAction() &&
                 !hasTextInputFocus &&
@@ -409,15 +419,16 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
             return true
         }
         if (hasTextInputFocus || !inventory.interactionsEnabled || sendingAction())
-            return layer.handled(layer.keyPressed(event)) || closeOnEscape(event)
+            return compose() || closeOnEscape(event)
         // Give the focused control first use of navigation while retaining vanilla inventory shortcuts.
         if (focused is ComposeFocusProxy && isFocusNavigationKey(event.key()))
-            return layer.handled(layer.keyPressed(event)) || super.keyPressed(event)
+            return compose() || super.keyPressed(event)
         if (event.isSelection && !event.repeat() && focusedSlotWidget != null) selectionKey = event.key()
-        return super.keyPressed(event) || layer.handled(layer.keyPressed(event))
+        return super.keyPressed(event) || compose()
     }
 
     override fun keyReleased(event: KeyEvent): Boolean {
+        if (event.isEscape() && layer.releaseOverlayEscape()) return true
         // 26.4 can place the carried stack on release. A press owned by a text field or a
         // dismissed dialog must never turn into a transaction on a newly focused slot.
         if (event.isSelection) {

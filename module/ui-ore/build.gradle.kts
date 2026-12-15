@@ -8,6 +8,7 @@ plugins {
 dependencies {
     api(project(":ui-core"))
     api(libs.compose.foundation)
+    implementation(libs.navigationevent.compose)
     // Unpacks the Compixel font, which ships xz-compressed.
     implementation(libs.xz)
 }

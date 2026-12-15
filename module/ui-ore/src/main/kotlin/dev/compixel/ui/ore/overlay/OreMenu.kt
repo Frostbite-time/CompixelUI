@@ -187,6 +187,7 @@ fun OreMenu(
     }
 
     Popup(position, onDismissRequest, properties = PopupProperties(focusable = true)) {
+        OreOverlayBack(onDismissRequest)
         // Request focus only after the popup's own composition has attached the menu.
         val focus = remember { FocusRequester() }
         LaunchedEffect(Unit) { focus.requestFocus() }
@@ -239,7 +240,7 @@ fun OreMenu(
                                     if (target >= 0) activate(target, keyboard = true)
                                     true
                                 }
-                                event.key == Key.Escape || event.key == Key.Tab -> {
+                                event.key == Key.Tab -> {
                                     onDismissRequest()
                                     true
                                 }

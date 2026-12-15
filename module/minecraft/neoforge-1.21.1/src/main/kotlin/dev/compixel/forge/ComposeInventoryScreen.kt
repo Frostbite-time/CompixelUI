@@ -366,7 +366,18 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
 
     // Every handler reports real consumption, so keys and text that nothing uses reach the Post events.
     override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+        val escape = keyCode == GLFW.GLFW_KEY_ESCAPE
+        if (escape && layer.ownsOverlayEscape) return true
         if (focused?.keyPressed(keyCode, scanCode, modifiers) == true) return true
+        val canRouteComposeEscape = !focused.isNativeWidget
+        val offeredEscape =
+            if (escape && canRouteComposeEscape)
+                layer.offerEscapeToKeyboardOverlay { layer.keyPressed(keyCode, scanCode, modifiers) }
+            else null
+        if (offeredEscape == true) return true
+        // An overlay that declined Escape must not get a second copy via the normal Compose fallback.
+        fun compose() = offeredEscape ?: layer.handled(layer.keyPressed(keyCode, scanCode, modifiers))
+
         if (
             sendingAction() &&
                 !hasTextInputFocus &&
@@ -379,17 +390,16 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
             return true
         }
         if (hasTextInputFocus || !inventory.interactionsEnabled || sendingAction())
-            return layer.handled(layer.keyPressed(keyCode, scanCode, modifiers)) || closeOnEscape(keyCode)
+            return compose() || closeOnEscape(keyCode)
         // Give the focused control first use of navigation while retaining vanilla inventory shortcuts.
         if (focused is ComposeFocusProxy && isFocusNavigationKey(keyCode))
-            return layer.handled(layer.keyPressed(keyCode, scanCode, modifiers)) ||
-                super.keyPressed(keyCode, scanCode, modifiers)
-        return super.keyPressed(keyCode, scanCode, modifiers) ||
-            layer.handled(layer.keyPressed(keyCode, scanCode, modifiers))
+            return compose() || super.keyPressed(keyCode, scanCode, modifiers)
+        return super.keyPressed(keyCode, scanCode, modifiers) || compose()
     }
 
     override fun keyReleased(keyCode: Int, scanCode: Int, modifiers: Int): Boolean =
-        super.keyReleased(keyCode, scanCode, modifiers) ||
+        (keyCode == GLFW.GLFW_KEY_ESCAPE && layer.releaseOverlayEscape()) ||
+            super.keyReleased(keyCode, scanCode, modifiers) ||
             layer.handled(layer.keyReleased(keyCode, scanCode, modifiers))
 
     override fun charTyped(character: Char, modifiers: Int): Boolean =

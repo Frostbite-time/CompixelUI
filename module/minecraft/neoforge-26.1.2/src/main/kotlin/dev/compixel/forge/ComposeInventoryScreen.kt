@@ -380,7 +380,17 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
 
     // Every handler reports real consumption, so keys and text that nothing uses reach the Post events.
     override fun keyPressed(event: KeyEvent): Boolean {
+        val escape = event.isEscape()
+        if (escape && layer.ownsOverlayEscape) return true
         if (focused?.keyPressed(event) == true) return true
+        val canRouteComposeEscape = !focused.isNativeWidget
+        val offeredEscape =
+            if (escape && canRouteComposeEscape) layer.offerEscapeToKeyboardOverlay { layer.keyPressed(event) }
+            else null
+        if (offeredEscape == true) return true
+        // An overlay that declined Escape must not get a second copy via the normal Compose fallback.
+        fun compose() = offeredEscape ?: layer.handled(layer.keyPressed(event))
+
         if (
             sendingAction() &&
                 !hasTextInputFocus &&
@@ -393,15 +403,17 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
             return true
         }
         if (hasTextInputFocus || !inventory.interactionsEnabled || sendingAction())
-            return layer.handled(layer.keyPressed(event)) || closeOnEscape(event)
+            return compose() || closeOnEscape(event)
         // Give the focused control first use of navigation while retaining vanilla inventory shortcuts.
         if (focused is ComposeFocusProxy && isFocusNavigationKey(event.key()))
-            return layer.handled(layer.keyPressed(event)) || super.keyPressed(event)
-        return super.keyPressed(event) || layer.handled(layer.keyPressed(event))
+            return compose() || super.keyPressed(event)
+        return super.keyPressed(event) || compose()
     }
 
     override fun keyReleased(event: KeyEvent): Boolean =
-        super.keyReleased(event) || layer.handled(layer.keyReleased(event))
+        (event.isEscape() && layer.releaseOverlayEscape()) ||
+            super.keyReleased(event) ||
+            layer.handled(layer.keyReleased(event))
 
     override fun charTyped(event: CharacterEvent): Boolean =
         focused?.charTyped(event) == true || layer.handled(layer.charTyped(event))

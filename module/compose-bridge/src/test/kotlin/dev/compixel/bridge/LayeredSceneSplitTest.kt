@@ -28,6 +28,9 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.compixel.platform.KeyInput
 import dev.compixel.platform.MemoryClipboard
 import dev.compixel.platform.MouseButton
@@ -254,6 +257,10 @@ class LayeredSceneSplitTest {
                             },
                             properties = DialogProperties(scrimColor = Color(0x88000000)),
                         ) {
+                            NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None)) {
+                                dialogDismisses++
+                                showDialog = false
+                            }
                             Box(Modifier.size(80.dp, 60.dp).background(Color.Blue)) {
                                 Popup(
                                     alignment = Alignment.TopStart,

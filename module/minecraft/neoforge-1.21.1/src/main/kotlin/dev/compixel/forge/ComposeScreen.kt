@@ -1,6 +1,7 @@
 package dev.compixel.forge
 
 import androidx.compose.runtime.Composable
+import com.mojang.blaze3d.platform.InputConstants
 import dev.compixel.forge.drawing.NativeDrawingOptions
 import dev.compixel.forge.item.NativeItemOptions
 import dev.compixel.forge.item.NativeItemStatistics
@@ -168,12 +169,21 @@ abstract class ComposeScreen(
 
     // A focused widget, otherwise Compose, gets keys and text first. What they leave reaches vanilla
     // handling (Escape, focus navigation); an unconsumed event returns false, so its Post event fires.
-    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean =
-        !focused.isNativeWidget && layer.handled(layer.keyPressed(keyCode, scanCode, modifiers)) ||
-            super.keyPressed(keyCode, scanCode, modifiers)
+    override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
+        val escape = keyCode == InputConstants.KEY_ESCAPE
+        if (escape && layer.ownsOverlayEscape) return true
+        if (!focused.isNativeWidget) {
+            val offeredEscape =
+                if (escape) layer.offerEscapeToKeyboardOverlay { layer.keyPressed(keyCode, scanCode, modifiers) }
+                else null
+            if (offeredEscape ?: layer.handled(layer.keyPressed(keyCode, scanCode, modifiers))) return true
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers)
+    }
 
     override fun keyReleased(keyCode: Int, scanCode: Int, modifiers: Int): Boolean =
-        !focused.isNativeWidget && layer.handled(layer.keyReleased(keyCode, scanCode, modifiers)) ||
+        (keyCode == InputConstants.KEY_ESCAPE && layer.releaseOverlayEscape()) ||
+            (!focused.isNativeWidget && layer.handled(layer.keyReleased(keyCode, scanCode, modifiers))) ||
             super.keyReleased(keyCode, scanCode, modifiers)
 
     override fun charTyped(codePoint: Char, modifiers: Int): Boolean =

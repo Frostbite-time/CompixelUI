@@ -1,6 +1,7 @@
 [versions]
 kotlin = "2.4.10"
 compose = "1.13.0"
+navigationevent = "1.1.1"
 coroutines = "1.10.2"
 serialization = "1.7.3"
 skiko = "0.156.1"
@@ -26,6 +27,8 @@ compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.re
 compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose" }
 compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose" }
 compose-animation = { module = "org.jetbrains.compose.animation:animation", version.ref = "compose" }
+navigationevent-core = { module = "androidx.navigationevent:navigationevent", version.ref = "navigationevent" }
+navigationevent-compose = { module = "androidx.navigationevent:navigationevent-compose", version.ref = "navigationevent" }
 xz = { module = "org.tukaani:xz", version.ref = "xz" }
 
 [plugins]

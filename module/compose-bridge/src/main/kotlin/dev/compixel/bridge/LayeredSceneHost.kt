@@ -6,6 +6,7 @@ package dev.compixel.bridge
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionContext
 import androidx.compose.runtime.CompositionLocalContext
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -15,7 +16,9 @@ import androidx.compose.ui.graphics.Paint
 import androidx.compose.ui.graphics.asComposeCanvas
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerButtons
 import androidx.compose.ui.input.pointer.PointerEventType
@@ -34,6 +37,10 @@ import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.round
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventDispatcherOwner
+import androidx.navigationevent.NavigationEventInput
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import dev.compixel.platform.UiCursor
 import dev.compixel.platform.Viewport
 import dev.compixel.render.FramePlacement
@@ -72,15 +79,25 @@ internal class LayeredSceneHost(
     private val focusedLayer
         get() = layers.lastOrNull { it.focusable }
 
+    /** Interactive overlays participate in keyboard routing; passive visual layers never do. */
+    val hasKeyboardOverlay: Boolean
+        get() = focusedLayer != null
+
     val textInput
         get() = focusedLayer?.context?.input ?: mainContext.input
 
-    // Each root owns its IME session and hovered pointer cursor. A modal may suspend a field without
-    // destroying its focus or selection.
+    // Each root owns its IME session, hovered pointer cursor and Back input. A modal may suspend a
+    // field without destroying its focus or selection.
     private inner class Context : ComposeSceneContext {
         val input = SessionTextInput()
+        val back = LayerBack()
         var cursor: UiCursor = UiCursor.DEFAULT
         override val platformContext = platform(input) { cursor = it }
+
+        @Composable
+        fun Content(content: @Composable () -> Unit) {
+            CompositionLocalProvider(LocalNavigationEventDispatcherOwner provides back, content = content)
+        }
 
         override fun createLayer(
             density: Density,
@@ -201,7 +218,7 @@ internal class LayeredSceneHost(
             }
 
         override fun setContent(parentCompositionContext: CompositionContext, content: @Composable () -> Unit) {
-            scene.setContent(parentCompositionContext, content)
+            scene.setContent(parentCompositionContext) { context.Content(content) }
             invalidateOverlay()
         }
 
@@ -228,7 +245,11 @@ internal class LayeredSceneHost(
             if (lastHoverTarget === scene) lastHoverTarget = null
             context.cursor = UiCursor.DEFAULT
             layers.remove(this)
-            scene.close()
+            try {
+                scene.close()
+            } finally {
+                context.back.close()
+            }
             if (scrimColor != null) invalidateMain()
             invalidateOverlay()
         }
@@ -290,7 +311,7 @@ internal class LayeredSceneHost(
     }
 
     fun setContent(content: @Composable () -> Unit) {
-        mainScene.setContent(content = content)
+        mainScene.setContent { mainContext.Content(content) }
         mainDirty = true
     }
 
@@ -656,6 +677,7 @@ internal class LayeredSceneHost(
 
     fun sendKeyEvent(event: KeyEvent): Boolean {
         val focusedLayer = this.focusedLayer
+        val back = event.type == KeyEventType.KeyDown && event.key == Key.Escape
         if (focusedLayer != null) {
             if (!focusedLayer.scene.focusManager.hasFocus && event.key != Key.Escape) {
                 focusedLayer.scene.focusManager.takeFocus(FocusDirection.Next)
@@ -663,15 +685,48 @@ internal class LayeredSceneHost(
             if (focusedLayer.onPreviewKey?.invoke(event) == true) return true
             if (focusedLayer.scene.sendKeyEvent(event)) return true
             if (focusedLayer.onKey?.invoke(event) == true) return true
-            return false
+            // A layer can handle Back without focusing an individual control. Never ask a different
+            // root to handle this key: Compose registers native Popup/Dialog defaults in their parent.
+            return back && !focusedLayer.closed && focusedLayer.context.back.dispatch()
         }
-        return mainScene.sendKeyEvent(event)
+        return mainScene.sendKeyEvent(event) || (back && mainContext.back.dispatch())
     }
 
     override fun close() {
         for (layer in layers.toList()) {
             layer.close()
         }
-        mainScene.close()
+        try {
+            mainScene.close()
+        } finally {
+            mainContext.back.close()
+        }
+    }
+}
+
+private class LayerBack : NavigationEventDispatcherOwner, NavigationEventInput(), AutoCloseable {
+    private var unhandled = false
+    override val navigationEventDispatcher = NavigationEventDispatcher(onBackCompletedFallback = { unhandled = true })
+    private var hasEnabledHandlers = false
+
+    init {
+        navigationEventDispatcher.addInput(this)
+    }
+
+    override fun onHasEnabledHandlersChanged(hasEnabledHandlers: Boolean) {
+        this.hasEnabledHandlers = hasEnabledHandlers
+    }
+
+    fun dispatch(): Boolean {
+        if (!hasEnabledHandlers) return false
+        // NavigationEventInput reports both directions. A forward-only listener does not own Back.
+        unhandled = false
+        dispatchOnBackCompleted()
+        return !unhandled
+    }
+
+    override fun close() {
+        hasEnabledHandlers = false
+        navigationEventDispatcher.dispose()
     }
 }

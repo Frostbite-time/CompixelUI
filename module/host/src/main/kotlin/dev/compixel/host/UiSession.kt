@@ -148,6 +148,9 @@ class UiSession(
         return bridge.key(event)
     }
 
+    internal val hasKeyboardOverlay: Boolean
+        get() = !closed.get() && bridge.hasKeyboardOverlay
+
     fun commitText(text: String): Boolean {
         checkOpen()
         return bridge.commitText(text)

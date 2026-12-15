@@ -58,7 +58,7 @@ Toggle visibility with ordinary state in your screen: `if (showPanel) FloatingPa
 
 Common variations only change `Popup` parameters:
 
-- **Menus, popovers, or text-entry popups**: pass `onDismissRequest = { open = false }` with `focusable = true` and `dismissOnClickOutside = true` so clicking outside or pressing `Esc` closes the popup and fields inside can accept text input.
+- **Menus, popovers, or text-entry popups**: pass `onDismissRequest = { open = false }` with `focusable = true` and `dismissOnClickOutside = true` so clicking outside closes the popup and its fields can accept text input. For Escape, use a handler inside the popup as shown below.
 - **Custom positioning**: pass a `PopupPositionProvider` overload when you need cursor tracking, anchor-relative alignment, or viewport clamping.
 - **Simple hover tooltips**: Compose's `TooltipArea` is also built on `Popup`, so it renders on the same overlay layer.
 
@@ -81,7 +81,6 @@ if (confirmOpen) {
     Dialog(
         onDismissRequest = { confirmOpen = false },
         properties = DialogProperties(
-            dismissOnBackPress = true,
             dismissOnClickOutside = true,
             usePlatformDefaultWidth = false,
         ),
@@ -96,6 +95,25 @@ if (confirmOpen) {
 ```
 
 When the `Dialog` closes, focus returns to the screen beneath it automatically.
+
+## Escape and keyboard overlays
+
+CompixelUI 0.3.0 gives Escape to the top keyboard overlay's key and Back handlers only. Passive tooltips never take keyboard ownership. If that overlay does not consume Escape, the key goes back to the host's normal handling (in Minecraft, this may close the screen). The main Compose content's Back handlers are eligible only when there is no keyboard overlay.
+
+Compose 1.13 registers the built-in `Popup`/`Dialog` Back action in the parent, so `dismissOnBackPress` alone does not close or block Escape in CompixelUI, even with only one overlay. Ore menus, popovers, and dialogs already bind their own close actions. In custom `Popup` and `Dialog` content, register a handler **inside** the overlay, or use `Popup`'s own `onKeyEvent`:
+
+```kotlin
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+
+// Inside the Popup or Dialog content:
+NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None)) {
+    if (allowEscapeDismiss) open = false
+}
+```
+
+With `allowEscapeDismiss = false`, the handler still consumes Escape, so neither the modal nor the screen closes. Leave out the handler instead if the host should handle Escape normally.
 
 ## Notes
 

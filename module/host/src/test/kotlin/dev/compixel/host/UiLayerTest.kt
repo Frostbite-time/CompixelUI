@@ -23,6 +23,10 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.onPointerEvent
@@ -32,6 +36,10 @@ import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.compixel.host.internal.NativeInputRegions
 import dev.compixel.platform.KeyInput
 import dev.compixel.platform.Modifiers
@@ -650,6 +658,245 @@ class UiLayerTest {
         assertTrue(System.nanoTime() - started >= 140_000_000L, "The screen closed before its popup faded")
         assertTrue(drawn.any { it > 0f && it < 1f }, "The popup did not fade: $drawn")
         layer.close()
+    }
+
+    @Test
+    fun `Escape is offered only to a keyboard overlay and a dismissal owns the entire press`() {
+        var focusable by mutableStateOf(true)
+        var popup by mutableStateOf(false)
+        var attempts = 0
+        var dismissals = 0
+        val layer =
+            TestLayer(state()) {
+                Box(Modifier.size(40.dp)) {
+                    if (popup)
+                        Popup(
+                            onDismissRequest = {
+                                dismissals++
+                                popup = false
+                            },
+                            properties = PopupProperties(focusable = focusable),
+                        ) {
+                            NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None)) {
+                                dismissals++
+                                popup = false
+                            }
+                            Box(Modifier.size(20.dp))
+                        }
+                }
+            }
+        fun press() = layer.offerEscapeToKeyboardOverlay {
+            attempts++
+            layer.key(KeyInput(UiKey.ESCAPE, true, Modifiers()))
+        }
+
+        layer.open(200, 100)
+        try {
+            layer.render(Unit, 200, 100)
+            assertNull(press(), "the main scene is not an overlay")
+            popup = true
+            focusable = false
+            assertNull(press(), "a non-focusable popup must never take priority")
+            assertEquals(0, attempts)
+
+            focusable = true
+            assertEquals(
+                false,
+                layer.offerEscapeToKeyboardOverlay {
+                    // Model a layer that declines the close key, independently of Compose Popup's BackHandler.
+                    attempts++
+                    false
+                },
+            )
+            assertFalse(layer.ownsOverlayEscape)
+            assertFalse(layer.releaseOverlayEscape())
+            assertTrue(popup)
+            assertEquals(1, attempts)
+
+            assertEquals(true, press(), "keyboard overlay changes must be seen before the next frame")
+            assertFalse(popup)
+            assertEquals(1, dismissals)
+            assertTrue(layer.ownsOverlayEscape)
+            assertEquals(true, press(), "repeat must be swallowed after the popup disappears")
+            assertEquals(2, attempts)
+            assertTrue(layer.releaseOverlayEscape())
+            assertFalse(layer.releaseOverlayEscape())
+            assertNull(press(), "a fresh press is available to the host again")
+
+            popup = true
+            assertEquals(true, press())
+            layer.suspend()
+            assertFalse(layer.ownsOverlayEscape, "covering the host must clear ownership")
+        } finally {
+            layer.close()
+        }
+    }
+
+    @Test
+    fun `Escape never invokes an ambiguous native back callback in a stack`() {
+        var lowerFocusable by mutableStateOf(false)
+        var explicitLower by mutableStateOf(false)
+        var upperDismissesOnBack by mutableStateOf(false)
+        var explicitUpper by mutableStateOf(false)
+        var lower by mutableStateOf(true)
+        var upper by mutableStateOf(true)
+        val dismissals = mutableListOf<String>()
+        val layer =
+            TestLayer(state()) {
+                if (lower)
+                    Popup(
+                        onDismissRequest = {
+                            dismissals += "lower"
+                            lower = false
+                        },
+                        properties = PopupProperties(focusable = lowerFocusable),
+                    ) {
+                        if (explicitLower) {
+                            NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None)) {
+                                dismissals += "lower explicit"
+                                lower = false
+                            }
+                        }
+                        Box(Modifier.size(20.dp))
+                    }
+                if (upper)
+                    Popup(
+                        onDismissRequest = {
+                            dismissals += "upper default"
+                            upper = false
+                        },
+                        properties = PopupProperties(focusable = true, dismissOnBackPress = upperDismissesOnBack),
+                        onKeyEvent = {
+                            if (explicitUpper && it.key == Key.Escape && it.type == KeyEventType.KeyDown) {
+                                dismissals += "upper explicit"
+                                upper = false
+                                true
+                            } else false
+                        },
+                    ) {
+                        Box(Modifier.size(12.dp))
+                    }
+                // A tooltip drawn last is above both popups visually, never in their keyboard stack.
+                Popup(properties = PopupProperties(focusable = false)) { Box(Modifier.size(10.dp)) }
+            }
+        fun press() = layer.offerEscapeToKeyboardOverlay { layer.key(KeyInput(UiKey.ESCAPE, true)) }
+
+        layer.open(200, 100)
+        try {
+            layer.render(Unit, 200, 100)
+            // The lower popup registers more recently than the upper popup; it is still behind it.
+            lowerFocusable = true
+            assertEquals(false, press(), "only the actual keyboard overlay can handle an early Escape")
+            assertFalse(layer.releaseOverlayEscape())
+            assertTrue(dismissals.isEmpty())
+            // With only unscoped defaults even the dismissible top popup needs an explicit binding.
+            upperDismissesOnBack = true
+            assertEquals(false, press())
+            assertFalse(layer.releaseOverlayEscape())
+            assertTrue(dismissals.isEmpty())
+
+            explicitUpper = true
+            assertEquals(true, press())
+            assertEquals(listOf("upper explicit"), dismissals)
+            repeat(10) { assertEquals(true, press()) }
+            assertEquals(listOf("upper explicit"), dismissals)
+            assertTrue(layer.releaseOverlayEscape())
+            assertEquals(false, press(), "even a single native popup cannot invoke a parent's default callback")
+            assertFalse(layer.releaseOverlayEscape())
+            explicitLower = true
+            assertEquals(true, press(), "a new press may now go to the remaining popup's own handler")
+            assertEquals(listOf("upper explicit", "lower explicit"), dismissals)
+            assertTrue(layer.releaseOverlayEscape())
+            assertNull(press(), "the passive tooltip is still not a keyboard overlay")
+        } finally {
+            layer.close()
+        }
+    }
+
+    @Test
+    fun `a raw single popup cannot call a root back handler through either host path`() {
+        var popup by mutableStateOf(true)
+        var rawCalls = 0
+        var rootCalls = 0
+        var keyCalls = 0
+        val layer =
+            TestLayer(state()) {
+                if (popup)
+                    Popup(
+                        onDismissRequest = { rawCalls++ },
+                        properties = PopupProperties(focusable = true),
+                        onKeyEvent = {
+                            if (it.key == Key.Escape && it.type == KeyEventType.KeyDown) keyCalls++
+                            false
+                        },
+                    ) {
+                        Box(Modifier.size(16.dp))
+                    }
+                NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None)) { rootCalls++ }
+            }
+        val escape = KeyInput(UiKey.ESCAPE, true)
+        layer.open(200, 100)
+        try {
+            assertEquals(false, layer.offerEscapeToKeyboardOverlay { layer.key(escape) }, "native fallback gets a turn")
+            assertFalse(layer.releaseOverlayEscape())
+            assertEquals(1, keyCalls, "the focused raw popup was offered the key only once")
+            assertFalse(layer.key(escape), "direct Compose input uses the same scope")
+            assertEquals(2, keyCalls)
+            assertEquals(0, rawCalls)
+            assertEquals(0, rootCalls)
+            popup = false
+            assertTrue(layer.key(escape))
+            assertEquals(1, rootCalls, "the root owns Back again when no keyboard overlay is open")
+        } finally {
+            layer.close()
+        }
+    }
+
+    @Test
+    fun `layer-scoped navigation follows overlay lifetime and never calls the covered content`() {
+        var lower by mutableStateOf(true)
+        var upper by mutableStateOf(true)
+        val handled = mutableListOf<String>()
+        val layer =
+            TestLayer(state()) {
+                NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None)) { handled += "main" }
+                if (lower)
+                    Popup(properties = PopupProperties(focusable = true)) {
+                        NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None)) {
+                            handled += "lower"
+                            lower = false
+                        }
+                        Box(Modifier.size(20.dp))
+                    }
+                if (upper)
+                    Popup(properties = PopupProperties(focusable = true)) {
+                        NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None)) {
+                            handled += "upper"
+                            upper = false
+                        }
+                        Box(Modifier.size(12.dp))
+                    }
+            }
+        val escape = KeyInput(UiKey.ESCAPE, true)
+        fun press() = layer.offerEscapeToKeyboardOverlay { layer.key(escape) }
+
+        layer.open(200, 100)
+        try {
+            assertEquals(true, press())
+            assertTrue(layer.releaseOverlayEscape())
+            // Recreate the upper scene, rather than immediately reverting one state before applying it.
+            layer.render(Unit, 200, 100)
+            upper = true
+            assertEquals(true, press())
+            assertTrue(layer.releaseOverlayEscape())
+            assertEquals(true, press())
+            assertTrue(layer.releaseOverlayEscape())
+            assertNull(press())
+            assertTrue(layer.key(escape))
+            assertEquals(listOf("upper", "upper", "lower", "main"), handled)
+        } finally {
+            layer.close()
+        }
     }
 
     @Test

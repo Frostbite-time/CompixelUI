@@ -26,7 +26,6 @@ import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntSize
 import androidx.lifecycle.enableSavedStateHandles
-import androidx.navigationevent.NavigationEventInput
 import dev.compixel.platform.*
 import dev.compixel.render.RecordedFrame
 import java.awt.Cursor as AwtCursor
@@ -77,7 +76,6 @@ class SceneBridge(
 
     private val info = SessionWindowInfo(viewport)
     private val owners = DefaultArchitectureComponentsOwner(enforceMainThread = false)
-    private val backInput = SessionBackInput()
     private val uncaught = AtomicReference<Throwable?>()
     private val exceptionHandler = CoroutineExceptionHandler { _, error ->
         uncaught.compareAndSet(null, error)
@@ -190,7 +188,6 @@ class SceneBridge(
         thread.check()
         owners.enableSavedStateHandles()
         owners.setLifecycleState(androidx.lifecycle.Lifecycle.State.RESUMED)
-        owners.navigationEventDispatcherOwner.navigationEventDispatcher.addInput(backInput)
     }
 
     private fun rethrowUncaught() {
@@ -285,6 +282,15 @@ class SceneBridge(
         get() {
             checkOpen()
             return info.isWindowFocused && scene.hasFocus
+        }
+
+    /** The overlay that would be offered a key ahead of the main scene, if any. */
+    val hasKeyboardOverlay: Boolean
+        get() = running {
+            checkOpen()
+            if (!info.isWindowFocused) return@running false
+            prepareForInput()
+            scene.hasKeyboardOverlay
         }
 
     /** Cursor shape requested by the currently hovered or captured Compose scene root. */
@@ -461,10 +467,6 @@ class SceneBridge(
             )
         rethrowUncaught()
         if (consumed) return@running true
-        if (event.pressed && event.key == UiKey.ESCAPE && backInput.back()) {
-            rethrowUncaught()
-            return@running true
-        }
         if (event.pressed && event.key == UiKey.TAB) {
             val moved = scene.takeFocus(if (event.modifiers.shift) FocusDirection.Previous else FocusDirection.Next)
             rethrowUncaught()
@@ -538,7 +540,6 @@ class SceneBridge(
             try {
                 recomposer.close()
             } finally {
-                owners.navigationEventDispatcherOwner.navigationEventDispatcher.removeInput(backInput)
                 owners.setLifecycleState(androidx.lifecycle.Lifecycle.State.DESTROYED)
                 owners.viewModelStore.clear()
                 owners.navigationEventDispatcherOwner.navigationEventDispatcher.dispose()
@@ -605,20 +606,6 @@ private fun extractClipboardText(transferable: Transferable?): String? {
         null
     } catch (_: IOException) {
         null
-    }
-}
-
-private class SessionBackInput : NavigationEventInput() {
-    private var enabled = false
-
-    override fun onHasEnabledHandlersChanged(hasEnabledHandlers: Boolean) {
-        enabled = hasEnabledHandlers
-    }
-
-    fun back(): Boolean {
-        if (!enabled) return false
-        dispatchOnBackCompleted()
-        return true
     }
 }
 

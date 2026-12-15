@@ -26,11 +26,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.Dp
@@ -140,6 +135,7 @@ fun OrePopover(
         onDismissRequest = onDismissRequest,
         properties = PopupProperties(focusable = true, dismissOnBackPress = true, dismissOnClickOutside = true),
     ) {
+        OreOverlayBack(onDismissRequest)
         val available = with(density) { DpSize(window.containerSize.width.toDp(), window.containerSize.height.toDp()) }
         val colors = OreTheme.colors
         val overlay = resolveOreFloatingOverlayColors(colors)
@@ -181,12 +177,6 @@ fun OrePopover(
                             }
                         }
                         .clip(shape)
-                        .onPreviewKeyEvent {
-                            if (it.type == KeyEventType.KeyDown && it.key == Key.Escape) {
-                                onDismissRequest()
-                                true
-                            } else false
-                        }
                 ) {
                     Column(
                         Modifier.width(IntrinsicSize.Max).verticalScroll(rememberScrollState()).padding(contentPadding),

@@ -231,7 +231,7 @@ class OreInputAndFieldTest {
     }
 
     @Test
-    fun `Ore text field right-click context menu pastes clipboard text and keeps UI responsive`() {
+    fun `Ore text field right-click menu owns Escape and still pastes after reopening`() {
         val clipboard = MemoryClipboard().apply { text = "quartz" }
         val value = mutableStateOf("")
         val clicks = mutableIntStateOf(0)
@@ -241,12 +241,26 @@ class OreInputAndFieldTest {
             }
             .use { fixture ->
                 val p = fixture.point("field")
-                fixture.session.pointer(PointerInput(PointerAction.MOVE, p.x, p.y))
-                fixture.session.pointer(PointerInput(PointerAction.PRESS, p.x, p.y, MouseButton.RIGHT))
-                fixture.session.pointer(PointerInput(PointerAction.RELEASE, p.x, p.y, MouseButton.RIGHT))
-                fixture.frame()
-                fixture.frame()
+                fun openMenu() {
+                    fixture.session.pointer(PointerInput(PointerAction.MOVE, p.x, p.y))
+                    fixture.session.pointer(PointerInput(PointerAction.PRESS, p.x, p.y, MouseButton.RIGHT))
+                    fixture.session.pointer(PointerInput(PointerAction.RELEASE, p.x, p.y, MouseButton.RIGHT))
+                    fixture.frame()
+                    fixture.frame()
+                }
 
+                openMenu()
+                assertTrue(
+                    fixture.session.key(KeyInput(UiKey.ESCAPE, true)),
+                    "the text menu, not its host, owns Escape",
+                )
+                fixture.session.key(KeyInput(UiKey.ESCAPE, false))
+                fixture.frame()
+                assertEquals("", value.value)
+                fixture.click("ping")
+                assertEquals(1, clicks.intValue, "Escape actually removed the menu layer")
+
+                openMenu()
                 // Cut/Copy/SelectAll are disabled on an empty field, so Down lands directly on enabled Paste.
                 fixture.key(UiKey.DOWN)
                 fixture.key(UiKey.ENTER)
@@ -258,7 +272,7 @@ class OreInputAndFieldTest {
                 assertEquals("quartz", value.value)
 
                 fixture.click("ping")
-                assertEquals(1, clicks.intValue)
+                assertEquals(2, clicks.intValue)
             }
     }
 

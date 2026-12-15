@@ -35,6 +35,10 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 import androidx.savedstate.compose.LocalSavedStateRegistryOwner
 import dev.compixel.platform.*
 import dev.compixel.platform.Viewport
@@ -497,16 +501,32 @@ class UiSessionTest {
     }
 
     @Test
-    fun `Escape dismisses Compose dialog before returning to the host`() {
+    fun `a Compose dialog owns Escape only when it registers locally`() {
         val visible = mutableStateOf(true)
+        val bind = mutableStateOf(false)
+        val allowDismiss = mutableStateOf(false)
         UiSession(Viewport(400, 300)) {
                 if (visible.value)
-                    Dialog(onDismissRequest = { visible.value = false }) {
+                    Dialog(
+                        onDismissRequest = { visible.value = false },
+                        properties = DialogProperties(dismissOnBackPress = false),
+                    ) {
+                        if (bind.value) {
+                            NavigationBackHandler(rememberNavigationEventState(NavigationEventInfo.None)) {
+                                if (allowDismiss.value) visible.value = false
+                            }
+                        }
                         Box(Modifier.fillMaxSize().background(Color.Red))
                     }
             }
             .use { session ->
                 session.frame(1_000_000)?.close()
+                assertFalse(session.key(KeyInput(UiKey.ESCAPE, true)))
+                assertTrue(visible.value)
+                bind.value = true
+                assertTrue(session.key(KeyInput(UiKey.ESCAPE, true)))
+                assertTrue(visible.value, "a local no-op consumes Back without dismissing the modal")
+                allowDismiss.value = true
                 assertTrue(session.key(KeyInput(UiKey.ESCAPE, true)))
                 assertFalse(visible.value)
                 session.frame(2_000_000)?.close()
@@ -606,9 +626,13 @@ class UiSessionTest {
                 session.frame(2_000_000)?.close()
                 session.frame(3_000_000)?.close()
 
-                session.key(KeyInput(UiKey.ESCAPE, true))
+                // JetBrains' stock context menu uses an unbound native Popup. It does not take Escape
+                // from the host; dismiss it by clicking outside, then focus the field on a fresh click.
+                assertFalse(session.key(KeyInput(UiKey.ESCAPE, true)))
                 session.key(KeyInput(UiKey.ESCAPE, false))
                 session.frame(4_000_000)?.close()
+                session.pointer(PointerInput(PointerAction.PRESS, 305f, 110f, MouseButton.LEFT))
+                session.pointer(PointerInput(PointerAction.RELEASE, 305f, 110f, MouseButton.LEFT))
 
                 session.pointer(PointerInput(PointerAction.PRESS, 24f, 24f, MouseButton.LEFT))
                 session.pointer(PointerInput(PointerAction.RELEASE, 24f, 24f, MouseButton.LEFT))

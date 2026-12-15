@@ -8,4 +8,5 @@ dependencies {
     api(project(":ui-core"))
     api(libs.compose.animation)
     testImplementation(libs.compose.foundation)
+    testImplementation(libs.navigationevent.compose)
 }

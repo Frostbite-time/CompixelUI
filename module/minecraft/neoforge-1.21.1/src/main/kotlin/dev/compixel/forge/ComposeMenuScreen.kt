@@ -57,9 +57,11 @@ abstract class ComposeMenuScreen<M : AbstractContainerMenu>(
      */
     protected open fun menuClosed() {}
 
+    // Escape follows the screen's close rules, even when it is also bound to the inventory.
     override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
         if (
-            !hasTextInputFocus &&
+            keyCode != InputConstants.KEY_ESCAPE &&
+                !hasTextInputFocus &&
                 Minecraft.getInstance()
                     .options
                     .keyInventory
