@@ -47,7 +47,7 @@ fun Logo() {
 
 ### 使用内置图标与自定义 SVG
 
-`OreGlyph` 提供 50 枚覆盖导航、操作、控件、状态、安全与文件的内置 SVG 图标；也可以直接传入你模组的单色 SVG 资源路径（如 `assets/examplemod/icons/16/wrench.svg`）：
+`OreGlyph` 提供 50 枚覆盖导航、操作、控件、状态、安全与文件的内置 SVG 图标；也可以直接传入你模组的单色 SVG 资源路径（如 `assets/examplemod/icons/16/wrench.svg`）；使用填充图形，变换仅支持简单的 `translate(...)`：
 
 ```kotlin
 import dev.compixel.forge.resources.vectorIconResource

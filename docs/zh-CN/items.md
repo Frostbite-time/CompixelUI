@@ -141,7 +141,10 @@ class HugeCatalogScreen : ComposeScreen(
         cacheCapacity = 0,         // 非可见大区域绘制的保留数（默认 0）
         preparationsPerFrame = 4,  // 单帧最多准备的原生绘制数（默认 4）
     ),
-)
+) {
+    @Composable
+    override fun Content() {}
+}
 ```
 
 开发剖析时，可通过宿主的 `nativeItemStatistics`、`nativeTooltipStatistics` 与 `nativeDrawingStatistics` 查看实时命中与绘制统计。

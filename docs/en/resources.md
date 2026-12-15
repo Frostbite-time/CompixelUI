@@ -47,7 +47,7 @@ Missing or unreadable images display a magenta/black checkerboard placeholder, l
 
 ### Using built-in icons & custom SVGs
 
-`OreGlyph` provides 50 built-in SVG icons covering navigation, actions, controls, status, security and files. You can also pass any monochrome SVG resource path from your mod (e.g. `assets/examplemod/icons/16/wrench.svg`):
+`OreGlyph` provides 50 built-in SVG icons covering navigation, actions, controls, status, security and files. You can also pass a monochrome SVG resource path from your mod (e.g. `assets/examplemod/icons/16/wrench.svg`); use filled shapes and only simple `translate(...)` transforms:
 
 ```kotlin
 import dev.compixel.forge.resources.vectorIconResource

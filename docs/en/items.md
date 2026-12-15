@@ -141,7 +141,10 @@ class HugeCatalogScreen : ComposeScreen(
         cacheCapacity = 0,         // Off-screen retained native drawings (default 0)
         preparationsPerFrame = 4,  // Max native drawings prepared per frame (default 4)
     ),
-)
+) {
+    @Composable
+    override fun Content() {}
+}
 ```
 
 During profiling, inspect `nativeItemStatistics`, `nativeTooltipStatistics` and `nativeDrawingStatistics` on the host.

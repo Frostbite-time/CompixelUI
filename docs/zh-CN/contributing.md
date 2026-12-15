@@ -2,7 +2,7 @@
 
 [English](../en/contributing.md) · [全部指南](../README.md)
 
-本页介绍如何从源码构建 CompixelUI、本地预览与热重载调试，以及提交前需要运行的验证。以下命令在仓库根目录执行，示例为 Windows PowerShell（Linux/macOS 请使用 `./gradlew`）。
+本页介绍如何从源码构建 CompixelUI、本地预览与热重载调试，以及提交前需要运行的验证。以下命令在仓库根目录执行，示例为 Windows PowerShell（Linux/macOS 请使用 `bash gradlew`）。
 
 ## 1. 环境准备
 

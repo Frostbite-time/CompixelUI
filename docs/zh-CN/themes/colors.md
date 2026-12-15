@@ -188,6 +188,8 @@ object MachineColors : ColorSchema("machine") {
     val energyHover = derived("energyHover", "accent", energy) { lerp(it[energy], Color.White, 0.12f) }
 }
 
+val LocalMachineColors = staticCompositionLocalOf { MachineColors.defaults }
+
 class MachineDesign : UiDesign {
     override val colorOwner = ColorSchemeOwner("examplemod", MachineColors)
 

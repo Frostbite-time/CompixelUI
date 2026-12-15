@@ -2,7 +2,7 @@
 
 [简体中文](../zh-CN/contributing.md) · [All guides](../README.md)
 
-This guide covers building CompixelUI from source, local previews, HotSwap debugging, and running verification suites before opening a PR. Commands run from the repository root using Windows PowerShell examples (use `./gradlew` on Linux and macOS).
+This guide covers building CompixelUI from source, local previews, HotSwap debugging, and running verification suites before opening a PR. Commands run from the repository root using Windows PowerShell examples (use `bash gradlew` on Linux and macOS).
 
 ## 1. Prerequisites
 

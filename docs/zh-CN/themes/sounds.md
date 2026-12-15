@@ -113,7 +113,7 @@ OreTheme(sounds = customSounds) {
 
 ### 2. 单个控件覆写或静音
 
-所有可交互的 `ui-ore` 控件及 `OreMenuItem` 均提供 `sound: SoundSpec` 参数：
+部分可交互的 `ui-ore` 控件及 `OreMenuItem` 提供 `sound: SoundSpec` 参数：
 
 ```kotlin
 OreButton("铸造完成", onClick = {}, sound = SoundSpec("minecraft:block.anvil.use", volume = 0.25f, pitch = 1.1f))

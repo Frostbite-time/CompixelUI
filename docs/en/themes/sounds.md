@@ -113,7 +113,7 @@ You can also apply the built-in silent preset directly: `OreTheme(sounds = OreSo
 
 ### 2. Per-control override or mute
 
-Every interactive `ui-ore` widget and `OreMenuItem` exposes a `sound: SoundSpec` parameter:
+Many interactive `ui-ore` widgets and `OreMenuItem` expose a `sound: SoundSpec` parameter:
 
 ```kotlin
 OreButton("Forge", onClick = {}, sound = SoundSpec("minecraft:block.anvil.use", volume = 0.25f, pitch = 1.1f))

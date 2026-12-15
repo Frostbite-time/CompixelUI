@@ -11,7 +11,7 @@ The bundled SVGs use a `24×24` `viewBox` (2-unit strokes), which maps to exact 
 ## Replacing icons via resource packs
 
 - Override any icon by placing a monochrome SVG at `assets/compixel/icons/16/<id>.svg` in a resource pack and reloading resources (`F3+T`).
-- Any valid SVG `viewBox` (`16×16`, `24×24`, `32×32`, or arbitrary curved vectors) is supported automatically.
+- A valid SVG `viewBox` (`16×16`, `24×24`, `32×32`, etc.) is supported automatically. Use filled geometry; only simple `translate(...)` transforms are supported.
 - Do not bake drop shadows into the SVG — CompixelUI computes and tints the vertical drop shadow dynamically for dark/light themes, button styles, and disabled states.
 
 ---
@@ -27,5 +27,5 @@ The bundled SVGs use a `24×24` `viewBox` (2-unit strokes), which maps to exact 
 ## 通过资源包替换图标
 
 - 在资源包的 `assets/compixel/icons/16/<id>.svg` 放入单色 SVG，按 `F3+T` 重载即可覆盖对应图标。
-- 自动支持任意有效 `viewBox`（`16×16`、`24×24`、`32×32` 或任意曲线矢量）。
+- 自动支持有效的 `viewBox`（如 `16×16`、`24×24`、`32×32`）。使用填充图形，变换仅支持简单的 `translate(...)`。
 - 请勿在 SVG 内烘焙投影——CompixelUI 会根据深浅主题、按钮样式与禁用态动态计算垂直投影。
