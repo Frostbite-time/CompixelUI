@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
@@ -14,6 +15,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.theme.ColorValues
+import kotlin.math.abs
 
 /** Outer transparent padding reserving room for caret tips and soft downward shadows. */
 internal val OreTooltipShadowPad = 4.dp
@@ -43,6 +45,33 @@ internal fun resolveOreFloatingOverlayColors(colors: ColorValues): OreFloatingOv
     val divider = if (darkScheme) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.10f)
     return OreFloatingOverlayColors(darkScheme = darkScheme, fill = fill, hairline = hairline, divider = divider)
 }
+
+/**
+ * Adapts [colors] for interactive descendants hosted inside a floating overlay ([OrePopover]): when
+ * [OreColors.rowHover] blends into [overlay]'s card fill with imperceptible contrast (such as light-theme white hover
+ * over a near-white popover card), substitutes [OreMenu]'s hover tint locally without altering the outer theme.
+ */
+internal fun resolveOreFloatingContentColors(colors: ColorValues, overlay: OreFloatingOverlayColors): ColorValues {
+    val hover = colors[OreColors.rowHover]
+    if (hover.alpha <= 0f) return colors
+    val blended = hover.compositeOver(overlay.fill)
+    val delta =
+        maxOf(
+            abs(blended.red - overlay.fill.red),
+            abs(blended.green - overlay.fill.green),
+            abs(blended.blue - overlay.fill.blue),
+        )
+    if (delta >= FLOATING_ROW_HOVER_MIN_DELTA) return colors
+    val fallback = if (overlay.darkScheme) Color.White.copy(alpha = 0.09f) else Color.Black.copy(alpha = 0.07f)
+    val overrides =
+        Array(OreColors.roles.size) { index ->
+            val role = OreColors.roles[index]
+            role to if (role == OreColors.rowHover) fallback else colors[role]
+        }
+    return OreColors.values(*overrides)
+}
+
+private const val FLOATING_ROW_HOVER_MIN_DELTA = 0.045f
 
 /**
  * Draws a single, soft downward shadow with zero horizontal spill so transient overlays ([OreTooltip], [OrePopover],

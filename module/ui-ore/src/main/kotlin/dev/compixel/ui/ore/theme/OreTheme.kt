@@ -23,7 +23,7 @@ import dev.compixel.ui.theme.SoundValues
 import dev.compixel.ui.theme.colors
 import dev.compixel.ui.theme.sounds
 
-private val LocalOreColors = staticCompositionLocalOf { OreColors.defaults }
+internal val LocalOreColors = staticCompositionLocalOf { OreColors.defaults }
 private val LocalOreSounds = staticCompositionLocalOf { OreSounds.defaults }
 private val LocalOreTypography = staticCompositionLocalOf { OreTypography() }
 private val LocalOreMetrics = staticCompositionLocalOf { OreMetrics.Standard }

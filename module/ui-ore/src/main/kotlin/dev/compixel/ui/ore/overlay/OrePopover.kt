@@ -50,6 +50,7 @@ import dev.compixel.ui.ore.button.OreIconButton
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
+import dev.compixel.ui.ore.theme.LocalOreColors
 import dev.compixel.ui.ore.theme.LocalOreContentColor
 import dev.compixel.ui.ore.theme.LocalOreTextStyle
 import dev.compixel.ui.ore.theme.OreColors
@@ -142,13 +143,15 @@ fun OrePopover(
         val available = with(density) { DpSize(window.containerSize.width.toDp(), window.containerSize.height.toDp()) }
         val colors = OreTheme.colors
         val overlay = resolveOreFloatingOverlayColors(colors)
+        val contentColors = remember(colors, overlay) { resolveOreFloatingContentColors(colors, overlay) }
         val corner = OreFloatingCorner
         val shape = RoundedCornerShape(corner)
         val effectiveMaxW = minOf(maxWidth, (available.width - shadowPad * 2).coerceAtLeast(0.dp))
         val effectiveMaxH = minOf(maxHeight, (available.height - shadowPad * 2).coerceAtLeast(0.dp))
 
         CompositionLocalProvider(
-            LocalOreContentColor provides colors[OreColors.text],
+            LocalOreColors provides contentColors,
+            LocalOreContentColor provides contentColors[OreColors.text],
             LocalOreTextStyle provides OreTheme.typography.body,
         ) {
             Box(

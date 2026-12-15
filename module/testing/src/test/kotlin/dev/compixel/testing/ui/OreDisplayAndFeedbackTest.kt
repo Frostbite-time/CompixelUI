@@ -39,6 +39,7 @@ import dev.compixel.ui.ore.overlay.OreTooltip
 import dev.compixel.ui.ore.overlay.OreTooltipMode
 import dev.compixel.ui.ore.overlay.OreWindow
 import dev.compixel.ui.ore.overlay.OreWindowState
+import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 import kotlin.test.*
 import kotlin.test.assertEquals
@@ -316,6 +317,62 @@ class OreDisplayAndFeedbackTest {
                 clickTarget(session, bounds, "tip-action")
                 assertEquals(1, toggletipActions)
             }
+    }
+
+    @Test
+    fun `OrePopover adapts low-contrast rowHover locally while keeping outer and high-contrast schemes intact`() {
+        val light = OreColors.scheme("light")
+        var lightOuterHover: Color? = null
+        var lightInnerHover: Color? = null
+        var lightInnerSelected: Color? = null
+        UiSession(Viewport(320, 200)) {
+                OreTheme(colors = light) {
+                    lightOuterHover = OreTheme.colors[OreColors.rowHover]
+                    Box {
+                        OrePopover(expanded = true, onDismissRequest = {}) {
+                            lightInnerHover = OreTheme.colors[OreColors.rowHover]
+                            lightInnerSelected = OreTheme.colors[OreColors.rowSelected]
+                        }
+                    }
+                }
+            }
+            .use { it.frame() }
+        assertEquals(light[OreColors.rowHover], lightOuterHover)
+        assertEquals(Color.Black.copy(alpha = 0.07f), lightInnerHover)
+        assertEquals(light[OreColors.rowSelected], lightInnerSelected)
+
+        var darkInnerHover: Color? = null
+        UiSession(Viewport(320, 200)) {
+                OreTheme(colors = OreColors.defaults) {
+                    Box {
+                        OrePopover(expanded = true, onDismissRequest = {}) {
+                            darkInnerHover = OreTheme.colors[OreColors.rowHover]
+                        }
+                    }
+                }
+            }
+            .use { it.frame() }
+        assertEquals(OreColors.defaults[OreColors.rowHover], darkInnerHover)
+
+        val customHover = Color(0x28245EA8)
+        val customLight =
+            OreColors.values(
+                *OreColors.roles
+                    .map { role -> role to if (role == OreColors.rowHover) customHover else light[role] }
+                    .toTypedArray()
+            )
+        var customInnerHover: Color? = null
+        UiSession(Viewport(320, 200)) {
+                OreTheme(colors = customLight) {
+                    Box {
+                        OrePopover(expanded = true, onDismissRequest = {}) {
+                            customInnerHover = OreTheme.colors[OreColors.rowHover]
+                        }
+                    }
+                }
+            }
+            .use { it.frame() }
+        assertEquals(customHover, customInnerHover)
     }
 
     @Test
