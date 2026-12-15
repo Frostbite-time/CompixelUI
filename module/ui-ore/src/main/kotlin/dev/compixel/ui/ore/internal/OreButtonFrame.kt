@@ -26,6 +26,7 @@ internal fun oreButtonContentColor(
         !enabled -> colors[OreColors.disabledText]
         selected && (style == OreButtonStyle.Outlined || style == OreButtonStyle.Ghost) ->
             colors[OreColors.onPrimaryContainer]
+        selected && style == OreButtonStyle.InlineTonal -> colors[OreColors.text]
         selected -> colors[OreColors.onPrimary]
         style == OreButtonStyle.Primary || style == OreButtonStyle.InlinePrimary -> colors[OreColors.onPrimary]
         style == OreButtonStyle.Warning -> colors[OreColors.onWarning]
@@ -177,7 +178,7 @@ internal fun Modifier.oreButtonFrame(
                     },
                 rim = colors[OreColors.inlineRim],
                 ledgeColor = colors[OreColors.inlineEdge],
-                border = colors[OreColors.inlineBorder],
+                border = if (selected) colors[OreColors.indicator] else colors[OreColors.inlineBorder],
                 depressed = pressed,
                 focusColor = keycapFocusColor,
             )

@@ -59,6 +59,8 @@ OreScreen(
 }
 ```
 
+The default rail is `Flat`. To join the selected tab to its panel, use `OreNavigationRail(style = OreNavigationRailStyle.Docked) { … }` (import `dev.compixel.ui.ore.navigation.OreNavigationRailStyle`). Place it flush against an `OreColors.panel` surface without a second divider or gap. The optional 1 dp divider is in addition to `width`. Docked rows meet the top and bottom edges. The divider turns along the top and bottom of the active tab; its panel side stays open. The accent is reserved for keyboard focus, not selection. In nested columns leave at least 1 dp between entries for the horizontal lines. Compare both styles and select the pinned Settings tab in the UI shell & navigation rail showcase.
+
 ## Buttons, inputs & icons
 
 ![Preferences panel with text and numeric fields, slider, checkbox, switches and button styles](../assets/ore-controls-en.png)

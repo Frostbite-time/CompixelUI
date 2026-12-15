@@ -59,6 +59,8 @@ OreScreen(
 }
 ```
 
+导航栏默认使用 `Flat`。要让选中页签和右侧面板连成一体，可将上例改为 `OreNavigationRail(style = OreNavigationRailStyle.Docked) { … }`（导入 `dev.compixel.ui.ore.navigation.OreNavigationRailStyle`）。将它紧贴 `OreColors.panel` 底色的内容区，不要再加竖线或间距。`width` 不含可选的 1 dp 分隔线。嵌合样式下，分隔线沿选中行上下两边折回，内容侧敞开，不另加选中色条。键盘焦点独立描边。自定义嵌套列时，各项之间至少留 1 dp 给折线；首尾贴边时无需额外留白。可在「界面外壳与导航栏」展厅切换两种样式，并试选底部固定的「设置」。
+
 ## 按钮、输入与图标
 
 ![包含文本与数值输入框、滑块、复选框、开关与各级按钮的偏好设置面板](../assets/ore-controls-zh-CN.png)

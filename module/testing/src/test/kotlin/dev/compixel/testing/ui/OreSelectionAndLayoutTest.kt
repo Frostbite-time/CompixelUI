@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.*
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -15,8 +17,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.unit.dp
@@ -25,15 +29,19 @@ import dev.compixel.platform.*
 import dev.compixel.platform.SoundSpec
 import dev.compixel.platform.UiKey
 import dev.compixel.platform.Viewport
+import dev.compixel.ui.ore.button.OreButton
+import dev.compixel.ui.ore.button.OreButtonStyle
 import dev.compixel.ui.ore.display.OreGlyph
 import dev.compixel.ui.ore.display.OreIcon
 import dev.compixel.ui.ore.display.OreText
+import dev.compixel.ui.ore.input.OreTextField
 import dev.compixel.ui.ore.inventory.OreSlot
 import dev.compixel.ui.ore.layout.OreCard
 import dev.compixel.ui.ore.layout.OreSection
 import dev.compixel.ui.ore.layout.OreSectionChevronAlign
 import dev.compixel.ui.ore.navigation.OreNavigationRail
 import dev.compixel.ui.ore.navigation.OreNavigationRailItem
+import dev.compixel.ui.ore.navigation.OreNavigationRailStyle
 import dev.compixel.ui.ore.selection.OreCheckbox
 import dev.compixel.ui.ore.selection.OreChip
 import dev.compixel.ui.ore.selection.OreChipGroup
@@ -41,16 +49,194 @@ import dev.compixel.ui.ore.selection.OreRadioButton
 import dev.compixel.ui.ore.selection.OreSegmentedButton
 import dev.compixel.ui.ore.selection.OreSelect
 import dev.compixel.ui.ore.selection.OreSwitch
+import dev.compixel.ui.ore.theme.OreColors
+import dev.compixel.ui.ore.theme.OrePreviewPager
 import dev.compixel.ui.ore.theme.OreTheme
 import dev.compixel.ui.theme.LocalSoundPlayer
 import dev.compixel.ui.theme.UiSoundPlayer
+import java.io.ByteArrayInputStream
+import javax.imageio.ImageIO
 import kotlin.test.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.jetbrains.skia.Surface
 import org.junit.jupiter.api.Test
 
 class OreSelectionAndLayoutTest {
+    @Test
+    fun `preview footer navigates a custom three-card pager`() {
+        lateinit var pager: PagerState
+        BoxFixture { b ->
+            pager = rememberPagerState(pageCount = { 3 })
+            OrePreviewPager("Design", pager, b("preview")) { page -> OreText("Card $page") }
+        }
+            .use { f ->
+                val panel = f.rect("preview")
+                assertEquals(0, pager.currentPage)
+                val next = Offset(panel.right - 16f, panel.bottom - 16f)
+                val previous = Offset(panel.left + 16f, panel.bottom - 16f)
+                for ((button, expected) in listOf(next to 1, next to 2, next to 2, previous to 1)) {
+                    f.clickAt(button)
+                    f.advance(35)
+                    assertEquals(expected, pager.currentPage)
+                }
+            }
+    }
+
+    @Test
+    fun `docked rail keeps the same footprint and selects its pinned item`() {
+        val settings = mutableStateOf(false)
+        BoxFixture { b ->
+            Row(Modifier.fillMaxSize()) {
+                OreNavigationRail(OreNavigationRailStyle.Docked, b("rail"), width = 24.dp) {
+                    OreNavigationRailItem(
+                        { OreIcon(OreGlyph.Bars) },
+                        "Main",
+                        !settings.value,
+                        { settings.value = false },
+                        b("main"),
+                    )
+                    OreNavigationRailItem(
+                        { OreIcon(OreGlyph.Lock) },
+                        "Locked",
+                        false,
+                        { error("A disabled rail item was activated") },
+                        b("locked"),
+                        enabled = false,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    OreNavigationRailItem(
+                        { OreIcon(OreGlyph.Gear) },
+                        "Settings",
+                        settings.value,
+                        { settings.value = true },
+                        b("settings"),
+                    )
+                }
+                OreNavigationRail(b("flat"), width = 24.dp) {}
+            }
+        }
+            .use { f ->
+                val main = f.rect("main")
+                assertEquals(25f, f.rect("rail").width)
+                assertEquals(f.rect("flat").width, f.rect("rail").width)
+                assertEquals(f.rect("rail").right, main.right)
+                assertEquals(f.rect("rail").top, main.top)
+                assertEquals(f.rect("rail").bottom, f.rect("settings").bottom)
+                f.hover("settings")
+                assertFalse(settings.value)
+                f.click("locked")
+                assertFalse(settings.value)
+                f.key(UiKey.TAB)
+                f.key(UiKey.TAB)
+                f.key(UiKey.ENTER)
+                assertTrue(settings.value, "Tab should skip the locked item and focus the pinned entry")
+                f.click("main")
+                assertFalse(settings.value)
+                f.click("settings")
+                assertTrue(settings.value)
+                assertEquals(main, f.rect("main"))
+                f.click("main")
+                assertFalse(settings.value)
+            }
+    }
+
+    @Test
+    fun `docked fill and returns reach the outer edge and leave the panel side open`() {
+        checkDockedPixels(LayoutDirection.Ltr)
+        checkDockedPixels(LayoutDirection.Rtl)
+    }
+
+    private fun checkDockedPixels(direction: LayoutDirection) {
+        UiSession(Viewport(200, 180, 2f)) {
+                CompositionLocalProvider(LocalLayoutDirection provides direction) {
+                    OreTheme {
+                        Row(Modifier.fillMaxSize().padding(vertical = 2.dp)) {
+                            for (active in 0..3) {
+                                OreNavigationRail(
+                                    OreNavigationRailStyle.Docked,
+                                    width = 24.dp,
+                                    showDivider = active != 3,
+                                ) {
+                                    OreNavigationRailItem({}, "Main", active == 0, {})
+                                    OreNavigationRailItem({}, "Middle", active == 1 || active == 3, {})
+                                    Spacer(Modifier.weight(1f))
+                                    OreNavigationRailItem({}, "Settings", active == 2, {})
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .use { session ->
+                Surface.makeRasterN32Premul(200, 180).use { surface ->
+                    repeat(3) { frame ->
+                        session.frame(1_000_000_000L + frame * 20_000_000L)?.use {
+                            surface.canvas.clear(0)
+                            it.draw(surface.canvas)
+                        }
+                    }
+                    val image =
+                        surface.makeImageSnapshot().use {
+                            it.encodeToData()!!.use { data -> ImageIO.read(ByteArrayInputStream(data.bytes)) }
+                        }
+                    val colors = OreColors.defaults
+                    val panel = colors[OreColors.panel].toArgb()
+                    val canvas = colors[OreColors.canvas].toArgb()
+                    fun pixel(x: Int, y: Int) =
+                        image.getRGB(if (direction == LayoutDirection.Ltr) x else image.width - 1 - x, y)
+                    val seam = pixel(49, 70)
+                    assertNotEquals(canvas, seam)
+                    assertNotEquals(panel, seam)
+                    assertNotEquals(colors[OreColors.indicator].toArgb(), seam)
+                    // At 2x each empty row is 44px high. Check both cut ends and the complete open edge.
+                    for ((index, top) in listOf(4, 50, 132, 50).withIndex()) {
+                        val left = index * 50
+                        val divider = index != 3
+                        val width = if (divider) 50 else 48
+                        for (y in 0 until 180) {
+                            for (x in 0 until width) {
+                                val expected =
+                                    when {
+                                        y !in 4 until 176 -> 0
+                                        y in top until top + 44 -> panel
+                                        divider && (x >= 48 || y in top - 2 until top + 46) -> seam
+                                        else -> canvas
+                                    }
+                                assertEquals(expected, pixel(left + x, y), "$direction rail=$index at $x,$y")
+                            }
+                        }
+                    }
+                }
+            }
+    }
+
+    @Test
+    fun `single-line placeholders cannot grow a toolbar and tonal selection keeps its foreground`() {
+        BoxFixture { b ->
+            Column {
+                for (id in listOf("short", "long", "multi")) {
+                    OreTextField(
+                        "",
+                        {},
+                        b(id).width(62.dp),
+                        placeholder = if (id == "short") "Aa" else "Search ".repeat(5),
+                        singleLine = id != "multi",
+                    )
+                }
+                OreButton(onClick = {}, style = OreButtonStyle.InlineTonal, selected = true) {
+                    assertEquals(OreTheme.colors[OreColors.text], OreTheme.contentColor)
+                    OreText("Aa")
+                }
+            }
+        }
+            .use { f ->
+                assertEquals(f.rect("short").height, f.rect("long").height)
+                assertTrue(f.rect("multi").height > f.rect("short").height)
+            }
+    }
+
     @Test
     fun `slot keeps its content geometry independent from its frame`() {
         var defaultContent = Rect.Zero

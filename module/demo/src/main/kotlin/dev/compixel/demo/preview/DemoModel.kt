@@ -137,7 +137,8 @@ class DemoModel {
             initialPosition = DpOffset(180.dp, 128.dp),
             initialSize = DpSize(248.dp, 168.dp),
         )
-    var uiShellTab by mutableIntStateOf(0)
+    // Start on Filters to show both returns of the Docked rail.
+    var uiShellTab by mutableIntStateOf(2)
     var accordionOpen by mutableStateOf(setOf(0, 1))
     var modalKind by mutableIntStateOf(0)
     var paginationPage by mutableIntStateOf(1)

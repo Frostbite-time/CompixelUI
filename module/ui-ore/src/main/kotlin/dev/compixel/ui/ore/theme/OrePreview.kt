@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -74,6 +75,9 @@ import dev.compixel.ui.ore.layout.OreSurface
 import dev.compixel.ui.ore.layout.OreSurfaceStyle
 import dev.compixel.ui.ore.navigation.OreLink
 import dev.compixel.ui.ore.navigation.OreListItem
+import dev.compixel.ui.ore.navigation.OreNavigationRail
+import dev.compixel.ui.ore.navigation.OreNavigationRailItem
+import dev.compixel.ui.ore.navigation.OreNavigationRailStyle
 import dev.compixel.ui.ore.navigation.OreTab
 import dev.compixel.ui.ore.navigation.OreTabRow
 import dev.compixel.ui.ore.navigation.OreTreeNode
@@ -102,27 +106,51 @@ private const val PREVIEW_PAGE_COUNT = 4
 @Composable
 internal fun OrePreview() {
     val pagerState = rememberPagerState(pageCount = { PREVIEW_PAGE_COUNT })
+    OrePreviewPager("Ore", pagerState) { page ->
+        when (page) {
+            0 -> CoreControlsPreviewCard()
+            1 -> StatusFeedbackPreviewCard()
+            2 -> SlotsAndListsPreviewCard()
+            else -> SurfacesAndOverlaysPreviewCard()
+        }
+    }
+}
+
+/**
+ * Swipeable color-editor previews for a design's own components. Use a small positive page count; keep values that must
+ * survive paging outside [content]. The default panel measures 236 by 234 dp.
+ */
+@Composable
+fun OrePreviewPager(
+    title: String,
+    pagerState: PagerState,
+    modifier: Modifier = Modifier,
+    content: @Composable (page: Int) -> Unit,
+) {
+    val pageCount = pagerState.pageCount
+    require(pageCount > 0) { "A preview needs at least one card" }
     val scope = rememberCoroutineScope()
     val colors = OreTheme.colors
     val soundPlayer = LocalSoundPlayer.current
     val tabSound = OreTheme.sounds[OreSounds.tab]
 
     fun goToPage(index: Int, playSound: Boolean = true) {
-        val target = index.coerceIn(0, PREVIEW_PAGE_COUNT - 1)
+        val target = index.coerceIn(0, pageCount - 1)
         if (target == pagerState.targetPage) return
         if (playSound) soundPlayer.play(tabSound)
         scope.launch { pagerState.animateScrollToPage(target) }
     }
 
     OrePanel(
-        title = "Ore",
+        title = title,
         modifier =
-            Modifier.width(236.dp).height(234.dp).onPointerEvent(PointerEventType.Scroll) { event ->
+            modifier.width(236.dp).height(234.dp).onPointerEvent(PointerEventType.Scroll) { event ->
+                if (event.changes.any { it.isConsumed }) return@onPointerEvent
                 val delta = event.changes.firstOrNull()?.scrollDelta ?: return@onPointerEvent
                 val axis = if (kotlin.math.abs(delta.x) > kotlin.math.abs(delta.y)) delta.x else delta.y
                 if (axis == 0f) return@onPointerEvent
                 val step = if (axis > 0f) 1 else -1
-                val next = (pagerState.targetPage + step).coerceIn(0, PREVIEW_PAGE_COUNT - 1)
+                val next = (pagerState.targetPage + step).coerceIn(0, pageCount - 1)
                 if (next != pagerState.targetPage) {
                     event.changes.forEach { it.consume() }
                     goToPage(next, playSound = false)
@@ -131,7 +159,7 @@ internal fun OrePreview() {
         contentPadding = PaddingValues(horizontal = 6.dp, vertical = 5.dp),
         actions = {
             OreText(
-                "${pagerState.currentPage + 1} / $PREVIEW_PAGE_COUNT",
+                "${pagerState.currentPage + 1} / $pageCount",
                 style = OreTheme.typography.mono,
                 color = colors[OreColors.mutedText],
             )
@@ -151,13 +179,13 @@ internal fun OrePreview() {
                 horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                repeat(PREVIEW_PAGE_COUNT) { index ->
+                repeat(pageCount) { index ->
                     val active = pagerState.currentPage == index
                     val pillWidth by animateDpAsState(if (active) 14.dp else 5.dp, label = "OrePreviewDotWidth")
                     Box(
                         Modifier.height(10.dp)
                             .width(pillWidth + 4.dp)
-                            .semantics { contentDescription = "${index + 1} / $PREVIEW_PAGE_COUNT" }
+                            .semantics { contentDescription = "${index + 1} / $pageCount" }
                             .orePointerCursor()
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
@@ -179,7 +207,7 @@ internal fun OrePreview() {
             OreIconButton(
                 contentDescription = ">",
                 onClick = { goToPage(pagerState.targetPage + 1) },
-                enabled = pagerState.currentPage < PREVIEW_PAGE_COUNT - 1,
+                enabled = pagerState.currentPage < pageCount - 1,
                 style = OreButtonStyle.InlineTonal,
                 sound = tabSound,
             ) {
@@ -194,12 +222,7 @@ internal fun OrePreview() {
             beyondViewportPageCount = 1,
         ) { page ->
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-                when (page) {
-                    0 -> CoreControlsPreviewCard()
-                    1 -> StatusFeedbackPreviewCard()
-                    2 -> SlotsAndListsPreviewCard()
-                    else -> SurfacesAndOverlaysPreviewCard()
-                }
+                content(page)
             }
         }
     }
@@ -324,6 +347,7 @@ private fun StatusFeedbackPreviewCard() {
 private fun SlotsAndListsPreviewCard() {
     val colors = OreTheme.colors
     var activeTab by remember { mutableIntStateOf(0) }
+    var railIndex by remember { mutableIntStateOf(0) }
     var selectedRow by remember { mutableIntStateOf(0) }
     var chipA by remember { mutableStateOf(true) }
     var chipB by remember { mutableStateOf(false) }
@@ -374,52 +398,68 @@ private fun SlotsAndListsPreviewCard() {
                 }
             }
         }
-        OreSurface(Modifier.fillMaxWidth().height(64.dp), style = OreSurfaceStyle.Recessed) {
-            Row(Modifier.fillMaxSize().padding(2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                Column(Modifier.weight(1f).fillMaxHeight()) {
-                    listOf("Aa · 01", "Aa · 02", "Aa · 03").forEachIndexed { idx, label ->
-                        OreListItem(
-                            selected = selectedRow == idx,
-                            onClick = { selectedRow = idx },
-                            modifier = Modifier.fillMaxWidth(),
-                            enabled = true,
-                            minimumHeight = 19.dp,
-                            striped = idx % 2 == 1,
-                        ) {
-                            OreText(
-                                label,
-                                Modifier.weight(1f),
-                                style = OreTheme.typography.label,
-                                color = if (idx == 2) colors[OreColors.mutedText] else colors[OreColors.text],
-                            )
-                            if (idx == 0) {
-                                OreIconButton("+", {}, style = OreButtonStyle.InlinePrimary) {
-                                    OreIcon(OreGlyph.Plus)
-                                }
-                            } else {
-                                OreIconButton("Aa", {}, style = OreButtonStyle.InlineTonal) {
-                                    OreIcon(OreGlyph.Gear)
+        Row(Modifier.fillMaxWidth().height(64.dp)) {
+            OreNavigationRail(OreNavigationRailStyle.Docked, width = 24.dp) {
+                listOf(OreGlyph.Folder, OreGlyph.Star).forEachIndexed { index, glyph ->
+                    OreNavigationRailItem(
+                        icon = { OreIcon(glyph) },
+                        label = if (index == 0) "I" else "II",
+                        selected = railIndex == index,
+                        onClick = { railIndex = index },
+                    )
+                }
+            }
+            Spacer(Modifier.width(3.dp))
+            OreSurface(Modifier.weight(1f).fillMaxHeight(), style = OreSurfaceStyle.Recessed) {
+                Row(Modifier.fillMaxSize().padding(2.dp), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Column(Modifier.weight(1f).fillMaxHeight()) {
+                        val labels =
+                            if (railIndex == 0) listOf("Aa · 01", "Aa · 02", "Aa · 03")
+                            else listOf("★ 01", "★ 02", "★ 03")
+                        labels.forEachIndexed { idx, label ->
+                            OreListItem(
+                                selected = selectedRow == idx,
+                                onClick = { selectedRow = idx },
+                                modifier = Modifier.fillMaxWidth(),
+                                enabled = true,
+                                minimumHeight = 19.dp,
+                                striped = idx % 2 == 1,
+                            ) {
+                                OreText(
+                                    label,
+                                    Modifier.weight(1f),
+                                    style = OreTheme.typography.label,
+                                    color = if (idx == 2) colors[OreColors.mutedText] else colors[OreColors.text],
+                                )
+                                if (idx == 0) {
+                                    OreIconButton("+", {}, style = OreButtonStyle.InlinePrimary) {
+                                        OreIcon(OreGlyph.Plus)
+                                    }
+                                } else {
+                                    OreIconButton("Aa", {}, style = OreButtonStyle.InlineTonal) {
+                                        OreIcon(OreGlyph.Gear)
+                                    }
                                 }
                             }
                         }
                     }
+                    OreScrollTrack(
+                        position = scrollPos,
+                        maximum = 100,
+                        visibleFraction = 0.42f,
+                        onPositionChange = { scrollPos = it },
+                        modifier = Modifier.fillMaxHeight(),
+                        style = OreScrollbarStyle.Minimal,
+                    )
+                    OreScrollTrack(
+                        position = scrollPos,
+                        maximum = 100,
+                        visibleFraction = 0.42f,
+                        onPositionChange = { scrollPos = it },
+                        modifier = Modifier.fillMaxHeight(),
+                        style = OreScrollbarStyle.Classic,
+                    )
                 }
-                OreScrollTrack(
-                    position = scrollPos,
-                    maximum = 100,
-                    visibleFraction = 0.42f,
-                    onPositionChange = { scrollPos = it },
-                    modifier = Modifier.fillMaxHeight(),
-                    style = OreScrollbarStyle.Minimal,
-                )
-                OreScrollTrack(
-                    position = scrollPos,
-                    maximum = 100,
-                    visibleFraction = 0.42f,
-                    onPositionChange = { scrollPos = it },
-                    modifier = Modifier.fillMaxHeight(),
-                    style = OreScrollbarStyle.Classic,
-                )
             }
         }
         OreHorizontalScrollTrack(

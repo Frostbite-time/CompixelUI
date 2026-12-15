@@ -209,6 +209,8 @@ class MachineDesign : UiDesign {
 }
 ```
 
+如需滑动卡片，在 Ore 主题的预览中用 `dev.compixel.ui.ore.theme.OrePreviewPager` 包裹各页。用 `rememberPagerState(pageCount = { 3 })` 创建翻页状态，再调用 `OrePreviewPager("预览", state) { page -> … }`。横向拖动、滚轮、页码指示和左右箭头均由库处理；需要跨页保留的状态放在卡片外，预览不要改动真实游戏配置。
+
 在语言文件（如 `assets/examplemod/lang/zh_cn.json`）中补充翻译键即可在编辑器中显示本地化名称：
 - 分组名：`color.<schema名>.group.<分组键>`（如 `color.machine.group.accent`）
 - 色位名：`color.<schema名>.<色位键>`（如 `color.machine.energy`）

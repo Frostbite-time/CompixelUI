@@ -209,6 +209,8 @@ class MachineDesign : UiDesign {
 }
 ```
 
+For swipeable cards under an Ore theme, create a state with `rememberPagerState(pageCount = { 3 })` and call `OrePreviewPager("Preview", state) { page -> … }` (import `dev.compixel.ui.ore.theme.OrePreviewPager`). The library handles horizontal dragging, wheel input, dots and arrow buttons. Keep shared state outside the page lambda and preview changes separate from actual game settings.
+
 Provide localized names in your mod's language file (e.g., `assets/examplemod/lang/en_us.json`):
 - Group name: `color.<schema>.group.<groupKey>` (e.g. `color.machine.group.accent`)
 - Color name: `color.<schema>.<colorKey>` (e.g. `color.machine.energy`)

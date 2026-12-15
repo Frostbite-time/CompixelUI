@@ -30,6 +30,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.compixel.ui.UiCursors
 import dev.compixel.ui.ore.display.OreText
@@ -135,7 +136,13 @@ fun OreTextField(
                             contentAlignment = if (singleLine) Alignment.CenterStart else Alignment.TopStart,
                         ) {
                             if (state.text.isEmpty() && placeholder.isNotEmpty())
-                                OreText(placeholder, color = colors[OreColors.mutedText], style = textStyle)
+                                OreText(
+                                    placeholder,
+                                    color = colors[OreColors.mutedText],
+                                    style = textStyle,
+                                    maxLines = if (singleLine) 1 else Int.MAX_VALUE,
+                                    overflow = if (singleLine) TextOverflow.Ellipsis else TextOverflow.Clip,
+                                )
                             inner()
                         }
                         if (trailingIcon != null) {

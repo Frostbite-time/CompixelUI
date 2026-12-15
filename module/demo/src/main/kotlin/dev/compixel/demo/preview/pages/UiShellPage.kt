@@ -2,6 +2,7 @@ package dev.compixel.demo.preview.pages
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -15,7 +16,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import dev.compixel.demo.preview.DemoModel
@@ -32,12 +32,14 @@ import dev.compixel.ui.ore.layout.OreTitleBarStyle
 import dev.compixel.ui.ore.layout.OreToolbar
 import dev.compixel.ui.ore.navigation.OreNavigationRail
 import dev.compixel.ui.ore.navigation.OreNavigationRailItem
+import dev.compixel.ui.ore.navigation.OreNavigationRailStyle
 import dev.compixel.ui.ore.selection.OreCheckbox
 import dev.compixel.ui.ore.theme.OreColors
 import dev.compixel.ui.ore.theme.OreTheme
 
 @Composable
 internal fun UiShellPage(model: DemoModel) {
+    var docked by remember { mutableStateOf(true) }
     var banded by remember { mutableStateOf(false) }
     var showHeaderDivider by remember { mutableStateOf(true) }
     var showFooter by remember { mutableStateOf(true) }
@@ -47,8 +49,8 @@ internal fun UiShellPage(model: DemoModel) {
                 OreGlyph.Home,
                 model.tr("Overview", "总览"),
                 model.tr(
-                    "Flat icon rail highlights with a flush 1.5dp left accent bar matching sidebar tabs.",
-                    "扁平图标导航栏采用与文字侧栏一致的 1.5dp 左侧强调条，彻底取代旧版 3D 凸起键帽。",
+                    "Docked tabs share the panel surface. Select Settings at the bottom to see a pinned tab.",
+                    "选中的页签与面板连成一体。试试底部固定的「设置」，或关闭「嵌合页签」对比。",
                 ),
             ),
             Triple(
@@ -63,8 +65,8 @@ internal fun UiShellPage(model: DemoModel) {
                 OreGlyph.Funnel,
                 model.tr("Filters", "过滤"),
                 model.tr(
-                    "Keyboard focus outlines use OreColors.focus across both Dark and Light themes.",
-                    "键盘焦点统一使用 OreColors.focus，在深浅色主题下均清晰可见。",
+                    "The divider turns above and below the active tab. Only keyboard focus draws a focus ring.",
+                    "嵌合模式下，分隔线沿当前页签的上下边折回，右侧与面板相通。键盘焦点另用描边指示。",
                 ),
             ),
             Triple(
@@ -78,19 +80,20 @@ internal fun UiShellPage(model: DemoModel) {
         )
     ShowcaseScrollPage {
         ShowcasePageHeader(
-            title = model.tr("UI shell & navigation rail", "界面外壳与扁平导航栏"),
+            title = model.tr("UI shell & navigation rail", "界面外壳与导航栏"),
             subtitle =
                 model.tr(
-                    "Embedded workspace frame combining OrePanel, flat OreNavigationRail, and OreToolbar.",
-                    "组合 OrePanel、扁平 OreNavigationRail 与 OreToolbar 的完整工作区外壳预览。",
+                    "Embedded workspace frame combining OrePanel, OreNavigationRail, and OreToolbar.",
+                    "组合 OrePanel、OreNavigationRail 与 OreToolbar 的完整工作区外壳预览。",
                 ),
             apiTag = "OrePanel · OreNavigationRail",
         )
-        Row(
+        FlowRow(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            OreCheckbox(docked, { docked = it }, label = model.tr("Docked", "嵌合页签"))
             OreCheckbox(banded, { banded = it }, label = model.tr("Banded titlebar", "抬升条带标题栏"))
             OreCheckbox(
                 showHeaderDivider,
@@ -120,8 +123,18 @@ internal fun UiShellPage(model: DemoModel) {
                 } else null,
         ) {
             Row(Modifier.fillMaxSize()) {
-                OreNavigationRail {
+                OreNavigationRail(if (docked) OreNavigationRailStyle.Docked else OreNavigationRailStyle.Flat) {
                     modes.forEachIndexed { idx, (glyph, title, _) ->
+                        if (idx == modes.lastIndex) {
+                            OreNavigationRailItem(
+                                icon = { OreIcon(OreGlyph.Lock) },
+                                label = model.tr("Locked", "已锁定"),
+                                selected = false,
+                                onClick = {},
+                                enabled = false,
+                            )
+                            Spacer(Modifier.weight(1f))
+                        }
                         OreNavigationRailItem(
                             icon = { OreIcon(glyph) },
                             label = title,
@@ -129,14 +142,6 @@ internal fun UiShellPage(model: DemoModel) {
                             onClick = { model.uiShellTab = idx },
                         )
                     }
-                    Spacer(Modifier.weight(1f))
-                    OreNavigationRailItem(
-                        icon = { OreIcon(OreGlyph.Lock) },
-                        label = model.tr("Locked", "已锁定"),
-                        selected = false,
-                        onClick = {},
-                        enabled = false,
-                    )
                 }
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     OreToolbar {
