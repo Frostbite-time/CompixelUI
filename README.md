@@ -4,6 +4,10 @@
 
 # CompixelUI
 
+[![CurseForge downloads](https://img.shields.io/curseforge/dt/1715758?style=flat-square&logo=curseforge&logoColor=white&label=CurseForge&color=F16436)](https://www.curseforge.com/minecraft/mc-mods/compixel)
+[![GitHub release](https://img.shields.io/github/v/release/Frostbite-time/CompixelUI?style=flat-square&logo=github&label=Release&color=3368A6)](https://github.com/Frostbite-time/CompixelUI/releases)
+[![Maven version](https://img.shields.io/maven-metadata/v?metadataUrl=https%3A%2F%2Fmaven.wintercogs.com%2Freleases%2Fdev%2Fcompixel%2Fcompixel-neoforge-1.21.1%2Fmaven-metadata.xml&style=flat-square&logo=apachemaven&logoColor=white&label=Maven&color=5C62A8)](https://maven.wintercogs.com/#/releases/dev/compixel)
+
 **Build Minecraft mod UIs with Jetpack Compose.**
 
 English · [简体中文](README.zh-CN.md)
