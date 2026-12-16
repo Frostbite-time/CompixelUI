@@ -9,7 +9,9 @@ All six Minecraft adapters now handle [popup and dialog input](https://github.co
 
 ## CompixelUI 0.3.0
 
-This release ships for all six supported Minecraft versions: Forge 1.20.1, NeoForge 1.21.1, and NeoForge 26.1.2, 26.2, 26.3 and 26.4 (with OpenGL and Vulkan support on 26.2–26.4).
+CompixelUI 0.3.0 was published only to Maven. Since there was no separate player release, the 0.3.1 notes include the changes from 0.3.0 below for players upgrading from 0.2.0.
+
+Version 0.3.0 supported Forge 1.20.1 and NeoForge 1.21.1, 26.1.2, 26.2, 26.3 and 26.4, with both OpenGL and Vulkan support on 26.2–26.4.
 
 ### What's new since 0.2.0
 
