@@ -12,6 +12,7 @@ import dev.compixel.forge.item.ItemIcon
 import dev.compixel.forge.item.MinecraftItemIcon
 import dev.compixel.host.ScreenMetrics
 import dev.compixel.host.internal.NativeInputRegions
+import dev.compixel.host.internal.OverlayInput
 import dev.compixel.slots.*
 import dev.compixel.ui.ore.inventory.OreSlot
 import dev.compixel.ui.ore.inventory.OreSlotAmountSize
@@ -184,6 +185,9 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
     private var area: Rect? = null
     internal val inputRegions = NativeInputRegions()
     private var blocked = false
+    internal var overlayInput: OverlayInput? = null
+    internal val coveredByOverlay: Boolean
+        get() = overlayInput?.let { it.modal || (!pointerX.isNaN() && it.covers(pointerX, pointerY)) } == true
 
     // One cell per slot the content composes: the adapter's visual, and what the content shows for it, the same but
     // for drag previews. Each cell is a state of its own, so a slot whose stack changes recomposes alone.
@@ -223,7 +227,7 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
     }
 
     val interactionsEnabled
-        get() = !blocked
+        get() = !blocked && overlayInput?.modal != true
 
     val visibleSlotIds: Set<Int>
         get() = currentLayout.keys
@@ -231,7 +235,7 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
     @Composable
     fun Interaction(enabled: Boolean = true) {
         SideEffect {
-            if (interactionsEnabled != enabled) {
+            if (blocked == enabled) {
                 blocked = !enabled
                 layoutChanged = true
             }
@@ -400,8 +404,11 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
     }
 
     // Shows the slot under the pointer's last position as hovered; returns whether it changed.
+    private var hoverBlocked = false
+
     private fun updateHovered(): Boolean {
-        val hovered = if (blocked || pointerX.isNaN()) -1 else slotAt(pointerX, pointerY)
+        hoverBlocked = coveredByOverlay
+        val hovered = if (blocked || pointerX.isNaN() || hoverBlocked) -1 else slotAt(pointerX, pointerY)
         if (hovered == hoveredSlot) return false
         hoveredSlot = hovered
         return true
@@ -421,7 +428,7 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
         checkOwner()
         if (
             closed ||
-                blocked ||
+                !interactionsEnabled ||
                 Minecraft.getInstance().player?.containerMenu !== menu ||
                 slotId != -999 && slotId !in 0 until slotCount
         )
@@ -438,7 +445,8 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
     }
 
     /** After a frame's layout: shows the slots it placed or moved; true when that changed what the content shows. */
-    internal fun refreshAfterLayout(): Boolean = if (layoutChanged) refresh() else false
+    internal fun refreshAfterLayout(): Boolean =
+        if (layoutChanged) refresh() else hoverBlocked != coveredByOverlay && updateHovered()
 
     /** Shows the visible slots' current stacks; true when that changed what the content shows. */
     internal fun refresh(): Boolean {
@@ -469,7 +477,7 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
     }
 
     internal fun overlay(graphics: GuiGraphics, x: Int, y: Int, drawCursor: Boolean = true) {
-        if (blocked) return
+        if (blocked || coveredByOverlay || overlayInput?.covers(x.toDouble(), y.toDouble()) == true) return
         val mc = Minecraft.getInstance()
         val carried = menu.carried
         if (!carried.isEmpty) {
@@ -511,6 +519,7 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
     override fun close() {
         checkOwner()
         closed = true
+        overlayInput = null
         reset()
         cursorIcon = null
         layout.clear()
@@ -526,6 +535,7 @@ class ComposeMenuSlots<M : AbstractContainerMenu>(
     internal fun freeze() {
         checkOwner()
         closed = true
+        overlayInput = null
         reset()
         layout.clear()
         visible = null

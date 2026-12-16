@@ -1,8 +1,17 @@
-# CompixelUI 0.3.0
+# CompixelUI 0.3.1
+
+All six Minecraft adapters now handle [popup and dialog input](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/overlays.md) before underlying controls and inventory slots.
+
+- Closing a popup with a click no longer closes a dialog underneath on release.
+- Dialogs protect the whole container. Non-modal panels protect the area they cover, including empty space.
+- Screens intercept covered clicks, scrolling and native tooltips without moving JEI entries. Focused overlays take priority over inventory shortcuts.
+- [Container screens](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/inventory.md) no longer need a manual slot toggle for standard overlays. Existing explicit slot restrictions still apply.
+
+## CompixelUI 0.3.0
 
 This release ships for all six supported Minecraft versions: Forge 1.20.1, NeoForge 1.21.1, and NeoForge 26.1.2, 26.2, 26.3 and 26.4 (with OpenGL and Vulkan support on 26.2–26.4).
 
-## What's new since 0.2.0
+### What's new since 0.2.0
 
 - **Minecraft 26.4 & updated loader support**: added the NeoForge 26.4 adapter (`compixel-neoforge-26.4`, OpenGL and Vulkan, minimum NeoForge `26.4.0.16-beta`), refreshed all NeoForge adapters to the latest upstream builds (`21.1.268`, `26.1.2.130`, `26.2.0.95`, `26.3.0.119`, `26.4.0.31-beta`), and raised the minimum NeoForge version on 26.2 to `26.2.0.6-beta`.
 - **Compose 1.13.0, Skiko 0.156.1 & unified runtime (`1.4.0`)**: upgraded to Compose Multiplatform `1.13.0` and upstream Skiko `0.156.1`, replacing the separate `compixel-runtime-standard` and `compixel-runtime-vulkan` bundles with a single `compixel-runtime` (`1.4.0`) bundle across all targets.
@@ -13,7 +22,7 @@ This release ships for all six supported Minecraft versions: Forge 1.20.1, NeoFo
 - **Container slot count formatting & rendering improvements**: separated slot count labels from item icons, added `SlotAmountFormatter` (`K`/`M`/`G`/`T`/`P`/`E` abbreviation by default) and `OreSlotAmountSize.Compact` for dense grids, aligned slot input/hover outlines across all adapters, and improved `OreSlot` layout and font caching. See [Container screens](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/inventory.md).
 - **Development HotSwap live reload**: interactive `runClient` and `:desktop:run` sessions now attach a lightweight development-only JVM HotSwap agent so IntelliJ IDEA class reloads recompose active Compose screens in place. See [Contributing](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/contributing.md).
 
-## Migrating from 0.2.0
+### Migrating from 0.2.0
 
 - **Gradle dependencies & mod metadata**:
   - Update your CompixelUI dependency to `0.3.0` and set the `compixel` dependency `versionRange` in `mods.toml` / `neoforge.mods.toml` to `[0.3.0,)`.

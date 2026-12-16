@@ -35,6 +35,7 @@ internal object ClientBootstrap {
         NeoForge.EVENT_BUS.addListener(dev.compixel.forge.sync.ClientMenuSync::tick)
         NeoForge.EVENT_BUS.addListener(::tick)
         NeoForge.EVENT_BUS.addListener(::leaveWorld)
+        OverlayEvents.register(NeoForge.EVENT_BUS)
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ::prepareScreen)
         NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, ::renderScreenOverlay)
         // The warm-up takes one step in each frame a screen draws; in the world, the exit layer gives it its frames.
@@ -61,6 +62,7 @@ internal object ClientBootstrap {
 
     // Capture native images before screen animations can affect their cached pixels.
     private fun prepareScreen(event: ScreenEvent.Render.Pre) {
+        OverlayEvents.begin(event)
         when (val screen = event.screen) {
             is ComposeScreen -> screen.prepareFrame(event.guiGraphics)
             is ComposeInventoryScreen<*> -> screen.prepareFrame(event.guiGraphics)
@@ -69,6 +71,7 @@ internal object ClientBootstrap {
 
     // Submit after other screen overlays, once the screen's own contents have been presented.
     private fun renderScreenOverlay(event: ScreenEvent.Render.Post) {
+        OverlayEvents.end()
         when (val screen = event.screen) {
             is ComposeScreen -> screen.renderOverlay(event.guiGraphics)
             is ComposeInventoryScreen<*> -> screen.renderOverlay(event.guiGraphics)

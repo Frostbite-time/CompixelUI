@@ -2,6 +2,7 @@ package dev.compixel.forge
 
 import androidx.compose.runtime.Composable
 import dev.compixel.forge.drawing.NativeDrawingOptions
+import dev.compixel.forge.input.toMouseButton
 import dev.compixel.forge.item.NativeItemOptions
 import dev.compixel.forge.slots.ComposeMenuSlots
 import dev.compixel.forge.slots.ComposeSlotWidget
@@ -11,6 +12,7 @@ import dev.compixel.forge.theme.ColorEditorScreen
 import dev.compixel.host.GameThread
 import dev.compixel.host.UiStateBinding
 import dev.compixel.host.gameState
+import dev.compixel.host.internal.overlays
 import dev.compixel.slots.SlotBehavior
 import dev.compixel.slots.SlotIntent
 import dev.compixel.ui.UiDesign
@@ -54,7 +56,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
 ) : SlotBehaviorScreen<M>(container, checkNotNull(Minecraft.getInstance().player).inventory, title) {
     /** The content's game state, opened and closed with each Compose session. */
     internal val contentState = UiStateBinding()
-    private val layer =
+    internal val layer =
         ComposeLayer(
             guiUnitsPerDp = ::guiUnitsPerDp,
             nativeItemOptions = nativeItemOptions,
@@ -122,7 +124,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
     }
 
     override fun getHoveredSlot(): SlotWidget? {
-        if (!inventory.interactionsEnabled || sendingAction()) return null
+        if (!inventory.interactionsEnabled || inventory.coveredByOverlay || sendingAction()) return null
         val event = pointerEvent ?: return super.getHoveredSlot()
         val widget = slotWidgets.getOrNull(inventory.slotAt(event.x(), event.y())) ?: return null
         if (!widget.isActive || duringDrag && !inventory.adapter.canDragTo(widget.slot())) return null
@@ -205,6 +207,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
     override fun init() {
         cancelInteraction()
         // The pointer may have moved on a covering screen or the GUI scale may have changed.
+        inventory.overlayInput = layer.overlays
         inventory.clearPointer()
         CoveredScreens.remove(this)
         ScreenExits.reclaim(layer)
@@ -318,6 +321,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        if (layer.overlays.press(event.x(), event.y(), event.button().toMouseButton())) return true
         val x = event.x()
         val y = event.y()
         val button = event.button()
@@ -347,6 +351,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
     }
 
     override fun mouseDragged(event: MouseButtonEvent, dx: Double, dy: Double): Boolean {
+        if (layer.overlays.drag(event.x(), event.y())) return true
         nativeCapture?.let {
             return it.mouseDragged(event, dx, dy)
         }
@@ -367,6 +372,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        if (layer.overlays.release(event.x(), event.y(), event.button().toMouseButton())) return true
         nativeCapture?.let {
             nativeCapture = null
             it.mouseReleased(event)
@@ -383,6 +389,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
     }
 
     override fun mouseScrolled(x: Double, y: Double, sx: Double, sy: Double): Boolean {
+        if (layer.overlays.scroll(x, y, sx, sy)) return true
         for (child in children().asReversed()) if (
             child !is SlotGroup && child.isMouseOver(x, y) && child.mouseScrolled(x, y, sx, sy)
         )
@@ -398,12 +405,11 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
     override fun keyPressed(event: KeyEvent): Boolean {
         val escape = event.isEscape()
         if (escape && layer.ownsOverlayEscape) return true
-        if (focused !is SlotGroup && focused?.keyPressed(event) == true) return true
-        val canRouteComposeEscape = !focused.isNativeWidget || focused is SlotGroup
-        val offeredEscape =
-            if (escape && canRouteComposeEscape) layer.offerEscapeToKeyboardOverlay { layer.keyPressed(event) }
-            else null
+        if (!escape && layer.overlays.key(event.key(), true) { layer.keyPressed(event) }) return true
+        if (!escape && focused !is SlotGroup && focused?.keyPressed(event) == true) return true
+        val offeredEscape = if (escape) layer.offerEscapeToKeyboardOverlay { layer.keyPressed(event) } else null
         if (offeredEscape == true) return true
+        if (escape && offeredEscape == null && focused?.keyPressed(event) == true) return true
         // An overlay that declined Escape must not get a second copy via the normal Compose fallback.
         fun compose() = offeredEscape ?: layer.handled(layer.keyPressed(event))
 
@@ -428,6 +434,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
     }
 
     override fun keyReleased(event: KeyEvent): Boolean {
+        if (!(event.isEscape()) && layer.overlays.key(event.key(), false) { layer.keyReleased(event) }) return true
         if (event.isEscape() && layer.releaseOverlayEscape()) return true
         // 26.4 can place the carried stack on release. A press owned by a text field or a
         // dismissed dialog must never turn into a transaction on a newly focused slot.
@@ -443,7 +450,9 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
     }
 
     override fun charTyped(event: CharacterEvent): Boolean =
-        focused?.charTyped(event) == true || layer.handled(layer.charTyped(event))
+        layer.overlays.text { layer.charTyped(event) } ||
+            focused?.charTyped(event) == true ||
+            layer.handled(layer.charTyped(event))
 
     override fun setFocused(listener: GuiEventListener?) {
         if (listener is ComposeFocusProxy && (!listener.isFocused || listener === focused)) return
@@ -452,7 +461,9 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
     }
 
     override fun preeditUpdated(event: PreeditEvent?): Boolean =
-        focused?.preeditUpdated(event) == true || layer.handled(layer.preedit(event))
+        layer.overlays.text { layer.preedit(event) } ||
+            focused?.preeditUpdated(event) == true ||
+            layer.handled(layer.preedit(event))
 
     /** Where native key handling is bypassed, an Escape that Compose leaves still closes the screen. */
     private fun closeOnEscape(event: KeyEvent): Boolean {

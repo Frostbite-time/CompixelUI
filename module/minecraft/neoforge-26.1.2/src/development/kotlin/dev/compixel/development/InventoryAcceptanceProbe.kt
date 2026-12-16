@@ -6,9 +6,15 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupProperties
 import dev.compixel.forge.ComposeInventoryScreen
 import dev.compixel.forge.item.MinecraftItemIcon
 import dev.compixel.forge.slots.ComposeMenuSlots
@@ -18,11 +24,14 @@ import dev.compixel.host.gameState
 import java.util.concurrent.CompletableFuture
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.input.MouseButtonEvent
+import net.minecraft.client.input.MouseButtonInfo
 import net.minecraft.network.chat.Component
 import net.minecraft.world.inventory.InventoryMenu
 import net.minecraft.world.inventory.Slot
 import net.minecraft.world.item.ItemStack
 import net.minecraft.world.item.Items
+import net.neoforged.neoforge.client.ClientHooks as LoaderHooks
 
 /**
  * Real native container prediction, slot-render hooks, mouse translation, the slot tooltip while a button is held,
@@ -36,6 +45,14 @@ internal class InventoryAcceptanceProbe(private val done: () -> Unit) {
     private val player
         get() = checkNotNull(mc.player)
 
+    private enum class Cover {
+        PANEL,
+        MODAL,
+        NONE,
+    }
+
+    private var cover by mutableStateOf(Cover.PANEL)
+    private var overlayClicks = 0
     private var stage = 0
     private var ticks = 0
     private var slotHooks = 0
@@ -99,6 +116,7 @@ internal class InventoryAcceptanceProbe(private val done: () -> Unit) {
         }
 
         @Composable
+        @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
         override fun Content(slots: ComposeMenuSlots<InventoryMenu>) {
             val held by gameState {
                 reads++
@@ -113,6 +131,21 @@ internal class InventoryAcceptanceProbe(private val done: () -> Unit) {
             }
             Column(Modifier.fillMaxSize().background(Color(0xFF204060)).padding(20.dp)) {
                 Row(slots.areaModifier()) {
+                    // No consumer-side Interaction guard. The panel covers the first slot only.
+                    when (cover) {
+                        Cover.PANEL ->
+                            Popup(properties = PopupProperties(focusable = false, dismissOnClickOutside = false)) {
+                                Box(Modifier.size(18.dp).clickable { overlayClicks++ })
+                            }
+                        Cover.MODAL ->
+                            Dialog(
+                                onDismissRequest = {},
+                                properties = DialogProperties(animateTransition = false, dismissOnClickOutside = false),
+                            ) {
+                                Box(Modifier.size(32.dp))
+                            }
+                        Cover.NONE -> Unit
+                    }
                     slots.Slot(36, overlay = { Box(Modifier.size(36.dp)) })
                     // A slot that draws itself clicks and places items as a slot in Ore's look does.
                     slots.Slot(37, Modifier.size(18.dp)) { slot ->
@@ -153,11 +186,40 @@ internal class InventoryAcceptanceProbe(private val done: () -> Unit) {
                     initialized!!.join()
                     screen = AcceptanceScreen()
                     SuitePlatform.setScreen(screen)
-                    stage++
+                    stage = -1
+                }
+            -1 ->
+                if (slotHooks > 0) {
+                    clickThroughLoader()
+                    click(36, SuitePlatform.MOUSE_LEFT)
+                    check(overlayClicks == 2 && player.containerMenu.carried.isEmpty) {
+                        "Panel did not own both clicks over slot 36"
+                    }
+                    heldTooltips = tooltips
+                    heldHooks = slotHooks
+                    cover = Cover.MODAL
+                    stage = -2
+                }
+            -2 ->
+                if (slotHooks > heldHooks && !screen!!.inventory.interactionsEnabled) {
+                    check(tooltips == heldTooltips) { "Modal leaked a slot tooltip" }
+                    clickThroughLoader()
+                    click(36, SuitePlatform.MOUSE_LEFT)
+                    val (x, y) = center(36)
+                    check(screen!!.mouseScrolled(x, y, 0.0, -1.0))
+                    check(player.containerMenu.carried.isEmpty && player.inventory.getItem(0).count == 8) {
+                        "Modal leaked a slot click"
+                    }
+                    cover = Cover.NONE
+                    stage = 2
                 }
             2 ->
                 // Layout already ran during init; the hooks run in the same pass as the first rendered frame.
-                if (screen!!.inventory.bounds(36) != null && screen!!.rendererStatistics.renderedFrames > 0) {
+                if (
+                    screen!!.inventory.interactionsEnabled &&
+                        screen!!.inventory.bounds(36) != null &&
+                        screen!!.rendererStatistics.renderedFrames > 0
+                ) {
                     check(slotHooks > 0) { "The native per-slot render hook was not dispatched" }
                     check(screen!!.composed == 0 && screen!!.composedFirst == 8) {
                         "The first composition did not show both slots' game state"
@@ -280,6 +342,15 @@ internal class InventoryAcceptanceProbe(private val done: () -> Unit) {
                     done()
                 }
         }
+    }
+
+    private fun clickThroughLoader() {
+        val active = checkNotNull(screen)
+        val (x, y) = center(36)
+        active.mouseMoved(x, y)
+        val event = MouseButtonEvent(x, y, MouseButtonInfo(SuitePlatform.MOUSE_LEFT, 0))
+        check(LoaderHooks.onScreenMouseClickedPre(active, event, false))
+        check(LoaderHooks.onScreenMouseReleasedPre(active, event))
     }
 
     private fun click(slot: Int, button: Int) {

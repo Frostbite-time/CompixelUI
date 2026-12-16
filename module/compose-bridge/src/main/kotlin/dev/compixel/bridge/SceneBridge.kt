@@ -301,6 +301,23 @@ class SceneBridge(
     val overlayOwnsPointer: Boolean
         get() = !closed && info.isWindowFocused && scene.overlayOwnsPointer
 
+    /** Preflight for native controls. Refresh pending composition on discrete input only, never during drawing. */
+    fun overlayAt(x: Float, y: Float, press: Boolean, prepare: Boolean): Boolean {
+        if (closed || !info.isWindowFocused) return false
+        if (prepare) running { prepareForInput() }
+        return scene.overlayAt(Offset(x, y), press)
+    }
+
+    val overlayGesture: Boolean
+        get() = !closed && info.isWindowFocused && scene.overlayGesture
+
+    val modalOverlay: Boolean
+        get() = !closed && info.isWindowFocused && scene.modal
+
+    /** Identity only, so a held key cannot retain a disposed scene or move to the layer underneath. */
+    val keyboardOverlayToken: Any?
+        get() = if (hasKeyboardOverlay) scene.keyboardOwner else null
+
     /** A native control took keyboard focus. Keep the window, scene lifecycle and pointer gestures active. */
     fun releaseKeyboardFocus() = running {
         if (!hasKeyboardFocus) return@running

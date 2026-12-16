@@ -2,6 +2,7 @@ package dev.compixel.forge
 
 import androidx.compose.runtime.Composable
 import dev.compixel.forge.drawing.NativeDrawingOptions
+import dev.compixel.forge.input.toMouseButton
 import dev.compixel.forge.item.NativeItemOptions
 import dev.compixel.forge.item.NativeItemStatistics
 import dev.compixel.forge.item.NativeTooltipStatistics
@@ -10,6 +11,7 @@ import dev.compixel.forge.theme.ColorEditorScreen
 import dev.compixel.host.GameThread
 import dev.compixel.host.UiStateBinding
 import dev.compixel.host.gameState
+import dev.compixel.host.internal.overlays
 import dev.compixel.render.*
 import dev.compixel.ui.UiDesign
 import dev.compixel.ui.ore.theme.OreDesign
@@ -35,8 +37,8 @@ import net.minecraft.network.chat.Component
  * content uses ScreenTransition, closing gives the player control back at once while the content plays its exit above
  * the game with the last values.
  *
- * Widgets added through screen initialization events draw above the Compose layer and receive input first. All
- * rendering and resource retirement run on the game thread.
+ * Widgets added through screen initialization events draw above the main scene and below its overlays. All rendering
+ * and resource retirement run on the game thread.
  */
 abstract class ComposeScreen(
     title: Component,
@@ -49,7 +51,7 @@ abstract class ComposeScreen(
 ) : Screen(title) {
     /** The content's game state, opened and closed with each Compose session. */
     internal val contentState = UiStateBinding()
-    private val layer =
+    internal val layer =
         ComposeLayer(
             renderBackend,
             ::guiUnitsPerDp,
@@ -144,8 +146,9 @@ abstract class ComposeScreen(
         layer.tickContent()
     }
 
-    // Native widgets take pointer input first, as in inventory hosts; Compose receives the rest.
+    // Overlays take priority, then native widgets, then the main scene.
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        if (layer.overlays.press(event.x(), event.y(), event.button().toMouseButton())) return true
         for (child in children().asReversed()) if (child.mouseClicked(event, doubleClick)) {
             nativeCapture = child
             setFocused(child)
@@ -156,6 +159,7 @@ abstract class ComposeScreen(
     }
 
     override fun mouseReleased(event: MouseButtonEvent): Boolean {
+        if (layer.overlays.release(event.x(), event.y(), event.button().toMouseButton())) return true
         nativeCapture?.let {
             nativeCapture = null
             it.mouseReleased(event)
@@ -165,13 +169,15 @@ abstract class ComposeScreen(
     }
 
     override fun mouseDragged(event: MouseButtonEvent, dragX: Double, dragY: Double): Boolean =
-        nativeCapture?.mouseDragged(event, dragX, dragY) ?: layer.handled(layer.move(event.x(), event.y()))
+        if (layer.overlays.drag(event.x(), event.y())) true
+        else nativeCapture?.mouseDragged(event, dragX, dragY) ?: layer.handled(layer.move(event.x(), event.y()))
 
     override fun mouseMoved(mouseX: Double, mouseY: Double) {
         layer.handled(layer.move(mouseX, mouseY))
     }
 
     override fun mouseScrolled(mouseX: Double, mouseY: Double, scrollX: Double, scrollY: Double): Boolean {
+        if (layer.overlays.scroll(mouseX, mouseY, scrollX, scrollY)) return true
         for (child in children().asReversed()) if (
             child.isMouseOver(mouseX, mouseY) && child.mouseScrolled(mouseX, mouseY, scrollX, scrollY)
         )
@@ -184,7 +190,8 @@ abstract class ComposeScreen(
     override fun keyPressed(event: KeyEvent): Boolean {
         val escape = event.isEscape()
         if (escape && layer.ownsOverlayEscape) return true
-        if (!focused.isNativeWidget) {
+        if (!escape && layer.overlays.key(event.key(), true) { layer.keyPressed(event) }) return true
+        if (!focused.isNativeWidget || (escape && layer.overlays.keyboard)) {
             val offeredEscape = if (escape) layer.offerEscapeToKeyboardOverlay { layer.keyPressed(event) } else null
             if (offeredEscape ?: layer.handled(layer.keyPressed(event))) return true
         }
@@ -192,12 +199,15 @@ abstract class ComposeScreen(
     }
 
     override fun keyReleased(event: KeyEvent): Boolean =
-        (event.isEscape() && layer.releaseOverlayEscape()) ||
+        (!(event.isEscape()) && layer.overlays.key(event.key(), false) { layer.keyReleased(event) }) ||
+            (event.isEscape() && layer.releaseOverlayEscape()) ||
             (!focused.isNativeWidget && layer.handled(layer.keyReleased(event))) ||
             super.keyReleased(event)
 
     override fun charTyped(event: CharacterEvent): Boolean =
-        !focused.isNativeWidget && layer.handled(layer.charTyped(event)) || super.charTyped(event)
+        layer.overlays.text { layer.charTyped(event) } ||
+            !focused.isNativeWidget && layer.handled(layer.charTyped(event)) ||
+            super.charTyped(event)
 
     override fun setFocused(listener: GuiEventListener?) {
         if (listener is ComposeFocusProxy && (!listener.isFocused || listener === focused)) return
@@ -206,7 +216,9 @@ abstract class ComposeScreen(
     }
 
     override fun preeditUpdated(event: PreeditEvent?): Boolean =
-        !focused.isNativeWidget && layer.handled(layer.preedit(event)) || super.preeditUpdated(event)
+        layer.overlays.text { layer.preedit(event) } ||
+            !focused.isNativeWidget && layer.handled(layer.preedit(event)) ||
+            super.preeditUpdated(event)
 
     override fun onClose() {
         // Minecraft.setScreen owns both the parent-screen and return-to-game transitions.

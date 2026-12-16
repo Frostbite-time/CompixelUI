@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
@@ -35,12 +36,15 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import dev.compixel.host.internal.NativeInputRegions
+import dev.compixel.host.internal.overlays
 import dev.compixel.platform.KeyInput
 import dev.compixel.platform.Modifiers
 import dev.compixel.platform.MouseButton
@@ -257,6 +261,98 @@ class UiLayerTest {
     }
 
     private fun state() = UiStateBinding()
+
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    @Test
+    fun `a panel captures across its boundary and the native host keeps uncovered input`() {
+        var open by mutableStateOf(false)
+        var presses = 0
+        val layer =
+            TestLayer(state()) {
+                Box(Modifier.fillMaxSize()) {
+                    if (open)
+                        Popup(
+                            alignment = Alignment.TopStart,
+                            properties = PopupProperties(focusable = false, dismissOnClickOutside = false),
+                        ) {
+                            Box(Modifier.size(40.dp).onPointerEvent(PointerEventType.Press) { presses++ })
+                        }
+                }
+            }
+        layer.open(200, 100)
+        try {
+            layer.render(Unit, 200, 100)
+            val input = layer.overlays
+            assertFalse(input.press(10.0, 10.0, MouseButton.LEFT))
+            open = true
+            // A second GLFW event can arrive before another render or mouse move.
+            assertTrue(input.press(10.0, 10.0, MouseButton.LEFT))
+            assertEquals(1, presses)
+            assertTrue(input.drag(120.0, 10.0))
+            open = false
+            layer.render(Unit, 200, 100)
+            assertTrue(input.release(120.0, 10.0, MouseButton.LEFT))
+            assertFalse(input.captured)
+            open = true
+            layer.render(Unit, 200, 100)
+            assertFalse(input.modal)
+            assertTrue(input.covers(10.0, 10.0))
+            assertFalse(input.covers(120.0, 10.0))
+            assertFalse(input.press(120.0, 10.0, MouseButton.LEFT))
+            assertFalse(input.release(120.0, 10.0, MouseButton.LEFT))
+            assertTrue(input.scroll(10.0, 10.0, 0.0, -1.0))
+            assertFalse(input.scroll(120.0, 10.0, 0.0, -1.0))
+        } finally {
+            layer.close()
+        }
+    }
+
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    @Test
+    fun `closing a popup on press never dismisses a dialog on release or leaks a held key`() {
+        var upper by mutableStateOf(true)
+        var dismissals = 0
+        val layer =
+            TestLayer(state()) {
+                Dialog(
+                    onDismissRequest = { dismissals++ },
+                    properties = DialogProperties(animateTransition = false, usePlatformDefaultWidth = false),
+                ) {
+                    Box(Modifier.size(60.dp)) {
+                        if (upper)
+                            Popup(
+                                onDismissRequest = { upper = false },
+                                properties = PopupProperties(focusable = true),
+                            ) {
+                                Box(Modifier.size(20.dp))
+                            }
+                    }
+                }
+            }
+        layer.open(200, 100)
+        try {
+            layer.render(Unit, 200, 100)
+            val input = layer.overlays
+            assertTrue(input.modal)
+            assertTrue(input.key(81, true) { false })
+            assertTrue(input.press(2.0, 2.0, MouseButton.LEFT))
+            assertFalse(upper)
+            assertTrue(input.release(2.0, 2.0, MouseButton.LEFT))
+            assertEquals(0, dismissals)
+            assertTrue(input.key(81, true) { error("repeat reached dialog") })
+            assertTrue(input.key(81, false) { error("release reached dialog") })
+            assertTrue(input.scroll(2.0, 2.0, 0.0, 1.0))
+            assertTrue(input.press(2.0, 2.0, MouseButton.LEFT))
+            assertTrue(input.release(2.0, 2.0, MouseButton.LEFT))
+            assertEquals(1, dismissals)
+            assertTrue(input.press(2.0, 2.0, MouseButton.LEFT))
+            layer.suspend()
+            assertFalse(input.captured)
+            assertFalse(input.modal)
+        } finally {
+            layer.close()
+        }
+    }
 
     @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
     @Test

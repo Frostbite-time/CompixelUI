@@ -188,6 +188,18 @@ class UiSession(
     internal val overlayOwnsPointer: Boolean
         get() = !closed.get() && bridge.overlayOwnsPointer
 
+    internal fun overlayAt(x: Float, y: Float, press: Boolean, prepare: Boolean) =
+        !closed.get() && bridge.overlayAt(x, y, press, prepare)
+
+    internal val overlayGesture
+        get() = !closed.get() && bridge.overlayGesture
+
+    internal val modalOverlay
+        get() = !closed.get() && bridge.modalOverlay
+
+    internal val keyboardOverlayToken
+        get() = if (closed.get()) null else bridge.keyboardOverlayToken
+
     override fun close() {
         thread.check()
         if (closed.get()) return

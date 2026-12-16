@@ -3,6 +3,7 @@ package dev.compixel.forge
 import com.mojang.blaze3d.platform.InputConstants
 import dev.compixel.forge.drawing.NativeDrawingOptions
 import dev.compixel.forge.item.NativeItemOptions
+import dev.compixel.host.internal.overlays
 import dev.compixel.ui.UiDesign
 import dev.compixel.ui.ore.theme.OreDesign
 import net.minecraft.client.Minecraft
@@ -63,6 +64,7 @@ abstract class ComposeMenuScreen<M : AbstractContainerMenu>(
         if (
             !event.isEscape() &&
                 !hasTextInputFocus &&
+                !layer.overlays.keyboard &&
                 Minecraft.getInstance().options.keyInventory.isActiveAndMatches(InputConstants.getKey(event))
         ) {
             onClose()

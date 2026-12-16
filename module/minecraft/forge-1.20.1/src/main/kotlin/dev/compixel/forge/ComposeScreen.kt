@@ -3,6 +3,7 @@ package dev.compixel.forge
 import androidx.compose.runtime.Composable
 import com.mojang.blaze3d.platform.InputConstants
 import dev.compixel.forge.drawing.NativeDrawingOptions
+import dev.compixel.forge.input.toMouseButton
 import dev.compixel.forge.item.NativeItemOptions
 import dev.compixel.forge.item.NativeItemStatistics
 import dev.compixel.forge.item.NativeTooltipStatistics
@@ -11,6 +12,7 @@ import dev.compixel.forge.theme.ColorEditorScreen
 import dev.compixel.host.GameThread
 import dev.compixel.host.UiStateBinding
 import dev.compixel.host.gameState
+import dev.compixel.host.internal.overlays
 import dev.compixel.render.*
 import dev.compixel.ui.UiDesign
 import dev.compixel.ui.ore.theme.OreDesign
@@ -32,8 +34,8 @@ import net.minecraft.network.chat.Component
  * content uses ScreenTransition, closing gives the player control back at once while the content plays its exit above
  * the game with the last values.
  *
- * Widgets added through screen initialization events draw above the Compose layer and receive input first. All
- * rendering and resource retirement run on the game thread.
+ * Widgets added through screen initialization events draw above the main scene and below its overlays. All rendering
+ * and resource retirement run on the game thread.
  */
 abstract class ComposeScreen(
     title: Component,
@@ -46,7 +48,7 @@ abstract class ComposeScreen(
 ) : Screen(title) {
     /** The content's game state, opened and closed with each Compose session. */
     internal val contentState = UiStateBinding()
-    private val layer =
+    internal val layer =
         ComposeLayer(
             renderBackend,
             ::guiUnitsPerDp,
@@ -132,8 +134,9 @@ abstract class ComposeScreen(
         layer.tickContent()
     }
 
-    // Native widgets take pointer input first, as in inventory hosts; Compose receives the rest.
+    // Overlays take priority, then native widgets, then the main scene.
     override fun mouseClicked(mouseX: Double, mouseY: Double, button: Int): Boolean {
+        if (layer.overlays.press(mouseX, mouseY, button.toMouseButton())) return true
         for (child in children().asReversed()) if (child.mouseClicked(mouseX, mouseY, button)) {
             nativeCapture = child
             setFocused(child)
@@ -144,6 +147,7 @@ abstract class ComposeScreen(
     }
 
     override fun mouseReleased(mouseX: Double, mouseY: Double, button: Int): Boolean {
+        if (layer.overlays.release(mouseX, mouseY, button.toMouseButton())) return true
         nativeCapture?.let {
             nativeCapture = null
             it.mouseReleased(mouseX, mouseY, button)
@@ -153,13 +157,17 @@ abstract class ComposeScreen(
     }
 
     override fun mouseDragged(mouseX: Double, mouseY: Double, button: Int, dragX: Double, dragY: Double): Boolean =
-        nativeCapture?.mouseDragged(mouseX, mouseY, button, dragX, dragY) ?: layer.handled(layer.move(mouseX, mouseY))
+        if (layer.overlays.drag(mouseX, mouseY)) true
+        else
+            nativeCapture?.mouseDragged(mouseX, mouseY, button, dragX, dragY)
+                ?: layer.handled(layer.move(mouseX, mouseY))
 
     override fun mouseMoved(mouseX: Double, mouseY: Double) {
         layer.handled(layer.move(mouseX, mouseY))
     }
 
     override fun mouseScrolled(mouseX: Double, mouseY: Double, scrollY: Double): Boolean {
+        if (layer.overlays.scroll(mouseX, mouseY, 0.0, scrollY)) return true
         for (child in children().asReversed()) if (
             child.isMouseOver(mouseX, mouseY) && child.mouseScrolled(mouseX, mouseY, scrollY)
         )
@@ -172,7 +180,8 @@ abstract class ComposeScreen(
     override fun keyPressed(keyCode: Int, scanCode: Int, modifiers: Int): Boolean {
         val escape = keyCode == InputConstants.KEY_ESCAPE
         if (escape && layer.ownsOverlayEscape) return true
-        if (!focused.isNativeWidget) {
+        if (!escape && layer.overlays.key(keyCode, true) { layer.keyPressed(keyCode, scanCode, modifiers) }) return true
+        if (!focused.isNativeWidget || (escape && layer.overlays.keyboard)) {
             val offeredEscape =
                 if (escape) layer.offerEscapeToKeyboardOverlay { layer.keyPressed(keyCode, scanCode, modifiers) }
                 else null
@@ -182,12 +191,16 @@ abstract class ComposeScreen(
     }
 
     override fun keyReleased(keyCode: Int, scanCode: Int, modifiers: Int): Boolean =
-        (keyCode == InputConstants.KEY_ESCAPE && layer.releaseOverlayEscape()) ||
+        (!(keyCode == InputConstants.KEY_ESCAPE) &&
+            layer.overlays.key(keyCode, false) { layer.keyReleased(keyCode, scanCode, modifiers) }) ||
+            (keyCode == InputConstants.KEY_ESCAPE && layer.releaseOverlayEscape()) ||
             (!focused.isNativeWidget && layer.handled(layer.keyReleased(keyCode, scanCode, modifiers))) ||
             super.keyReleased(keyCode, scanCode, modifiers)
 
     override fun charTyped(codePoint: Char, modifiers: Int): Boolean =
-        !focused.isNativeWidget && layer.handled(layer.charTyped(codePoint)) || super.charTyped(codePoint, modifiers)
+        layer.overlays.text { layer.charTyped(codePoint) } ||
+            !focused.isNativeWidget && layer.handled(layer.charTyped(codePoint)) ||
+            super.charTyped(codePoint, modifiers)
 
     override fun setFocused(listener: GuiEventListener?) {
         if (listener is ComposeFocusProxy && (!listener.isFocused || listener === focused)) return

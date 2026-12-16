@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import dev.compixel.bridge.RecordedLayers
+import dev.compixel.host.internal.OverlayInput
 import dev.compixel.platform.ClipboardPort
 import dev.compixel.platform.KeyInput
 import dev.compixel.platform.Modifiers
@@ -133,7 +134,10 @@ abstract class UiLayer<G, D>(
     private val colorSchemesState = mutableStateOf(ColorSchemes.Empty)
     private var shownSoundSchemes: SoundSchemes? = null
     private val soundSchemesState = mutableStateOf(SoundSchemes.Empty)
-    private var metrics: ScreenMetrics? = null
+    internal val overlayInput = OverlayInput(this)
+    internal var metrics: ScreenMetrics? = null
+        private set
+
     /** Set by [prepare] for the [render] call that presents the frame. */
     private var prepared: ScreenMetrics? = null
     private var windowFocus: Boolean? = null
@@ -367,6 +371,7 @@ abstract class UiLayer<G, D>(
 
     // The host stops showing the session: its hover, transient overlays, typing and the platform's text input end.
     private fun leave() {
+        overlayInput.reset()
         if (metrics != null) pointer(PointerAction.EXIT, -1.0, -1.0)
         dismissTransient()
         characters.reset()
@@ -661,6 +666,7 @@ abstract class UiLayer<G, D>(
 
     /** Releases the session and every owned resource. [open] can start a new session afterwards. */
     fun close() {
+        overlayInput.reset()
         if (prepared != null) {
             prepared = null
             frameProfiler?.endFrame()
@@ -782,12 +788,13 @@ abstract class UiLayer<G, D>(
     }
 
     // Input reaches the session only while its host shows it.
-    private val shown
+    internal val shown
         get() = !suspended && !exiting
 
     private fun updateWindowFocus() {
         val now = !suspended && !exiting && windowFocused()
         if (now == windowFocus) return
+        overlayInput.reset()
         characters.reset()
         heldKeys.clear()
         ownsOverlayEscape = false

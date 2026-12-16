@@ -6,6 +6,8 @@ CompixelUI does not introduce a separate overlay API. Instead, it handles Compos
 
 Ordinary `Box` layouts and `Modifier.zIndex` only control stacking within the main UI plane and do not enter the overlay layer.
 
+From 0.3.1, screens automatically route pointer input to the topmost matching layer, including its empty space. A press that dismisses a blocking popup also owns the release, even over a dialog scrim. Underlying slot actions and native tooltips are suppressed without moving recipe viewer entries. No popup registration or slot toggle is required. A focusable overlay also gets keyboard input before inventory shortcuts. See [Escape handling](#escape-and-keyboard-overlays) for the host fallback.
+
 ## Choosing between `Popup` and `Dialog`
 
 In the public API, `Popup` and `Dialog` are peer entry points backed by the same overlay pipeline:

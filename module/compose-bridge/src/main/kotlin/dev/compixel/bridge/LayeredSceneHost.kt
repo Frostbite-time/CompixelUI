@@ -71,6 +71,12 @@ internal class LayeredSceneHost(
     private var lastOverlayBucketHeight = 0
 
     private var gestureTarget: ComposeScene? = null
+    // An outside press belongs to the layer that stopped it, even if it closes before release.
+    private var outsideOwner: OverlayLayer? = null
+    private var outsideButton: PointerButton? = null
+    var overlayGesture = false
+        private set
+
     private var lastHoverTarget: ComposeScene? = null
     private var pointerPosition = Offset.Unspecified
     private var pointerTime = 0L
@@ -82,6 +88,12 @@ internal class LayeredSceneHost(
     /** Interactive overlays participate in keyboard routing; passive visual layers never do. */
     val hasKeyboardOverlay: Boolean
         get() = focusedLayer != null
+
+    val keyboardOwner: Any?
+        get() = focusedLayer?.inputToken
+
+    val modal: Boolean
+        get() = layers.isNotEmpty() && layers.any { it.consumePointerInputOutside }
 
     val textInput
         get() = focusedLayer?.context?.input ?: mainContext.input
@@ -141,6 +153,7 @@ internal class LayeredSceneHost(
         focusable: Boolean,
         override var consumePointerInputOutside: Boolean,
     ) : ComposeSceneLayer {
+        val inputToken = Any()
         var closed = false
             private set
 
@@ -242,6 +255,7 @@ internal class LayeredSceneHost(
             if (closed) return
             closed = true
             if (gestureTarget === scene) gestureTarget = null
+            if (outsideOwner === this) outsideOwner = null
             if (lastHoverTarget === scene) lastHoverTarget = null
             context.cursor = UiCursor.DEFAULT
             layers.remove(this)
@@ -291,6 +305,7 @@ internal class LayeredSceneHost(
      */
     val overlayOwnsPointer: Boolean
         get() {
+            if (overlayGesture) return true
             val owner = pointerOwnerScene
             if (owner != null) return owner !== mainScene
             return pointerPosition != Offset.Unspecified && layers.any { it.focusable || it.consumePointerInputOutside }
@@ -359,9 +374,23 @@ internal class LayeredSceneHost(
             layers[i].scene.measureAndLayout()
             i++
         }
+        // A modal opened mid-drag must cancel the old gesture, without giving its release to the modal.
+        val captured = gestureTarget
+        if (captured != null) {
+            for (index in layers.lastIndex downTo 0) {
+                val layer = layers[index]
+                if (layer.scene === captured) break
+                if (layer.consumePointerInputOutside) {
+                    gestureTarget = null
+                    overlayGesture = true
+                    captured.cancelPointerInput()
+                    break
+                }
+            }
+        }
         // A new modal or a moving popup can change the hovered root without a GLFW move.
         // Route the exit before a pending tooltip on the covered control can finish its delay.
-        if (pointerPosition != Offset.Unspecified && hoverTarget(pointerPosition) !== lastHoverTarget) {
+        if (pointerPosition != Offset.Unspecified && pointerTarget(pointerPosition) !== lastHoverTarget) {
             sendPointerEvent(
                 PointerEventType.Move,
                 pointerPosition,
@@ -580,14 +609,37 @@ internal class LayeredSceneHost(
         }
     }
 
-    private fun hoverTarget(position: Offset): ComposeScene? {
+    // A hit targets one scene, a scrim consumes without targeting a scene, and a miss reaches main.
+    // Only a press may invoke callbacks that mutate the stack. Ordinary hit tests allocate nothing.
+    private fun pointerTarget(
+        position: Offset,
+        press: Boolean = false,
+        notify: Boolean = false,
+        button: PointerButton? = null,
+    ): ComposeScene? {
+        if (layers.isEmpty()) return mainScene
         val point = position.round()
-        for (i in layers.lastIndex downTo 0) {
-            val layer = layers[i]
+        val stack = if (notify) layers.toList() else layers
+        for (i in stack.lastIndex downTo 0) {
+            val layer = stack[i]
+            if (layer.closed) continue
             if (layer.boundsInWindow.contains(point)) return layer.scene
-            if (layer.focusable || layer.consumePointerInputOutside) return null
+            val blocks = layer.consumePointerInputOutside || (!press && layer.focusable)
+            if (notify) {
+                if (blocks) {
+                    outsideOwner = layer
+                    outsideButton = button
+                }
+                layer.onOutsidePointer?.invoke(PointerEventType.Press, button)
+            }
+            if (blocks) return null
         }
         return mainScene
+    }
+
+    fun overlayAt(position: Offset, press: Boolean): Boolean {
+        if (press && (overlayGesture || gestureTarget != null)) return overlayGesture
+        return pointerTarget(position, press) !== mainScene
     }
 
     fun sendPointerEvent(
@@ -628,43 +680,39 @@ internal class LayeredSceneHost(
 
         when (eventType) {
             PointerEventType.Exit -> hover(null)
-            PointerEventType.Move -> hover(if (buttons.areAnyPressed) gestureTarget else hoverTarget(position))
+            PointerEventType.Move -> hover(if (buttons.areAnyPressed) gestureTarget else pointerTarget(position))
             PointerEventType.Press -> {
                 // Capture lasts until all buttons are up, including drags across popup boundaries.
-                if (gestureTarget == null) {
-                    val point = position.round()
-                    for (layer in layers.toList().asReversed()) {
-                        if (layer.boundsInWindow.contains(point)) {
-                            gestureTarget = layer.scene
-                            break
-                        }
-                        layer.onOutsidePointer?.invoke(eventType, button)
-                        if (layer.consumePointerInputOutside) return
-                    }
-                    if (gestureTarget == null) gestureTarget = mainScene
+                if (gestureTarget == null && !overlayGesture) {
+                    gestureTarget = pointerTarget(position, press = true, notify = true, button = button)
+                    overlayGesture = gestureTarget !== mainScene
                 }
                 dispatch(gestureTarget)
             }
             PointerEventType.Release -> {
-                val captured = gestureTarget
-                dispatch(captured)
+                dispatch(gestureTarget)
+                val outside = outsideOwner
+                if (outside != null && button == outsideButton) {
+                    outsideOwner = null
+                    if (outside === focusedLayer && pointerTarget(position) == null) {
+                        outside.onOutsidePointer?.invoke(eventType, button)
+                    }
+                }
                 if (!buttons.areAnyPressed) {
                     gestureTarget = null
-                    val target = hoverTarget(position)
-                    // Dialog dismisses on an outside release. Never deliver an unmatched release to
-                    // a control exposed by a popup that dismissed on press.
-                    if (captured == null && target == null) {
-                        focusedLayer?.onOutsidePointer?.invoke(eventType, button)
-                    }
-                    hover(target)
+                    overlayGesture = false
+                    outsideOwner = null
+                    hover(pointerTarget(position))
                 }
             }
-            else -> dispatch(hoverTarget(position))
+            else -> dispatch(pointerTarget(position))
         }
     }
 
     fun cancelPointerInput() {
         pointerPosition = Offset.Unspecified
+        overlayGesture = false
+        outsideOwner = null
         gestureTarget = null
         lastHoverTarget = null
         mainContext.cursor = UiCursor.DEFAULT

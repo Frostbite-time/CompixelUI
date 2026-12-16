@@ -91,7 +91,7 @@ class CounterScreen : ComposeScreen(Component.literal("Counter")) {
 
 CompixelUI also provides real-slot container hosts (`ComposeInventoryScreen`), declarative shift-click routing (`SlotTransferRoutes`), server-authoritative menu synchronization, standard Compose `Popup`/`Dialog` overlay compositing above JEI/REI/EMI, an in-game **F8** component showcase (`:development` classifier), and JVM HotSwap live reload during development.
 
-Start with [Getting started](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/getting-started.md), explore the [Ore UI guide](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/ore-ui.md) and [Compatibility matrix](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/compatibility.md), read the [0.3.0 changelog](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/CHANGELOG.md), browse [all documentation](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/README.md), or view the [source code](https://github.com/Frostbite-time/CompixelUI).
+Start with [Getting started](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/getting-started.md), explore the [Ore UI guide](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/ore-ui.md) and [Compatibility matrix](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/compatibility.md), read the [0.3.1 changelog](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/CHANGELOG.md), browse [all documentation](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/README.md), or view the [source code](https://github.com/Frostbite-time/CompixelUI).
 
 ## License
 
