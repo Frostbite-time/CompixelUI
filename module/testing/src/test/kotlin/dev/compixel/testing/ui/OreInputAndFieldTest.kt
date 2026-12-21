@@ -25,6 +25,8 @@ import dev.compixel.platform.MouseButton
 import dev.compixel.platform.PointerAction
 import dev.compixel.platform.PointerInput
 import dev.compixel.platform.UiKey
+import dev.compixel.ui.clearFocusOnOutsidePress
+import dev.compixel.ui.keepFocusOnPress
 import dev.compixel.ui.ore.button.OreButton
 import dev.compixel.ui.ore.input.OreColorPicker
 import dev.compixel.ui.ore.input.OreDoubleField
@@ -72,6 +74,68 @@ class OreInputAndFieldTest {
                 fixture.session.pointer(PointerInput(PointerAction.RELEASE, p.x + 143, p.y, MouseButton.LEFT))
                 fixture.frame()
                 assertEquals(Int.MIN_VALUE + 1, value.intValue)
+            }
+    }
+
+    @Test
+    fun `number stepper buttons apply shift and control step modifiers`() {
+        val value = mutableIntStateOf(20)
+        ColumnFixture { bound ->
+            OreIntField(value.intValue, { value.intValue = it }, bound("number").width(300.dp), range = 0..200)
+        }
+            .use { fixture ->
+                val rect = fixture.bounds.getValue("number")
+                val minusX = rect.left + 7f
+                val plusX = rect.right - 7f
+                val y = rect.center.y
+                fun clickButton(x: Float, modifiers: Modifiers = Modifiers()) {
+                    fixture.session.pointer(
+                        PointerInput(PointerAction.PRESS, x, y, MouseButton.LEFT, modifiers = modifiers)
+                    )
+                    fixture.session.pointer(
+                        PointerInput(PointerAction.RELEASE, x, y, MouseButton.LEFT, modifiers = modifiers)
+                    )
+                    fixture.frame()
+                }
+
+                clickButton(plusX)
+                assertEquals(21, value.intValue)
+                clickButton(plusX, Modifiers(shift = true))
+                assertEquals(31, value.intValue)
+                clickButton(plusX, ctrlOrCmd)
+                assertEquals(131, value.intValue)
+                clickButton(minusX, Modifiers(shift = true))
+                assertEquals(121, value.intValue)
+                clickButton(minusX, ctrlOrCmd)
+                assertEquals(21, value.intValue)
+                clickButton(minusX)
+                assertEquals(20, value.intValue)
+
+                // A cancelled shift-press dragged off the button must not leak its modifier to the next click.
+                fixture.session.pointer(
+                    PointerInput(PointerAction.PRESS, plusX, y, MouseButton.LEFT, modifiers = Modifiers(shift = true))
+                )
+                fixture.session.pointer(
+                    PointerInput(
+                        PointerAction.MOVE,
+                        rect.center.x,
+                        rect.bottom + 30f,
+                        modifiers = Modifiers(shift = true),
+                    )
+                )
+                fixture.session.pointer(
+                    PointerInput(
+                        PointerAction.RELEASE,
+                        rect.center.x,
+                        rect.bottom + 30f,
+                        MouseButton.LEFT,
+                        modifiers = Modifiers(shift = true),
+                    )
+                )
+                fixture.frame()
+                assertEquals(20, value.intValue)
+                clickButton(plusX)
+                assertEquals(21, value.intValue)
             }
     }
 
@@ -227,6 +291,79 @@ class OreInputAndFieldTest {
                 assertEquals("World", value.value)
                 fixture.session.setFocused(false)
                 assertFalse(fixture.session.commitText("ignored"))
+            }
+    }
+
+    @Test
+    fun `clearFocusOnOutsidePress is opt-in and supports keepFocusOnPress and focus transfer`() {
+        val search = mutableStateOf("")
+        val other = mutableStateOf("")
+        val dismissEnabled = mutableStateOf(true)
+        var keepClicks = 0
+        ColumnFixture { bound ->
+            OreTextField(
+                search.value,
+                { search.value = it },
+                bound("search").width(220.dp).clearFocusOnOutsidePress(dismissEnabled.value),
+            )
+            OreTextField(other.value, { other.value = it }, bound("other").width(220.dp))
+            OreButton("Keep", { keepClicks++ }, bound("keep").keepFocusOnPress())
+        }
+            .use { fixture ->
+                val blank = Offset(380f, 320f)
+                var eventTime = 1_000L
+                fun clickAt(p: Offset, button: MouseButton = MouseButton.LEFT) {
+                    eventTime += 1_000L
+                    fixture.session.pointer(PointerInput(PointerAction.MOVE, p.x, p.y, timeMillis = eventTime))
+                    fixture.session.pointer(PointerInput(PointerAction.PRESS, p.x, p.y, button, timeMillis = eventTime))
+                    fixture.session.pointer(
+                        PointerInput(PointerAction.RELEASE, p.x, p.y, button, timeMillis = eventTime + 10L)
+                    )
+                    fixture.frame()
+                }
+
+                // Default field without clearFocusOnOutsidePress keeps focus on blank presses.
+                clickAt(fixture.point("other"))
+                assertTrue(fixture.session.hasTextInputFocus)
+                clickAt(blank)
+                assertTrue(fixture.session.hasTextInputFocus)
+                assertTrue(fixture.session.commitText("ok"))
+                fixture.frame()
+                assertEquals("ok", other.value)
+
+                // Opt-in field keeps focus on inside press and on keepFocusOnPress buttons, but clears on blank press.
+                clickAt(fixture.point("search"))
+                assertTrue(fixture.session.hasTextInputFocus)
+                clickAt(fixture.point("search"))
+                assertTrue(fixture.session.hasTextInputFocus)
+                clickAt(fixture.point("keep"))
+                assertEquals(1, keepClicks)
+                assertTrue(fixture.session.hasTextInputFocus)
+                clickAt(blank)
+                assertFalse(fixture.session.hasTextInputFocus)
+
+                // Clicking directly into another text field transfers focus cleanly instead of clearing it.
+                clickAt(fixture.point("search"))
+                assertTrue(fixture.session.hasTextInputFocus)
+                clickAt(fixture.point("other"))
+                assertTrue(fixture.session.hasTextInputFocus)
+                assertTrue(fixture.session.commitText("!"))
+                fixture.frame()
+                assertEquals("", search.value)
+                assertEquals("ok!", other.value)
+
+                // Keyboard focus traversal still reaches a keepFocusOnPress button.
+                fixture.key(UiKey.TAB)
+                fixture.key(UiKey.ENTER)
+                assertEquals(2, keepClicks)
+
+                // Disabling clearFocusOnOutsidePress restores default focus retention.
+                dismissEnabled.value = false
+                fixture.frame()
+                clickAt(fixture.point("search"))
+                assertTrue(fixture.session.hasTextInputFocus)
+                clickAt(blank)
+                assertTrue(fixture.session.hasTextInputFocus)
             }
     }
 

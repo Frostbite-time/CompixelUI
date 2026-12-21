@@ -48,7 +48,9 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerKeyboardModifiers
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.onPointerEvent
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -191,7 +193,7 @@ internal fun <T : Any> OreNumberEditor(
                 enabled = enabled && canDecrease(parsed ?: value),
                 seamOnRight = true,
                 sound = sound,
-                onClick = { step(-1, 0) },
+                onClick = { scale -> step(-1, scale) },
             )
             BasicTextField(
                 state = state,
@@ -239,11 +241,7 @@ internal fun <T : Any> OreNumberEditor(
                                     else 0.0
                                 }
                             if (enabled && delta != 0.0 && event.changes.none { it.isConsumed }) {
-                                step(
-                                    if (delta < 0) 1 else -1,
-                                    if (event.keyboardModifiers.isCtrlOrCmdPressed) 2
-                                    else if (event.keyboardModifiers.isShiftPressed) 1 else 0,
-                                )
+                                step(if (delta < 0) 1 else -1, stepScale(event.keyboardModifiers))
                                 event.changes.forEach { it.consume() }
                             }
                         },
@@ -273,11 +271,14 @@ internal fun <T : Any> OreNumberEditor(
                 enabled = enabled && canIncrease(parsed ?: value),
                 seamOnRight = false,
                 sound = sound,
-                onClick = { step(1, 0) },
+                onClick = { scale -> step(1, scale) },
             )
         }
     }
 }
+
+private fun stepScale(modifiers: PointerKeyboardModifiers): Int =
+    if (modifiers.isCtrlOrCmdPressed) 2 else if (modifiers.isShiftPressed) 1 else 0
 
 @Composable
 private fun WellStepperButton(
@@ -286,11 +287,12 @@ private fun WellStepperButton(
     enabled: Boolean,
     seamOnRight: Boolean,
     sound: SoundSpec,
-    onClick: () -> Unit,
+    onClick: (Int) -> Unit,
 ) {
     val colors = OreTheme.colors
     val soundPlayer = LocalSoundPlayer.current
     val interactions = remember { MutableInteractionSource() }
+    val pointerScale = remember { IntArray(1) }
     val hovered by interactions.collectIsHoveredAsState()
     val pressed by interactions.collectIsPressedAsState()
     val bg =
@@ -320,8 +322,16 @@ private fun WellStepperButton(
             }
             .semantics { this.contentDescription = contentDescription }
             .orePointerCursor(enabled)
+            .onPointerEvent(PointerEventType.Release, PointerEventPass.Initial) { event ->
+                pointerScale[0] = stepScale(event.keyboardModifiers)
+            }
+            .onPointerEvent(PointerEventType.Release, PointerEventPass.Final) {
+                pointerScale[0] = 0
+            }
             .clickable(interactions, indication = null, enabled = enabled, role = Role.Button) {
-                onClick()
+                val scale = pointerScale[0]
+                pointerScale[0] = 0
+                onClick(scale)
                 soundPlayer.play(sound)
             },
         contentAlignment = Alignment.Center,

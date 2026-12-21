@@ -5,6 +5,7 @@ import dev.compixel.bridge.RecordedLayers
 import dev.compixel.bridge.SceneBridge
 import dev.compixel.platform.*
 import dev.compixel.render.RecordedFrame
+import dev.compixel.ui.OutsidePressFocusHost
 import java.util.ArrayDeque
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -39,7 +40,7 @@ class UiSession(
 
     init {
         try {
-            bridge.setContent(content)
+            bridge.setContent { OutsidePressFocusHost(content = content) }
         } catch (error: Throwable) {
             bridge.close()
             throw error
