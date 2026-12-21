@@ -45,7 +45,7 @@ neoForge {
     version = neo_version
     parchment {
         mappingsVersion = parchment_version
-        minecraftVersion = minecraft_version
+        minecraftVersion = '1.21.1'
     }
     addModdingDependenciesTo sourceSets.packagedRun
     addModdingDependenciesTo sourceSets.test

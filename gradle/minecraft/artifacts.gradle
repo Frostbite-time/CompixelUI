@@ -13,7 +13,12 @@ ext.configureMinecraftArtifacts = { Map spec ->
     def apiDocs = configureMinecraftApiDocs(backends)
     // The shared modules the adapter carries inside its mod JAR.
     def libraryModules = apiDocs.sourceProjects.findAll { it != project && it != runtime }
-    base { archivesName = "compixel-${spec.loader}-${minecraft_version}" }
+    def targetPrefix = "${spec.loader}-"
+    if (!project.name.startsWith(targetPrefix)) {
+        throw new GradleException("Unexpected adapter project name: ${project.name}")
+    }
+    def targetVersion = project.name.substring(targetPrefix.length())
+    base { archivesName = "compixel-${spec.loader}-${targetVersion}" }
     def development = tasks.findByName('developmentJar') != null
         ? tasks.named('developmentJar', Jar) : tasks.register('developmentJar', Jar)
     development.configure {
@@ -43,8 +48,8 @@ ext.configureMinecraftArtifacts = { Map spec ->
     def metadata = tasks.register('generateModMetadata', ProcessResources) {
         def values = [mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
             mod_authors: mod_authors, mod_url: mod_url, mod_issues_url: mod_issues_url,
-            loader_version_range: loader_version_range, minecraft_version: minecraft_version,
-            minecraft_version_range: "[$minecraft_version]"] + spec.metadataValues
+            loader_version_range: loader_version_range,
+            minecraft_version_range: minecraft_version_range] + spec.metadataValues
         // ComposeRuntime compares the installed runtime bundle with this record.
         def runtimeRecord = [runtime_version: runtime.version.toString()]
         inputs.properties values + runtimeRecord
@@ -95,7 +100,7 @@ ext.configureMinecraftArtifacts = { Map spec ->
     def standard = player('playerJar', '', spec.playerJarJar)
     def developmentRelease = spec.remapArchive ? spec.remapArchive(development, sourceSets.development) : development
 
-    def artifactName = "compixel-${spec.loader}-${minecraft_version}"
+    def artifactName = "compixel-${spec.loader}-${targetVersion}"
     def dependOn = { pom, List<List<String>> coordinates ->
         pom.withXml { xml ->
             def list = xml.asNode().appendNode('dependencies')
@@ -126,7 +131,7 @@ ext.configureMinecraftArtifacts = { Map spec ->
                 artifact apiDocs.sources
                 artifact apiDocs.documentation
                 pom {
-                    name = "CompixelUI for ${spec.loader} ${minecraft_version}"
+                    name = "CompixelUI for ${spec.loader} ${targetVersion}"
                     description = 'Library mod for development and compilation; resolves compixel-runtime for Compose ' +
                         'and Skiko and uses an external Kotlin provider. Players install the release JAR, which embeds the runtime. ' +
                         'development is the optional preview mod.'

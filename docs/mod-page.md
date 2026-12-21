@@ -37,7 +37,7 @@ CompixelUI is also safe to install on dedicated servers when required by a mod â
 | 26.1.2 | NeoForge | `26.1.2.0-beta` | 25 | OpenGL |
 | 26.2 | NeoForge | `26.2.0.6-beta` | 25 | OpenGL, Vulkan |
 | 26.3 | NeoForge | `26.3.0.0-beta` | 25 | OpenGL, Vulkan |
-| 26.4 | NeoForge | `26.4.0.16-beta` | 25 | OpenGL, Vulkan |
+| 26.4 / 26.4.1 | NeoForge | `26.4.0.16-beta` | 25 | OpenGL, Vulkan |
 
 ## Customize colors, sounds, icons & fonts
 
@@ -91,7 +91,7 @@ class CounterScreen : ComposeScreen(Component.literal("Counter")) {
 
 CompixelUI also provides real-slot container hosts (`ComposeInventoryScreen`), declarative shift-click routing (`SlotTransferRoutes`), server-authoritative menu synchronization, standard Compose `Popup`/`Dialog` overlay compositing above JEI/REI/EMI, an in-game **F8** component showcase (`:development` classifier), and JVM HotSwap live reload during development.
 
-Start with [Getting started](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/getting-started.md), explore the [Ore UI guide](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/ore-ui.md) and [Compatibility matrix](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/compatibility.md), read the [0.3.1 changelog](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/CHANGELOG.md), browse [all documentation](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/README.md), or view the [source code](https://github.com/Frostbite-time/CompixelUI).
+Start with [Getting started](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/getting-started.md), explore the [Ore UI guide](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/ore-ui.md) and [Compatibility matrix](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/en/compatibility.md), read the [0.3.2 changelog](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/CHANGELOG.md), browse [all documentation](https://github.com/Frostbite-time/CompixelUI/blob/main/docs/README.md), or view the [source code](https://github.com/Frostbite-time/CompixelUI).
 
 ## License
 

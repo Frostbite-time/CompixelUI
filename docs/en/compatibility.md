@@ -11,7 +11,7 @@
 | 26.1.2 | NeoForge | `26.1.2.0-beta` | 25 | OpenGL / CPU | `compixel-neoforge-26.1.2` |
 | 26.2 | NeoForge | `26.2.0.6-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.2` |
 | 26.3 | NeoForge | `26.3.0.0-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.3` |
-| 26.4 | NeoForge | `26.4.0.16-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.4` |
+| 26.4 / 26.4.1 | NeoForge | `26.4.0.16-beta` | 25 | OpenGL / Vulkan / CPU | `compixel-neoforge-26.4` |
 
 - Each Minecraft version ships its own build while keeping public package and class names consistent (including `dev.compixel.forge`).
 - Every version also publishes `sources`, `javadoc`, and `development` (F8 showcase) classifiers; keep `google()` in `repositories` so Gradle can resolve AndroidX compile dependencies.

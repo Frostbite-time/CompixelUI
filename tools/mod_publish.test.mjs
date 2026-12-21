@@ -25,7 +25,7 @@ test('each target publishes one player archive and keeps KFF optional', () => {
 });
 
 // A target registry whose adapters are on the given versions, such as { 'forge-1.20.1': '2.0.1' }.
-function registry(t, versions) {
+function registry(t, versions, extras = {}) {
     const directory = temporaryDirectory(t);
     const write = (file, text) => {
         fs.mkdirSync(path.dirname(path.join(directory, file)), { recursive: true });
@@ -35,8 +35,11 @@ function registry(t, versions) {
     write('gradle/minecraft-targets.properties', `targets=${adapters.map(({ target }) => target).join(',')}\n` +
         adapters.map(({ adapter, target }) => `${target}.project=module/minecraft/${adapter}\n`).join(''));
     for (const { adapter, target } of adapters) {
+        const extra = extras[adapter] ?? {};
+        const range = extra.range ?? `[${target}]`;
+        const gameVersions = extra.gameVersions !== undefined ? `minecraft_game_versions=${extra.gameVersions}\r\n` : '';
         write(`module/minecraft/${adapter}/gradle.properties`, `# This adapter's release\r\nmod_version=${versions[adapter]}\r\n` +
-            `minecraft_version=${target}\r\njava_version=21\r\ncurseforge_kotlin_provider=kotlin-for-forge\r\n`);
+            `minecraft_version_range=${range}\r\n${gameVersions}java_version=21\r\ncurseforge_kotlin_provider=kotlin-for-forge\r\n`);
     }
     return directory;
 }
@@ -52,6 +55,32 @@ test('adapters on one version form a release with its own tag, files and type', 
     assert.throws(() => releaseOf(metadata, '2.0.0'), /No adapter is on version 2\.0\.0/);
     assert.throws(() => releaseOf(metadata, undefined), /No adapter is on version \(none\)/);
     assert.throws(() => releaseMetadata(registry(t, { 'forge-1.20.1': '2.0' })), /Invalid mod_version for 1\.20\.1: 2\.0/);
+});
+
+test('multi-version adapters expand CurseForge and GitHub game versions from minecraft_game_versions', t => {
+    const metadata = releaseMetadata(registry(
+        t,
+        { 'neoforge-1.21.1': '2.0.1', 'neoforge-26.4': '2.0.1' },
+        { 'neoforge-26.4': { range: '[26.4,26.5)', gameVersions: '26.4,26.4.1' } },
+    ));
+    const [release] = metadata.releases;
+    assert.deepEqual(release.targets[0].gameVersions, ['1.21.1']);
+    assert.deepEqual(release.targets[1].gameVersions, ['26.4', '26.4.1']);
+    const cf = curseforgeInputs(release, release.uploads[1], '- Notes.', {
+        project: '123', token: 'token', repository: 'owner/repo', sha: 'a'.repeat(40),
+    });
+    assert.equal(cf['game-versions'], '26.4\n26.4.1');
+    const gh = githubInputs(release, [`dist/github/${release.uploads[1].file}`], '- Notes.', {
+        githubToken: 'token', repository: 'owner/repo', sha: 'a'.repeat(40),
+    });
+    assert.equal(gh['game-versions'], '1.21.1\n26.4\n26.4.1');
+
+    assert.throws(() => releaseMetadata(registry(t, { 'neoforge-26.4': '2.0.1' }, { 'neoforge-26.4': { range: '[26.4,26.5)' } })),
+        /Invalid minecraft_game_versions for 26\.4/);
+    assert.throws(() => releaseMetadata(registry(t, { 'neoforge-26.4': '2.0.1' }, { 'neoforge-26.4': { range: '[26.4,26.5)', gameVersions: '26.4.1' } })),
+        /Invalid minecraft_game_versions for 26\.4/);
+    assert.throws(() => releaseMetadata(registry(t, { 'neoforge-26.4': '2.0.1' }, { 'neoforge-26.4': { range: '[26.3,26.5)', gameVersions: '26.4' } })),
+        /Invalid target settings: 26\.4/);
 });
 
 test('a run publishes the one version that still has files and skips complete versions', async t => {
@@ -450,7 +479,7 @@ test('per-file publishing retains version, loader, provider and changelog metada
         assert.equal(inputs.version, release.version);
         assert.equal(inputs['version-type'], release.type);
         assert.equal(inputs.name, `CompixelUI ${release.version} / ${upload.adapter}`);
-        assert.equal(inputs['game-versions'], upload.target);
+        assert.equal(inputs['game-versions'], upload.gameVersions.join('\n'));
         assert.equal(inputs.loaders, upload.loader);
         assert.equal(inputs.java, upload.java);
         assert.equal(inputs.dependencies, upload.provider ? `${upload.provider}(optional)` : '');
@@ -490,7 +519,7 @@ test('GitHub publishing includes only planned assets and GitHub credentials with
     assert.equal(inputs['curseforge-token'], undefined);
     assert.equal(inputs['github-tag'], release.tag);
     assert.equal(inputs['github-commitish'], 'a'.repeat(40));
-    assert.equal(inputs['game-versions'], release.targets.map(target => target.target).join('\n'));
+    assert.equal(inputs['game-versions'], [...new Set(release.targets.flatMap(target => target.gameVersions))].join('\n'));
     assert.ok(inputs.changelog.includes('compatible Kotlin runtime mod'));
     assert.equal(inputs['retry-attempts'], '1');
 });

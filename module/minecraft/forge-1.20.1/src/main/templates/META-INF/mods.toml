@@ -11,7 +11,7 @@ displayName="${mod_name}"
 displayURL="${mod_url}"
 logoFile="compixel-logo.png"
 authors="${mod_authors}"
-description='''Standalone Compose Multiplatform library for Minecraft Forge 1.20.1, with OpenGL rendering.'''
+description='''Standalone Compose Multiplatform library for Minecraft Forge, with OpenGL rendering.'''
 
 [[dependencies.${mod_id}]]
 modId="forge"

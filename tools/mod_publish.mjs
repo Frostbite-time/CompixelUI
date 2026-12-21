@@ -22,14 +22,32 @@ export function releaseMetadata(directory = root) {
         const match = /^module\/minecraft\/(forge|neoforge)-([0-9.]+)$/.exec(project ?? '');
         if (!match || match[2] !== target) throw new Error(`Invalid target directory: ${project}`);
         const config = properties(path.join(directory, project, 'gradle.properties'));
-        if (config.minecraft_version !== target || !/^\d+$/.test(config.java_version)) throw new Error(`Invalid target settings: ${target}`);
+        const range = config.minecraft_version_range;
+        const exactRange = `[${target}]`;
+        const escapedTarget = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        const validRange = new RegExp(`^\\[${escapedTarget}(?:,(?:[0-9.]+)?[\\)\\]]|\\])$`);
+        if (!validRange.test(range ?? '') || !/^\d+$/.test(config.java_version)) {
+            throw new Error(`Invalid target settings: ${target}`);
+        }
+        const rawGameVersions = config.minecraft_game_versions;
+        const gameVersions = rawGameVersions
+            ? rawGameVersions.split(',').map(version => version.trim()).filter(Boolean)
+            : (range === exactRange ? [target] : []);
+        if (!gameVersions.length || !gameVersions.includes(target) ||
+            new Set(gameVersions).size !== gameVersions.length ||
+            gameVersions.some(version => !/^[0-9]+(?:\.[0-9]+)+$/.test(version))) {
+            throw new Error(`Invalid minecraft_game_versions for ${target}: ${rawGameVersions ?? '(missing)'}`);
+        }
         const provider = config.curseforge_kotlin_provider;
         if (provider === undefined || (provider && !/^[a-z0-9-]+$/.test(provider))) {
             throw new Error(`Set curseforge_kotlin_provider (or an explicit empty value) for ${target}`);
         }
         const version = config.mod_version;
         if (!/^\d+\.\d+\.\d+(?:-[A-Za-z0-9.-]+)?$/.test(version ?? '')) throw new Error(`Invalid mod_version for ${target}: ${version}`);
-        return { target, project, adapter: project.slice('module/minecraft/'.length), loader: match[1], java: config.java_version, provider, version };
+        return {
+            target, project, adapter: project.slice('module/minecraft/'.length), loader: match[1],
+            java: config.java_version, provider, version, range, gameVersions,
+        };
     });
     if (!targets.length || new Set(targets.map(target => target.adapter)).size !== targets.length) throw new Error('Empty or duplicate targets');
     const uploads = targets.map(target => ({
@@ -371,7 +389,7 @@ export function curseforgeInputs(release, upload, changelog, { project, token, r
         version: release.version, 'version-type': release.type,
         changelog: `${changelog}\n\n**Installation:** ${upload.installation}\n` +
             `[Runtime compatibility](https://github.com/${repository}/blob/${sha}/docs/en/compatibility.md)`,
-        loaders: upload.loader, 'game-versions': upload.target, 'game-version-filter': 'none',
+        loaders: upload.loader, 'game-versions': upload.gameVersions.join('\n'), 'game-version-filter': 'none',
         java: upload.java, environment: 'client | server', dependencies: upload.dependencies,
         // An uncertain upload response must not trigger an automatic duplicate upload.
         'retry-attempts': '1', 'retry-delay': '10000', 'fail-mode': 'fail',
@@ -386,7 +404,7 @@ export function githubInputs(release, files, changelog, { githubToken, repositor
             `[Runtime compatibility](https://github.com/${repository}/blob/${sha}/docs/en/compatibility.md)\n` +
             'SHA-256 checksums are provided in `SHA256SUMS`.',
         loaders: [...new Set(release.targets.map(target => target.loader))].join('\n'),
-        'game-versions': release.targets.map(target => target.target).join('\n'), 'game-version-filter': 'none',
+        'game-versions': [...new Set(release.targets.flatMap(target => target.gameVersions))].join('\n'), 'game-version-filter': 'none',
         environment: 'client | server', 'retry-attempts': '1', 'retry-delay': '10000', 'fail-mode': 'fail',
     };
 }
@@ -494,7 +512,7 @@ async function main() {
             version: release.version, tag: release.tag, type: release.type,
             builds: JSON.stringify({ include: builds }), uploads: JSON.stringify({ include: uploads }),
             upload_count: uploads.length, github, build: builds.length > 0,
-            game_versions: release.targets.map(target => target.target).join('\n'),
+            game_versions: [...new Set(release.targets.flatMap(target => target.gameVersions))].join('\n'),
             changelog,
         });
         console.log(`Prepared ${release.tag} (${release.targets.map(target => target.adapter).join(', ')}): ` +

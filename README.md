@@ -64,7 +64,7 @@ class CounterScreen : ComposeScreen(Component.literal("Counter")) {
 | 26.1.2 | NeoForge 26.1.2.0-beta and newer | OpenGL |
 | 26.2 | NeoForge 26.2.0.6-beta and newer | OpenGL, Vulkan |
 | 26.3 | NeoForge 26.3.0.0-beta and newer | OpenGL, Vulkan |
-| 26.4 | NeoForge 26.4.0.16-beta and newer | OpenGL, Vulkan |
+| 26.4 / 26.4.1 | NeoForge 26.4.0.16-beta and newer | OpenGL, Vulkan |
 
 ## For players
 
