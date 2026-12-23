@@ -241,6 +241,9 @@ object OpenGlRendererProbe {
         check("glGetString" in resolved && resolved.size >= 32) {
             "Skia GL context did not assemble through the host FunctionProvider (resolved ${resolved.size} functions)"
         }
+        check(resolved.none { !it.startsWith("gl") || it.startsWith("glX") }) {
+            "Skia GL proc lookup forwarded non-GL symbols to FunctionProvider: ${resolved.filter { !it.startsWith("gl") || it.startsWith("glX") }}"
+        }
     }
 
     /**

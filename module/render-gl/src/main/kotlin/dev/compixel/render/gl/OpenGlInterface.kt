@@ -63,7 +63,13 @@ internal fun createDirectContext(
     val lookup = GlProcLookup { _, namePtr ->
         if (namePtr == 0L) return@GlProcLookup 0L
         try {
-            provider.getFunctionAddress(MemoryUtil.memASCII(namePtr))
+            val name = MemoryUtil.memASCII(namePtr)
+            // Only forward OpenGL (gl*) entrypoints to LWJGL's FunctionProvider.
+            // On Linux libglvnd, glXGetProcAddress returns non-null dummy dispatch stubs for unknown
+            // names such as "eglGetCurrentDisplay" and "eglQueryString", which Skia probes inside
+            // GrGLMakeAssembledGLInterface and crashes on if invoked.
+            if (!name.startsWith("gl") || name.startsWith("glX")) return@GlProcLookup 0L
+            provider.getFunctionAddress(name)
         } catch (error: Throwable) {
             if (callbackFailure == null) callbackFailure = error
             0L
