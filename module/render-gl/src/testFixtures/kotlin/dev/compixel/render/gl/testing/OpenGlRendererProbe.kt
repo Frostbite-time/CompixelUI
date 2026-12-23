@@ -5,6 +5,7 @@ import dev.compixel.render.UiFrameProfiler
 import dev.compixel.render.gl.*
 import dev.compixel.testing.render.RendererPixels
 import dev.compixel.testing.render.RendererProbeResult
+import java.nio.ByteBuffer
 import kotlin.concurrent.thread
 import org.jetbrains.skia.BlendMode
 import org.jetbrains.skia.ClipMode
@@ -14,6 +15,7 @@ import org.jetbrains.skia.Rect
 import org.lwjgl.opengl.GL
 import org.lwjgl.opengl.GL33C.*
 import org.lwjgl.opengl.NVConservativeRaster.GL_CONSERVATIVE_RASTERIZATION_NV
+import org.lwjgl.system.FunctionProvider
 import org.lwjgl.system.MemoryUtil
 
 /** Explicit real-context regression probe. Never called by the normal rendering path. */
@@ -175,6 +177,7 @@ object OpenGlRendererProbe {
                     check(renderer.statistics.surfaceAllocations == 2L) { "Retained surface was not reused" }
                 }
             }
+            verifyProcLookup()
             verifyRetirement(frame, targetFbo)
             verifySharing(frame, targetFbo)
             // A host that composites through its own pipeline never calls present(); polling alone must deliver
@@ -221,6 +224,23 @@ object OpenGlRendererProbe {
                 recorder.finishRecordingAsPicture()
             }
         return RecordedFrame(frame.generation, frame.viewport, picture)
+    }
+
+    /** Verifies Skia assembles its OpenGL interface through LWJGL's host FunctionProvider (WGL/CGL/GLX/EGL). */
+    private fun verifyProcLookup() {
+        val provider = checkNotNull(GL.getFunctionProvider()) { "OpenGL function provider is not initialized" }
+        val resolved = mutableSetOf<String>()
+        val counting =
+            object : FunctionProvider {
+                override fun getFunctionAddress(functionName: ByteBuffer): Long {
+                    resolved += MemoryUtil.memASCII(MemoryUtil.memAddress(functionName))
+                    return provider.getFunctionAddress(functionName)
+                }
+            }
+        createDirectContext(counting).close()
+        check("glGetString" in resolved && resolved.size >= 32) {
+            "Skia GL context did not assemble through the host FunctionProvider (resolved ${resolved.size} functions)"
+        }
     }
 
     /**

@@ -74,9 +74,7 @@ class OpenGlSkia(private val identity: Any = GL.getCapabilities()) : AutoCloseab
         context?.let {
             return it
         }
-        // Skiko refuses OpenGL on macOS unless this is set, but this backend draws into the game's own context.
-        System.setProperty("skiko.macos.opengl.enabled", "true")
-        return DirectContext.makeGL().also {
+        return createDirectContext().also {
             it.resourceCacheLimit = CACHE_BYTES
             context = it
             live.incrementAndGet()
