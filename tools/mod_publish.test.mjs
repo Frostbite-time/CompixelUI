@@ -398,6 +398,66 @@ test('an uncertain or rejected dispatch is not blindly repeated', async () => {
     }
 });
 
+test('polling tolerates initial eventual-consistency 404s and transient API errors', async t => {
+    t.mock.method(console, 'log', () => {});
+    const waits = [];
+    const responses = [
+        new Response(null, { status: 404 }),
+        new Response(null, { status: 404 }),
+        Response.json({ status: 'in_progress' }),
+        new Response(null, { status: 502 }),
+        new Response(null, { status: 429 }),
+        Response.json({ status: 'completed', conclusion: 'success' }),
+    ];
+    let index = 0;
+    const runId = await runParallelBuild(context, {
+        wait: async ms => { waits.push(ms); },
+        fetchImpl: async url => url.endsWith('/dispatches') ? Response.json({ workflow_run_id: 456 }) : responses[index++],
+    });
+    assert.equal(runId, 456);
+    assert.deepEqual(waits, [5_000, 5_000, 15_000, 15_000, 15_000]);
+});
+
+test('polling still fails and cancels on persistent 404s, post-visibility 404s, or 403s', async t => {
+    t.mock.method(console, 'log', () => {});
+    let polls = 0, cancels = 0;
+    await assert.rejects(runParallelBuild(context, {
+        wait: async () => {},
+        fetchImpl: async url => {
+            if (url.endsWith('/dispatches')) return Response.json({ workflow_run_id: 456 });
+            if (url.endsWith('/cancel')) { cancels++; return new Response(null, { status: 202 }); }
+            polls++;
+            return new Response(null, { status: 404 });
+        },
+    }), /HTTP 404/);
+    assert.equal(polls, 13);
+    assert.equal(cancels, 1);
+
+    let postSeenPolls = 0;
+    await assert.rejects(runParallelBuild(context, {
+        wait: async () => {},
+        fetchImpl: async url => {
+            if (url.endsWith('/dispatches')) return Response.json({ workflow_run_id: 456 });
+            if (url.endsWith('/cancel')) return new Response(null, { status: 202 });
+            postSeenPolls++;
+            return postSeenPolls === 1 ? Response.json({ status: 'in_progress' }) : new Response(null, { status: 404 });
+        },
+    }), /HTTP 404/);
+    assert.equal(postSeenPolls, 2);
+
+    let forbiddenPolls = 0;
+    await assert.rejects(runParallelBuild(context, {
+        wait: async () => assert.fail('403 must not retry'),
+        fetchImpl: async url => {
+            if (url.endsWith('/dispatches')) return Response.json({ workflow_run_id: 456 });
+            if (url.endsWith('/cancel')) return new Response(null, { status: 202 });
+            forbiddenPolls++;
+            return new Response(null, { status: 403 });
+        },
+    }), /HTTP 403/);
+    assert.equal(forbiddenPolls, 1);
+});
+
 test('a wait timeout cancels only the dispatched build workflow', async t => {
     t.mock.method(console, 'log', () => {});
     const requests = [];

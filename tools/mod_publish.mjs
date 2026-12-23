@@ -313,15 +313,34 @@ export async function runParallelBuild(context, {
     if (!Number.isSafeInteger(runId) || runId <= 0) throw new Error('Build dispatch did not return a valid run ID');
     const url = `https://github.com/${repository}/actions/runs/${runId}`;
     const deadline = now() + timeout;
-    let completed = false;
+    let completed = false, seen = false, notFound = 0, transient = 0;
+    const maxNotFound = 12, maxTransient = 4;
     try {
         started(runId, url);
         console.log(`Parallel adapter builds: ${url}`);
         for (;;) {
             signal?.throwIfAborted();
             if (now() >= deadline) throw new Error(`Parallel builds timed out: ${url}`);
-            const response = await request(`/runs/${runId}`);
+            let response;
+            try {
+                response = await request(`/runs/${runId}`);
+            } catch (error) {
+                if (signal?.aborted || ++transient > maxTransient) throw error;
+                await wait(15_000, undefined, { signal });
+                continue;
+            }
+            if (response.status === 404 && !seen && ++notFound <= maxNotFound) {
+                // workflow_dispatch with return_run_details can return a run ID slightly before GET /runs sees it.
+                await wait(5_000, undefined, { signal });
+                continue;
+            }
+            if ((response.status === 429 || response.status >= 500) && ++transient <= maxTransient) {
+                await wait(15_000, undefined, { signal });
+                continue;
+            }
             if (response.status !== 200) throw new Error(`Cannot read build run ${runId}: HTTP ${response.status}`);
+            seen = true;
+            transient = 0;
             const run = await response.json();
             if (run.status === 'completed') {
                 completed = true;
