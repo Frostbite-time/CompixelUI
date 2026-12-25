@@ -66,16 +66,16 @@ fun OreSlider(
     sound: SoundSpec = OreTheme.sounds[OreSounds.step],
 ) {
     require(
-        value.isFinite() &&
-            valueRange.start.isFinite() &&
+        valueRange.start.isFinite() &&
             valueRange.endInclusive.isFinite() &&
             (valueRange.endInclusive - valueRange.start).isFinite() &&
             valueRange.endInclusive > valueRange.start
     ) {
-        "Slider value and range must be finite, with a nonempty range"
+        "Slider range must be finite and nonempty"
     }
     require(steps >= 0) { "Slider steps must be non-negative" }
 
+    val clampedValue = if (value.isNaN()) valueRange.start else value.coerceIn(valueRange)
     val colors = OreTheme.colors
     val metrics = OreTheme.metrics
     val soundPlayer = LocalSoundPlayer.current
@@ -87,7 +87,7 @@ fun OreSlider(
     val finished by rememberUpdatedState(onValueChangeFinished)
     val span = valueRange.endInclusive - valueRange.start
 
-    val externalFraction = ((value - valueRange.start) / span).coerceIn(0f, 1f)
+    val externalFraction = ((clampedValue - valueRange.start) / span).coerceIn(0f, 1f)
     val targetFraction = if (steps > 0) snapSliderFraction(externalFraction, steps) else externalFraction
     var visualFraction by remember { mutableFloatStateOf(targetFraction) }
     var snapJob by remember { mutableStateOf<Job?>(null) }
@@ -110,14 +110,15 @@ fun OreSlider(
             .semantics {
                 progressBarRangeInfo =
                     ProgressBarRangeInfo(
-                        value.coerceIn(valueRange),
+                        clampedValue,
                         valueRange,
                         steps = if (steps > 1) steps - 1 else 0,
                     )
                 if (!enabled) disabled()
                 setProgress {
                     if (enabled) {
-                        val raw = ((it.coerceIn(valueRange) - valueRange.start) / span).coerceIn(0f, 1f)
+                        val safe = if (it.isNaN()) valueRange.start else it.coerceIn(valueRange)
+                        val raw = ((safe - valueRange.start) / span).coerceIn(0f, 1f)
                         val snapped = if (steps > 0) snapSliderFraction(raw, steps) else raw
                         update((valueRange.start + snapped * span).coerceIn(valueRange))
                         true

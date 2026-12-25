@@ -23,9 +23,10 @@ fun OreIntField(
     increaseLabel: String = "Increase",
     sound: SoundSpec = OreTheme.sounds[OreSounds.step],
 ) {
-    require(!range.isEmpty() && value in range && step > 0 && shiftStep > 0 && controlStep > 0)
+    require(!range.isEmpty() && step > 0 && shiftStep > 0 && controlStep > 0)
+    val clamped = value.coerceIn(range)
     OreNumberEditor(
-        value,
+        clamped,
         onValueChange,
         modifier,
         label,

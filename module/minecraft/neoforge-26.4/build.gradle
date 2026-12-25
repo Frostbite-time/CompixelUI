@@ -94,6 +94,7 @@ dependencies {
     developmentCompileOnly(testFixtures(project(':render-vulkan')))
     testImplementation project(':host')
     testImplementation project(':menu-sync')
+    testImplementation project(':slot-core')
     // Development uses standard Kotlin libraries; player archives require an external provider.
     // NeoForge 26.x places runtimeClasspath on AppClassLoader, which cannot read nested META-INF/jarjar entries.
     runtimeOnly(runtimeBundle) {

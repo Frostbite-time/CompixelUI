@@ -55,5 +55,9 @@ class SlotBehaviorTest {
                 IllegalArgumentException.class,
                 () -> SlotBehavior.standard()
                         .replaceClick(1, new SlotIntent.Inventory(gesture(SlotGesture.Kind.CLICK, 0))));
+        assertNull(SlotGesture.tryOf(SlotGesture.Kind.CLICK, 4));
+        assertNull(SlotGesture.tryOf(null, 0));
+        assertEquals(
+                gesture(SlotGesture.Kind.SWAP, SlotGesture.OFFHAND_SLOT), SlotGesture.tryOf(SlotGesture.Kind.SWAP, 40));
     }
 }

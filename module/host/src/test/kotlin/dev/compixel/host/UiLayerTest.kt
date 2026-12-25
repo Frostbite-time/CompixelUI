@@ -1160,4 +1160,58 @@ class UiLayerTest {
         val invalid = TestLayer(state(), dynamicGuiUnitsPerDp = { _, _, _ -> 0f })
         assertFailsWith<IllegalArgumentException> { invalid.currentMetrics(200, 100) }
     }
+
+    @Test
+    fun `currentMetrics clamps non-positive and non-finite guiScale to 1`() {
+        val layer = TestLayer(state())
+        for (bad in listOf(0f, -2f, Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY)) {
+            layer.currentGuiScale = bad
+            val metrics = layer.currentMetrics(200, 100)
+            assertEquals(1f, metrics.guiScale, "Expected guiScale=1f for input $bad")
+            assertEquals(1f, metrics.viewport.density, "Expected density=1f for input $bad")
+        }
+    }
+
+    @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
+    @Test
+    fun `unmapped mouse buttons are silently ignored by layer and overlay input`() {
+        var popupOpen by mutableStateOf(true)
+        var presses = 0
+        val layer =
+            TestLayer(state()) {
+                Box(Modifier.fillMaxSize().onPointerEvent(PointerEventType.Press) { presses++ }) {
+                    if (popupOpen)
+                        Popup(
+                            alignment = Alignment.TopStart,
+                            onDismissRequest = { popupOpen = false },
+                            properties = PopupProperties(focusable = false, dismissOnClickOutside = true),
+                        ) {
+                            Box(Modifier.size(40.dp).onPointerEvent(PointerEventType.Press) { presses++ })
+                        }
+                }
+            }
+        layer.open(200, 100)
+        try {
+            layer.render(Unit, 200, 100)
+            val overlays = layer.overlays
+            // Unmapped side button must neither hit/consume overlays nor dismiss popup or press main scene.
+            assertFalse(overlays.press(10.0, 10.0, null))
+            assertFalse(overlays.press(120.0, 10.0, null))
+            assertFalse(layer.press(120.0, 10.0, null))
+            assertFalse(layer.release(120.0, 10.0, null))
+            assertTrue(popupOpen)
+            assertEquals(0, presses)
+
+            // During an active overlay press, releasing an unmapped button must not be consumed or end capture.
+            assertTrue(overlays.press(10.0, 10.0, MouseButton.LEFT))
+            assertEquals(1, presses)
+            assertTrue(overlays.captured)
+            assertFalse(overlays.release(10.0, 10.0, null))
+            assertTrue(overlays.captured)
+            assertTrue(overlays.release(10.0, 10.0, MouseButton.LEFT))
+            assertFalse(overlays.captured)
+        } finally {
+            layer.close()
+        }
+    }
 }

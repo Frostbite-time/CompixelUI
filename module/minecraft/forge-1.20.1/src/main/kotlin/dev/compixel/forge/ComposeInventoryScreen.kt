@@ -89,7 +89,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
     val frameProfiler
         get() = layer.frameProfiler
 
-    private var nativePress = false
+    private val nativePressButtons = LinkedHashSet<Int>()
     private var quickCraftingType = 0
     private var nativeCapture: GuiEventListener? = null
     private var duringDrag = false
@@ -193,7 +193,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
     }
 
     private fun cancelInteraction() {
-        nativePress = false
+        nativePressButtons.clear()
         isQuickCrafting = false
         quickCraftSlots.clear()
         cancelSlotClickCapture()
@@ -303,14 +303,19 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
         inventory.move(x, y)
         val area = inventory.areaBounds()
         val outside = area != null && (x < area.left || x >= area.right || y < area.top || y >= area.bottom)
-        nativePress = !sendingAction() && inventory.interactionsEnabled && (slotAt(x, y) != null || outside)
-        quickCraftingType =
-            when (button) {
-                com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT -> 0
-                com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT -> 1
-                else -> 2
+        val press = !sendingAction() && inventory.interactionsEnabled && (slotAt(x, y) != null || outside)
+        if (press) {
+            nativePressButtons += button
+            if (!isQuickCrafting) {
+                quickCraftingType =
+                    when (button) {
+                        com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_LEFT -> 0
+                        com.mojang.blaze3d.platform.InputConstants.MOUSE_BUTTON_RIGHT -> 1
+                        else -> 2
+                    }
             }
-        val handled = if (nativePress) super.mouseClicked(x, y, button) else false
+        }
+        val handled = if (press) super.mouseClicked(x, y, button) else false
         val ui = layer.press(x, y, button)
         mirrorDrag()
         inventory.refresh()
@@ -330,7 +335,7 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
             return it.mouseDragged(x, y, button, dx, dy)
         }
         val handled =
-            if (nativePress && inventory.interactionsEnabled && !sendingAction()) {
+            if (button in nativePressButtons && inventory.interactionsEnabled && !sendingAction()) {
                 duringDrag = true
                 try {
                     super.mouseDragged(x, y, button, dx, dy)
@@ -352,10 +357,10 @@ abstract class ComposeInventoryScreen<M : AbstractContainerMenu>(
             it.mouseReleased(x, y, button)
             return true
         }
+        val pressed = nativePressButtons.remove(button)
         val handled =
-            if (nativePress && inventory.interactionsEnabled && !sendingAction()) super.mouseReleased(x, y, button)
+            if (pressed && inventory.interactionsEnabled && !sendingAction()) super.mouseReleased(x, y, button)
             else false
-        nativePress = false
         mirrorDrag()
         inventory.refresh()
         return layer.handled(layer.release(x, y, button)) || handled

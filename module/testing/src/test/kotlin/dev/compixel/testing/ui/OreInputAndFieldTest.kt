@@ -28,12 +28,16 @@ import dev.compixel.platform.UiKey
 import dev.compixel.ui.clearFocusOnOutsidePress
 import dev.compixel.ui.keepFocusOnPress
 import dev.compixel.ui.ore.button.OreButton
+import dev.compixel.ui.ore.display.OreProgressBar
 import dev.compixel.ui.ore.input.OreColorPicker
 import dev.compixel.ui.ore.input.OreDoubleField
 import dev.compixel.ui.ore.input.OreIntField
 import dev.compixel.ui.ore.input.OreLongField
 import dev.compixel.ui.ore.input.OreSlider
 import dev.compixel.ui.ore.input.OreTextField
+import dev.compixel.ui.ore.scroll.OreHorizontalScrollTrack
+import dev.compixel.ui.ore.scroll.OreScrollTrack
+import dev.compixel.ui.ore.selection.OreSegmentedButton
 import kotlin.test.*
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -686,5 +690,77 @@ class OreInputAndFieldTest {
         return java.awt.Color.RGBtoHSB(argb shr 16 and 255, argb shr 8 and 255, argb and 255, null).also {
             it[0] *= 360f
         }
+    }
+
+    @Test
+    fun `data-driven controls clamp out-of-range and non-finite values instead of throwing`() {
+        val intValue = mutableIntStateOf(-5)
+        val longValue = mutableLongStateOf(999L)
+        val doubleValue = mutableDoubleStateOf(Double.NaN)
+        val sliderValue = mutableFloatStateOf(Float.NaN)
+        val progressValue = mutableFloatStateOf(Float.NaN)
+        val trackFraction = mutableFloatStateOf(Float.NaN)
+        val selected = mutableIntStateOf(-1)
+        ColumnFixture { bound ->
+            OreIntField(intValue.intValue, { intValue.intValue = it }, bound("int").width(200.dp), range = 10..20)
+            OreLongField(
+                longValue.longValue,
+                { longValue.longValue = it },
+                bound("long").width(200.dp),
+                range = 0L..10L,
+            )
+            OreDoubleField(
+                doubleValue.doubleValue,
+                { doubleValue.doubleValue = it },
+                bound("double").width(200.dp),
+                range = 0.0..10.0,
+            )
+            OreSlider(
+                sliderValue.floatValue,
+                { sliderValue.floatValue = it },
+                bound("slider").width(200.dp),
+                valueRange = 0f..10f,
+            )
+            OreProgressBar(progressValue.floatValue, bound("progress").width(200.dp))
+            OreScrollTrack(0, 10, trackFraction.floatValue, {}, bound("vtrack").height(40.dp))
+            OreHorizontalScrollTrack(0, 10, trackFraction.floatValue, {}, bound("htrack").width(60.dp))
+            OreSegmentedButton(
+                listOf("A", "B"),
+                selected.intValue,
+                { selected.intValue = it },
+                bound("seg").width(120.dp),
+            )
+        }
+            .use { fixture ->
+                // Stepping from an out-of-range initial value starts from the clamped range bound.
+                fixture.click("int")
+                fixture.key(UiKey.UP)
+                assertEquals(11, intValue.intValue)
+
+                // Exercise positive/negative infinities and upper out-of-range indices without throwing.
+                doubleValue.doubleValue = Double.POSITIVE_INFINITY
+                sliderValue.floatValue = Float.POSITIVE_INFINITY
+                progressValue.floatValue = Float.POSITIVE_INFINITY
+                trackFraction.floatValue = Float.POSITIVE_INFINITY
+                selected.intValue = 99
+                fixture.frame()
+
+                doubleValue.doubleValue = Double.NEGATIVE_INFINITY
+                sliderValue.floatValue = Float.NEGATIVE_INFINITY
+                progressValue.floatValue = Float.NEGATIVE_INFINITY
+                trackFraction.floatValue = Float.NEGATIVE_INFINITY
+                selected.intValue = -1
+                fixture.frame()
+
+                // Clicking the first segment recovers a valid selection from an out-of-range index.
+                val seg = fixture.bounds.getValue("seg")
+                val x = seg.left + seg.width * 0.25f
+                val y = seg.center.y
+                fixture.session.pointer(PointerInput(PointerAction.MOVE, x, y))
+                fixture.session.pointer(PointerInput(PointerAction.PRESS, x, y, MouseButton.LEFT))
+                fixture.session.pointer(PointerInput(PointerAction.RELEASE, x, y, MouseButton.LEFT))
+                fixture.frame()
+                assertEquals(0, selected.intValue)
+            }
     }
 }

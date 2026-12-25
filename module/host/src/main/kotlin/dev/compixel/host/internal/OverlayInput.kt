@@ -32,13 +32,13 @@ class OverlayInput internal constructor(private val layer: UiLayer<*, *>) {
     }
 
     fun press(x: Double, y: Double, button: MouseButton?): Boolean {
-        if (!hit(x, y, press = true, prepare = true)) return false
+        if (button == null || !hit(x, y, press = true, prepare = true)) return false
         layer.handled(layer.press(x, y, button))
         return true
     }
 
     fun release(x: Double, y: Double, button: MouseButton?): Boolean {
-        if (!captured) return false
+        if (button == null || !captured) return false
         layer.handled(layer.release(x, y, button))
         return true
     }

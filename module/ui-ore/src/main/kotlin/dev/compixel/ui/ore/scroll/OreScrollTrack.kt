@@ -21,11 +21,10 @@ fun OreScrollTrack(
     minimumThumbLength: Dp = 15.dp,
     style: OreScrollbarStyle = OreScrollbarStyle.Minimal,
 ) {
-    require(visibleFraction.isFinite()) { "visibleFraction must be finite" }
     val callback by rememberUpdatedState(onPositionChange)
     val currentPosition by rememberUpdatedState(position)
     val maxPosition = maximum.coerceAtLeast(0)
-    val fraction = visibleFraction.coerceIn(0f, 1f)
+    val fraction = if (visibleFraction.isNaN()) 1f else visibleFraction.coerceIn(0f, 1f)
     OreScrollbar(
         metrics =
             OreScrollbarMetrics(
@@ -62,11 +61,10 @@ fun OreHorizontalScrollTrack(
     minimumThumbLength: Dp = 15.dp,
     style: OreScrollbarStyle = OreScrollbarStyle.Minimal,
 ) {
-    require(visibleFraction.isFinite()) { "visibleFraction must be finite" }
     val callback by rememberUpdatedState(onPositionChange)
     val currentPosition by rememberUpdatedState(position)
     val maxPosition = maximum.coerceAtLeast(0)
-    val fraction = visibleFraction.coerceIn(0f, 1f)
+    val fraction = if (visibleFraction.isNaN()) 1f else visibleFraction.coerceIn(0f, 1f)
     OreHorizontalScrollbar(
         metrics =
             OreScrollbarMetrics(

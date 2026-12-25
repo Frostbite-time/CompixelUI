@@ -801,4 +801,43 @@ class UiSessionTest {
                 assertEquals(Thread.currentThread().name, executed.get())
             }
     }
+
+    @Test
+    fun `unmapped mouse press and release return false without disturbing text focus`() {
+        val value = mutableStateOf(TextFieldValue(""))
+        var presses = 0
+        UiSession(Viewport(320, 120)) {
+                Box(
+                    Modifier.fillMaxSize().pointerInput(Unit) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                if (
+                                    awaitPointerEvent().type == androidx.compose.ui.input.pointer.PointerEventType.Press
+                                ) {
+                                    presses++
+                                }
+                            }
+                        }
+                    }
+                ) {
+                    BasicTextField(value.value, { value.value = it }, modifier = Modifier.size(120.dp, 40.dp))
+                }
+            }
+            .use { session ->
+                session.frame(1_000_000)?.close()
+                assertTrue(session.pointer(PointerInput(PointerAction.PRESS, 20f, 20f, MouseButton.LEFT)))
+                assertTrue(session.pointer(PointerInput(PointerAction.RELEASE, 20f, 20f, MouseButton.LEFT)))
+                session.frame(2_000_000)?.close()
+                assertTrue(session.hasTextInputFocus)
+                val before = presses
+
+                assertFalse(session.pointer(PointerInput(PointerAction.PRESS, 200f, 20f, null)))
+                assertFalse(session.pointer(PointerInput(PointerAction.RELEASE, 200f, 20f, null)))
+                session.frame(3_000_000)?.close()
+                assertEquals(before, presses)
+                assertTrue(session.hasTextInputFocus)
+                assertTrue(session.commitText("ok"))
+                assertEquals("ok", value.value.text)
+            }
+    }
 }

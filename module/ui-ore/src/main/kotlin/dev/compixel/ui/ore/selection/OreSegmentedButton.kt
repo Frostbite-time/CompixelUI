@@ -66,7 +66,7 @@ fun OreSegmentedButton(
     optionIcon: (@Composable (Int) -> Unit)? = null,
     sound: SoundSpec = OreTheme.sounds[OreSounds.toggle],
 ) {
-    require(options.isNotEmpty() && selectedIndex in options.indices)
+    require(options.isNotEmpty())
     val colors = OreTheme.colors
     val metrics = OreTheme.metrics
     val requesters = remember(options.size) { List(options.size) { FocusRequester() } }

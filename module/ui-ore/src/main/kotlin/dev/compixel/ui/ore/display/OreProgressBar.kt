@@ -30,7 +30,7 @@ fun OreProgressBar(
     modifier: Modifier = Modifier,
     tone: OreTone = OreTone.Primary,
 ) {
-    require(progress.isFinite()) { "Progress must be finite" }
+    val clamped = if (progress.isNaN()) 0f else progress.coerceIn(0f, 1f)
     val colors = OreTheme.colors
     val metrics = OreTheme.metrics
     val fill = oreToneColors(colors, tone).solid
@@ -46,7 +46,7 @@ fun OreProgressBar(
             )
             .drawBehind {
                 val px = 1.dp.toPx().roundToInt().coerceAtLeast(1).toFloat()
-                val filledW = (size.width * progress.coerceIn(0f, 1f)).roundToInt().toFloat()
+                val filledW = (size.width * clamped).roundToInt().toFloat()
                 if (filledW > 0f) {
                     drawRect(fill, Offset.Zero, Size(filledW, size.height))
                     if (size.height > px) drawRect(fillRim, Offset.Zero, Size(filledW, px))

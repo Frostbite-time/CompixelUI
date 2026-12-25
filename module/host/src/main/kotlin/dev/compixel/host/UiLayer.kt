@@ -598,11 +598,15 @@ abstract class UiLayer<G, D>(
     }
 
     fun press(x: Double, y: Double, button: MouseButton?): Boolean {
+        if (button == null) return false
         discardComposition(session)
         return pointer(PointerAction.PRESS, x, y, button)
     }
 
-    fun release(x: Double, y: Double, button: MouseButton?): Boolean = pointer(PointerAction.RELEASE, x, y, button)
+    fun release(x: Double, y: Double, button: MouseButton?): Boolean {
+        if (button == null) return false
+        return pointer(PointerAction.RELEASE, x, y, button)
+    }
 
     fun move(x: Double, y: Double): Boolean = pointer(PointerAction.MOVE, x, y)
 
@@ -728,7 +732,8 @@ abstract class UiLayer<G, D>(
     fun currentMetrics(width: Int, height: Int): ScreenMetrics {
         val fbWidth = framebufferWidth.coerceAtLeast(1)
         val fbHeight = framebufferHeight.coerceAtLeast(1)
-        val scale = guiScale
+        val rawScale = guiScale
+        val scale = if (rawScale.isFinite()) rawScale.coerceAtLeast(1f) else 1f
         return ScreenMetrics(
             fbWidth,
             fbHeight,

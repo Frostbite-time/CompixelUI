@@ -414,6 +414,9 @@ class SceneBridge(
     fun pointer(event: PointerInput): Boolean = running {
         checkOpen()
         if (!info.isWindowFocused) return@running false
+        if ((event.action == PointerAction.PRESS || event.action == PointerAction.RELEASE) && event.button == null) {
+            return@running false
+        }
         prepareForInput()
         if (event.action == PointerAction.PRESS) event.button?.let(buttons::add)
         if (event.action == PointerAction.RELEASE) event.button?.let(buttons::remove)

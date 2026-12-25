@@ -87,6 +87,7 @@ dependencies {
     developmentCompileOnly(testFixtures(project(':render-gl')))
     testImplementation project(':host')
     testImplementation project(':menu-sync')
+    testImplementation project(':slot-core')
     // Development uses standard Kotlin libraries; player archives require an external provider.
     runtimeOnly(runtimeBundle) {
         capabilities { requireCapability('dev.compixel:compixel-runtime') }

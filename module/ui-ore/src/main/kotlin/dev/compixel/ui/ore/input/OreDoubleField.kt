@@ -24,16 +24,11 @@ fun OreDoubleField(
     increaseLabel: String = "Increase",
     sound: SoundSpec = OreTheme.sounds[OreSounds.step],
 ) {
-    require(
-        range.start.isFinite() &&
-            range.endInclusive.isFinite() &&
-            !range.isEmpty() &&
-            value.isFinite() &&
-            value in range
-    )
+    require(range.start.isFinite() && range.endInclusive.isFinite() && !range.isEmpty())
     require(listOf(step, shiftStep, controlStep).all { it.isFinite() && it > 0 })
+    val clamped = if (value.isNaN()) range.start else value.coerceIn(range)
     OreNumberEditor(
-        value,
+        clamped,
         onValueChange,
         modifier,
         label,
